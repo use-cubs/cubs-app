@@ -1,0 +1,64 @@
+---
+/**
+ * Docs — Keyboard shortcuts. The app's list is read from src/app/hotkeys.ts, the table the app's own handlers and
+ * Settings > Hotkeys use, so this page cannot promise a key the app does not have. The terminal's keys are those of
+ * clipboardKey in src/app/terminal.ts.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
+import { hotkeys } from "../../app/hotkeys";
+
+/* Rendered on the server, where the modifier is "Ctrl"; the lead says what a Mac uses instead. */
+const appRows = hotkeys()
+  .filter((key, index, all) => all.findIndex((other) => other.action === key.action) === index || key.keys[0] === "\\")
+  .map((key) => ({ keys: key.keys[0] === "Escape" ? ["Esc"] : ["Ctrl", key.keys[0]!], does: key.action }));
+
+const groups = [
+  { id: "app", title: "The app", rows: appRows },
+  {
+    id: "terminal",
+    title: "In a terminal",
+    rows: [
+      { keys: ["Ctrl", "C"], does: "Copy the selected text; with nothing selected, interrupt the running program" },
+      { keys: ["Ctrl", "Shift", "C"], does: "Copy the selected text" },
+      { keys: ["Ctrl", "V"], does: "Paste, exactly as copied" },
+    ],
+  },
+];
+
+const toc = groups.map((g) => ({ label: g.title, href: `#${g.id}` }));
+---
+
+<DocsLayout
+  heading="Keyboard shortcuts"
+  path="/docs/shortcuts/"
+  description={`Keyboard shortcuts for the ${brand.name} app.`}
+  lead="The keys for the things you do most. On a Mac, Cmd stands in for Ctrl."
+  toc={toc}
+  next={{ title: "FAQ", note: "Short answers to the common questions.", href: "/docs/faq/" }}
+  related={{ title: "Find your way around", note: "What the panels these move between are.", href: "/docs/tour/" }}
+>
+  {groups.map((group) => (
+    <>
+      <h2 id={group.id} class="docs__h2">{group.title}</h2>
+      <table class="docs__table">
+        <thead>
+          <tr><th style="width: 12rem">Shortcut</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {group.rows.map((row) => (
+            <tr>
+              <td>{row.keys.map((k, i) => (<>{i > 0 && " + "}<kbd class="docs__key">{k}</kbd></>))}</td>
+              <td>{row.does}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  ))}
+
+  <div class="docs__note">
+    Settings › Hotkeys shows the same list inside the app. A key that your browser or operating system claims first
+    never reaches the page.
+  </div>
+</DocsLayout>

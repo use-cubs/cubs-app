@@ -1,0 +1,72 @@
+---
+/**
+ * Docs — Overview.
+ *
+ * The landing page of the documentation: what a Cubs computer is, what you get,
+ * and where to go next. The deeper topics each have their own page in the
+ * sidebar, so this page stays short and points at them rather than repeating
+ * them. The shared shell (sidebar, search, TOC, Copy Markdown) lives in
+ * DocsLayout; this file is only the Overview's own words and its preview.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Shot from "../../components/Shot.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "What you get", href: "#what-you-get" },
+  { label: "Start here", href: "#start-here" },
+];
+
+const whatYouGet = [
+  { lead: "It stays running.", rest: "The machine and everything on it keep running after you close the app. It stops when you pause it or the credit runs out." },
+  { lead: "One worktree per task.", rest: "Clone a repo once. Give each task its own worktree so two agents don't work on the same branch." },
+  { lead: "Use your own agents.", rest: "Sign in to the agents you already pay for. They bill you for usage. The machine is the only thing charged here." },
+  { lead: "Connect how you want.", rest: "Open the machine in a browser, on a laptop or a phone, or from your own editor over SSH." },
+];
+
+const startCards = [
+  { title: "Get started", href: "/docs/get-started/", body: "Create an account, start a computer, and run an agent on it." },
+  { title: "Find your way around", href: "/docs/tour/", body: "A tour of the app: the sidebar, the agents, the preview, and the terminals." },
+  { title: "Recipes", href: "/docs/recipes/", body: "The commands for signing in, creating and pausing a machine, and adding credit." },
+  { title: "API reference", href: "/docs/api/", body: "The machine and billing endpoints, with example requests and responses." },
+];
+---
+
+<DocsLayout
+  heading="Overview"
+  path="/docs/"
+  title={`Docs — ${brand.name}`}
+  description={`What a ${brand.name} computer is, what you get, and where to go next.`}
+  lead={`A ${brand.name} computer is a Linux machine in the cloud. You run your coding agents on it, and it stays on when your laptop is off. You pay for the seconds it runs.`}
+  toc={toc}
+  next={{ title: "Get started", note: "Create an account, start a computer, and run your first agent.", href: "/docs/get-started/" }}
+  related={{ title: "Find your way around", note: "What each part of the app does.", href: "/docs/tour/" }}
+>
+  <p class="docs__p">
+    Your repos, terminals, and running processes live on the machine, not on your laptop.
+    Close {brand.name} and open it again from your Mac, a browser, or your phone, and everything
+    is still there.
+  </p>
+
+  {/* The same capture of the app the home page uses (scripts/capture-workspace.mjs). */}
+  <div class="docs__preview">
+    <Shot src="/shots/workspace.webp" width={1280} height={853} alt="The Cubs app: a computer's files, Claude Code and the dev server side by side, with its repos and terminals down the left." caption="A computer open in the app: its files, an agent at work in a repo, and the dev server it is changing." />
+  </div>
+
+  <h2 id="what-you-get" class="docs__h2">What you get</h2>
+  <ul class="docs__points">
+    {whatYouGet.map((point) => (<li><strong>{point.lead}</strong> {point.rest}</li>))}
+  </ul>
+
+  <h2 id="start-here" class="docs__h2">Start here</h2>
+  <div class="docs__cards">
+    {
+      startCards.map((card) => (
+        <a class="docs__card" href={card.href}>
+          <h3 class="docs__card-title">{card.title}</h3>
+          <p class="docs__card-body">{card.body}</p>
+        </a>
+      ))
+    }
+  </div>
+</DocsLayout>

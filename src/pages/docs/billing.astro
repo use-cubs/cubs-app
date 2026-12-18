@@ -1,0 +1,104 @@
+---
+/**
+ * Docs — Credit and billing. Prepaid, per-second metering, auto-pause at zero.
+ * Figures from priceFor/brand.config.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand, priceFor } from "../../../brand.config";
+
+const p = brand.pricing;
+const base = priceFor(4);
+const money = (n: number) => `$${n.toFixed(2)}`;
+/* Paying with $CUBS is described only once its payment contract is deployed and set in brand.config.ts. */
+const t = brand.token;
+const payContract = t.payContract;
+
+const toc = [
+  { label: "Prepaid credit", href: "#credit" },
+  { label: "Metered per second", href: "#meter" },
+  { label: "Pausing", href: "#pause" },
+  { label: "Topping up", href: "#topup" },
+  ...(payContract ? [{ label: `Paying with ${t.symbol}`, href: "#cubs" }] : []),
+];
+---
+
+<DocsLayout
+  heading="Credit and billing"
+  path="/docs/billing/"
+  description="How prepaid credit and per-second metering work on Cubs."
+  lead="You buy credit up front and the machine spends it by the second. When it runs out the machine pauses itself, and it is deleted if you do not add credit within three days."
+  toc={toc}
+  next={{ title: "Agents and tools", note: "Who bills you for what.", href: "/docs/agents/" }}
+  related={{ title: "Machine", note: "Sizes and what each one costs.", href: "/docs/machine/" }}
+>
+  <h2 id="credit" class="docs__h2">Prepaid credit</h2>
+  <p class="docs__p">
+    There is no monthly invoice. You hold a credit balance and machines draw it down. A new account
+    starts at zero, and the smallest top-up is {money(p.minTopupUsd)}. Nothing renews on its own.
+  </p>
+  <p class="docs__p">
+    Credit does not expire. An unused balance stays on the account, with no time limit, until computers spend it.
+    The credit screen shows the date it runs out at the current rate, counting every computer on the account.
+  </p>
+
+  <h2 id="meter" class="docs__h2">Metered per second</h2>
+  <p class="docs__p">
+    A machine is billed for each second it exists, at a rate set by its size. A {base.vcpus} vCPU
+    machine is {money(base.runningMonth)} a month over {p.hoursPerMonth} hours. Use it for part of a month
+    and you pay for that part: delete it and the charge stops that second.
+  </p>
+
+  <h2 id="pause" class="docs__h2">Pausing</h2>
+  <p class="docs__p">
+    Pausing stops the processes and keeps the disk. CPU and memory stop billing, so a paused {base.vcpus} vCPU
+    machine costs {money(base.pausedMonth)} a month, its disk, against {money(base.runningMonth)} running. If the
+    balance hits zero the machine pauses itself and records why. The balance stays at zero, so there is no debt,
+    but the disk still costs money, so a machine with no credit is deleted, files included, {p.unpaidGraceHours} hours
+    after the credit ran out.
+  </p>
+
+  <h2 id="topup" class="docs__h2">Topping up</h2>
+  <p class="docs__p">
+    Add credit from the billing screen: a preset of {p.topupPresetsUsd.map((v) => money(v)).join(", ")}, or any
+    whole-dollar amount from {money(p.minTopupUsd)} to {money(p.maxTopupUsd)}.
+    You pay in crypto and choose the coin: USDC on Base, USDT on BNB Smart Chain, Ethereum or Solana. The screen
+    shows the exact amount and an address made for that payment. Each request carries a key that makes a double
+    click one payment, not two.
+  </p>
+  <div class="docs__note">
+    Credit is added only when the network has confirmed the payment, and only for the amount that was asked
+    for. Send only the coin and network the screen names: anything else sent to that address is lost.
+  </div>
+
+  {payContract && (
+    <>
+      <h2 id="cubs" class="docs__h2">Paying with {t.symbol}</h2>
+      <p class="docs__p">
+        Choose {t.symbol} in Add credit and you pay 25% less: $20 of credit costs $15 in {t.symbol}. The screen shows the
+        exact amount of {t.symbol} to send, with six decimals, and holds that price for 15 minutes. The price comes from
+        the main {t.symbol} pool on {t.chain}, taking the lower of the price now and the price an hour ago, so a sudden
+        jump never makes credit cheaper. When the pool is too thin to price from, {t.symbol} is not offered.
+      </p>
+      <p class="docs__p">
+        Send that exact amount, in one transfer from your own wallet, to the {brand.name} payment contract:
+      </p>
+      <p class="docs__p"><code>{payContract}</code></p>
+      <p class="docs__p">
+        Credit is added once the transfer is in a block: the last six decimals are how it is matched to your payment.
+        Up to $100 of credit a day can be paid this way, with at most three {t.symbol} payments open at once.
+      </p>
+      <p class="docs__p">
+        The contract has no owner. Anyone can call its <code>split()</code>, which sends 25% of what it holds to the
+        dead address, burned for good, and 75% to the {brand.name} wallet that deployed {t.symbol}, which pays for
+        marketing and for {brand.name}'s servers. The shares and both addresses are fixed in the contract and can be
+        read on the{" "}
+        <a href={`${t.explorer}/address/${payContract}`} target="_blank" rel="noopener">explorer</a>.
+      </p>
+      <div class="docs__note">
+        {t.symbol} sent to the contract cannot be returned. A different amount, a payment split over two transfers, or
+        a transfer from an exchange that takes a fee on the way cannot be matched. Send after the timer runs out and
+        the payment is not credited. If that happens, write to {brand.contactEmail} with the transaction link.
+      </div>
+    </>
+  )}
+</DocsLayout>

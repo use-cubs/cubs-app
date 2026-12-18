@@ -1,0 +1,163 @@
+---
+/**
+ * Status: the health report, for a person.
+ *
+ * The JSON endpoint exists for a monitor; this page exists for whoever is on call and wants to know in
+ * five seconds whether the deployment is doing what it is paid to do. It is the same assessment, not a
+ * second opinion — a status page that computes its own answer is a second thing to be wrong.
+ *
+ * Not in the navigation and not indexed: it is an operational page, not marketing. Reachable by URL,
+ * which is what a monitor and an on-call person both have.
+ */
+import Layout from "../layouts/Layout.astro";
+import PageHead from "../components/PageHead.astro";
+import { assessHealth, statusFor } from "../lib/billing/health.ts";
+import { currentHealthInput } from "../lib/billing/health-input.ts";
+
+export const prerender = false;
+
+/*
+ * **One report, built by one function.** This page used to assemble the health input itself, in a copy that drifted
+ * from `/api/health` three times in one afternoon — most recently showing a green tick for a revoked Stripe key. It now
+ * renders what the route renders.
+ */
+const report = assessHealth(await currentHealthInput());
+
+const uptime =
+  report.uptimeSeconds >= 3600
+    ? `${Math.floor(report.uptimeSeconds / 3600)}h ${Math.floor((report.uptimeSeconds % 3600) / 60)}m`
+    : `${Math.floor(report.uptimeSeconds / 60)}m`;
+
+const label = { ok: "working", degraded: "needs attention", down: "broken", unknown: "unknown" } as const;
+---
+
+<Layout
+  title="Status"
+  description="Whether this deployment is doing what it is supposed to do."
+  path="/status/"
+  noindex
+  header="light"
+>
+  <PageHead
+    eyebrow="Operations"
+    /* The headline follows the HTTP status, not the coarse state: a deployment whose database cannot be reached reports
+       `degraded` overall and answers 503, and calling that "Working, with gaps" would be the page contradicting itself
+       in the same breath as the health endpoint. */
+    title={statusFor(report) === 503 ? "Something is broken" : report.state === "ok" ? "Everything is working" : "Working, with gaps"}
+    lead={`Every check below is measured, not assumed. Up ${uptime}.`}
+  />
+
+  <section class="status">
+    <ul class="status__list">
+      {
+        report.checks.map((entry) => (
+          <li class="status__item" data-state={entry.state}>
+            <div class="status__head">
+              <span class="status__dot" aria-hidden="true" />
+              <h2 class="status__name">{entry.name}</h2>
+              <span class="status__state mono">{label[entry.state]}</span>
+              {entry.money && <span class="status__money mono">money</span>}
+            </div>
+            <p class="status__detail">{entry.detail}</p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="status__note">
+      Measured at {report.at.slice(11, 19)} UTC. A check that costs money when it fails is marked
+      <span class="mono">money</span>; those are the ones that turn into a support ticket.
+    </p>
+  </section>
+</Layout>
+
+<style>
+  .status {
+    max-width: 72ch;
+    margin: 0 auto;
+    padding-inline: clamp(1.15rem, 4vw, 2.5rem);
+  }
+
+  .status__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-rule);
+    border-radius: 2px;
+    background: var(--color-raised);
+  }
+
+  .status__item {
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .status__item:last-child {
+    border-bottom: 0;
+  }
+
+  .status__head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .status__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: var(--color-ink-faint);
+  }
+
+  .status__item[data-state="ok"] .status__dot {
+    background: var(--color-lamp-live);
+  }
+
+  .status__item[data-state="degraded"] .status__dot {
+    background: var(--color-lamp-paused);
+  }
+
+  .status__item[data-state="down"] .status__dot {
+    background: var(--color-live);
+  }
+
+  .status__name {
+    font-size: 0.92rem;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .status__state {
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+    margin-left: auto;
+  }
+
+  .status__money {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 2px;
+    padding: 0.1rem 0.3rem;
+  }
+
+  .status__detail {
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: var(--color-ink-soft);
+    margin: 0.45rem 0 0 1.1rem;
+  }
+
+  .status__note {
+    font-size: 0.76rem;
+    color: var(--color-ink-faint);
+    line-height: 1.6;
+    margin: 1.2rem 0 0;
+  }
+</style>

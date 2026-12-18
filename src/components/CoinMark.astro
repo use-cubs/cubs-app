@@ -1,0 +1,119 @@
+---
+/**
+ * A coin's mark, with its network as a small badge when the coin is a token on another chain (USDC on Base, USDT on BNB
+ * Smart Chain). ETH and SOL are their networks' own coins, so they carry no badge. Drawn here as simple SVG shapes in each
+ * coin's colours, so a person recognises what they are paying with; decorative, because the name is always written next
+ * to it.
+ */
+import { MARK_PATHS } from "./mark-paths";
+
+interface Props {
+  code: string;
+  size?: number;
+}
+
+const { code, size = 32 } = Astro.props;
+const parts: Record<string, { coin: "usdc" | "usdt" | "eth" | "sol" | "cubs"; chain: "base" | "bnb" | null }> = {
+  usdcbase: { coin: "usdc", chain: "base" },
+  usdtbsc: { coin: "usdt", chain: "bnb" },
+  eth: { coin: "eth", chain: null },
+  sol: { coin: "sol", chain: null },
+  cubs: { coin: "cubs", chain: null },
+};
+const mark = parts[code] ?? null;
+/* The Solana gradient needs an id; one per drawing, since the mark appears more than once on a page. */
+const gradient = `coinmark-sol-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+{
+  mark && (
+    <span class="coinmark" style={`--cm: ${size}px`} aria-hidden="true">
+      <svg class="coinmark__coin" viewBox="0 0 32 32" width={size} height={size} focusable="false">
+        {mark.coin === "usdc" && (
+          <>
+            <circle cx="16" cy="16" r="16" fill="#2775CA" />
+            <path d="M11.4 8.7a8.6 8.6 0 0 0 0 14.6M20.6 8.7a8.6 8.6 0 0 1 0 14.6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M18.7 13.2c-.35-1.15-1.35-1.8-2.75-1.8-1.6 0-2.65.8-2.65 1.95 0 1.25 1 1.75 2.85 2.15 1.9.4 2.9 1 2.9 2.35 0 1.3-1.15 2.2-2.95 2.2-1.6 0-2.7-.75-3-1.95" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M16 9.7v1.7M16 20.6v1.7" stroke="#fff" stroke-width="1.5" stroke-linecap="round" />
+          </>
+        )}
+        {mark.coin === "usdt" && (
+          <>
+            <circle cx="16" cy="16" r="16" fill="#26A17B" />
+            <path d="M9.4 8.6h13.2v3H17.5v12.6h-3V11.6H9.4z" fill="#fff" />
+            <ellipse cx="16" cy="16.4" rx="6.6" ry="1.9" fill="none" stroke="#fff" stroke-width="1.4" />
+          </>
+        )}
+        {mark.coin === "eth" && (
+          <>
+            <circle cx="16" cy="16" r="16" fill="#627EEA" />
+            <path d="M16 5.5v8.1l6.8 3z" fill="#fff" fill-opacity=".6" />
+            <path d="M16 5.5 9.2 16.6l6.8-3z" fill="#fff" />
+            <path d="M16 21.9v4.6l6.8-9.4z" fill="#fff" fill-opacity=".6" />
+            <path d="M16 26.5v-4.6l-6.8-4.8z" fill="#fff" />
+            <path d="m16 20.6 6.8-4-6.8-3z" fill="#fff" fill-opacity=".2" />
+            <path d="m9.2 16.6 6.8 4v-7z" fill="#fff" fill-opacity=".6" />
+          </>
+        )}
+        {mark.coin === "sol" && (
+          <>
+            <defs>
+              <linearGradient id={gradient} x1="8" y1="24" x2="24" y2="8" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#9945FF" />
+                <stop offset="1" stop-color="#14F195" />
+              </linearGradient>
+            </defs>
+            <circle cx="16" cy="16" r="16" fill="#101010" />
+            <circle cx="16" cy="16" r="15.5" fill="none" stroke="#2c2c2c" />
+            <path d="M11 9.6h13l-2.7 2.7h-13zM8.3 14.65h13l2.7 2.7H11zM11 19.7h13l-2.7 2.7h-13z" fill={`url(#${gradient})`} />
+          </>
+        )}
+        {mark.coin === "cubs" && (
+          <>
+            <circle cx="16" cy="16" r="16" fill="#f2f2f2" />
+            <g transform="translate(8.6 8.1) scale(0.0197) translate(0,787) scale(0.1,-0.1)" fill="#0b0b0b" fill-rule="evenodd">
+              {MARK_PATHS.map((d) => <path d={d} />)}
+            </g>
+          </>
+        )}
+      </svg>
+      {mark.chain && (
+        <svg class="coinmark__chain" viewBox="0 0 32 32" focusable="false">
+          {mark.chain === "base" && (
+            <>
+              <circle cx="16" cy="16" r="16" fill="#0052FF" />
+              <path d="M16.1 25.5a9.5 9.5 0 1 0-9.45-10.5h12.5v2.1H6.65a9.5 9.5 0 0 0 9.45 8.4z" fill="#fff" />
+            </>
+          )}
+          {mark.chain === "bnb" && (
+            <>
+              <circle cx="16" cy="16" r="16" fill="#F0B90B" />
+              <g fill="#181A20" transform="rotate(45 16 16)">
+                <rect x="13.9" y="13.9" width="4.2" height="4.2" />
+                <rect x="13.9" y="7.4" width="4.2" height="4.2" />
+                <rect x="13.9" y="20.4" width="4.2" height="4.2" />
+                <rect x="7.4" y="13.9" width="4.2" height="4.2" />
+                <rect x="20.4" y="13.9" width="4.2" height="4.2" />
+              </g>
+            </>
+          )}
+        </svg>
+      )}
+    </span>
+  )
+}
+
+<style>
+  .coinmark { position: relative; display: inline-block; flex: none; width: var(--cm); height: var(--cm); }
+  .coinmark__coin { display: block; width: 100%; height: 100%; }
+  /* The network badge sits on the coin's lower right, cut out of it by a ring in the surface colour behind it. */
+  .coinmark__chain {
+    position: absolute;
+    right: -12%;
+    bottom: -12%;
+    width: 48%;
+    height: 48%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--cm-ring, #171717);
+  }
+</style>

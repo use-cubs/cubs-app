@@ -1,0 +1,45 @@
+---
+/**
+ * Docs — The main tab. A computer's workspace is one screen, named main, in the top bar. It is always there and cannot
+ * be closed; what is on it is remembered per computer in the browser.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+const toc = [
+  { label: "What main is", href: "#what" },
+  { label: "What it remembers", href: "#remember" },
+  { label: "Getting back to it", href: "#back" },
+];
+---
+
+<DocsLayout
+  heading="The main tab"
+  path="/docs/screens/"
+  description="The one workspace screen on a Cubs computer."
+  lead="Every computer has one screen, called main, at the left of the top bar. It is always there and cannot be closed."
+  toc={toc}
+  next={{ title: "Previews", note: "Run a dev server, preview an HTML file.", href: "/docs/previews/" }}
+  related={{ title: "Files and terminals", note: "What the panels on main hold.", href: "/docs/terminals/" }}
+>
+  <h2 id="what" class="docs__h2">What main is</h2>
+  <p class="docs__p">
+    Terminals and the file browser open as panels side by side on main. Nothing about a computer lives in a
+    second tab, so there is nothing to lose track of: open a terminal, open Files, and both are on the same screen.
+  </p>
+
+  <h2 id="remember" class="docs__h2">What it remembers</h2>
+  <p class="docs__p">
+    Which panels are open is kept for each computer in this browser, so reloading the page or coming back
+    tomorrow puts you in the layout you left. Only the layout is kept, not the output: the terminals and
+    processes behind it keep running on the computer whether or not they are on screen.
+  </p>
+
+  <h2 id="back" class="docs__h2">Getting back to it</h2>
+  <p class="docs__p">
+    From the Machine page or the keys page, press main in the top bar to return to the workspace.
+  </p>
+  <div class="docs__note">
+    <strong>Hiding a panel is not ending it.</strong> A hidden terminal keeps running. Open it again from the sidebar
+    and it is where you left it.
+  </div>
+</DocsLayout>

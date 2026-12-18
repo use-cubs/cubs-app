@@ -1,0 +1,234 @@
+---
+/**
+ * Landing template.
+ *
+ * One file renders all six landing pages from src/data/landings.ts. Each page has
+ * an H1 + subhead, a problem section, a capability list, optional two-minute
+ * setup steps, an optional agent mix line, Questions with FAQ structured data,
+ * Read next, and one CTA.
+ *
+ * Why data-driven: the six pages differ only in copy. Six near-identical .astro
+ * files drift — one gets the structured data, another loses the CTA — and the
+ * drift is invisible because no visitor sees two of them side by side.
+ */
+import Layout from "../layouts/Layout.astro";
+import PageHead from "../components/PageHead.astro";
+import PageFoot from "../components/PageFoot.astro";
+import { brand } from "../../brand.config";
+import { landings } from "../data/landings";
+
+export function getStaticPaths() {
+  return landings.map((landing) => ({
+    params: { landing: landing.slug },
+    props: { landing },
+  }));
+}
+
+const { landing } = Astro.props;
+const { h1, sub, title, description, problemTitle, problem, handles, agents, steps, faq, readNext } = landing;
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+---
+
+<Layout title={`${title} — ${brand.name}`} description={description} path={`/${landing.slug}/`} jsonLd={[faqJsonLd]} header="dark">
+  <PageHead title={h1} lead={sub} />
+
+  {/* the problem */}
+  <section class="band band--tight landing-problem">
+    <div class="wrap landing-problem__inner">
+      <h2 class="landing-problem__title">{problemTitle}</h2>
+      <div class="landing-problem__body">
+        {problem.map((para) => <p>{para}</p>)}
+      </div>
+    </div>
+  </section>
+
+  {/* what it handles */}
+  <section class="band landing-handles" aria-labelledby="handles-title">
+    <div class="wrap">
+      <h2 id="handles-title" class="landing-h2">What it handles</h2>
+      <div class="handles">
+        {
+          handles.map((item, i) => (
+            <div class="handle">
+              <p class="handle__n mono">{String(i + 1).padStart(2, "0")}</p>
+              <h3 class="handle__label">{item.label}</h3>
+              <p class="handle__note">{item.note}</p>
+            </div>
+          ))
+        }
+      </div>
+      {agents && <p class="landing-agents">{agents}</p>}
+    </div>
+  </section>
+
+  {/* optional setup steps */}
+  {
+    steps && steps.length > 0 && (
+      <section class="band band--tight landing-steps" aria-labelledby="steps-title">
+        <div class="wrap">
+          <h2 id="steps-title" class="landing-h2">Set up in about two minutes</h2>
+          <ol class="steps">
+            {steps.map((step, i) => (
+              <li class="step">
+                <p class="step__n mono">{String(i + 1).padStart(2, "0")}</p>
+                <h3 class="step__title">{step.title}</h3>
+                <p class="step__body">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    )
+  }
+
+  <PageFoot questions={faq} next={readNext} ctaTitle="A new home for your agents" />
+</Layout>
+
+<style>
+  .landing-h2 {
+    font-size: var(--text-h1);
+    letter-spacing: -0.028em;
+    max-width: 26ch;
+  }
+
+  /* problem: the argument gets a narrow measure, because it is read as prose */
+  .landing-problem__inner {
+    display: grid;
+    gap: clamp(1.25rem, 4vw, 3rem);
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+
+  .landing-problem__title {
+    font-size: var(--text-h2);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .landing-problem__body {
+    display: grid;
+    gap: 0.9rem;
+    max-width: 62ch;
+  }
+
+  .landing-problem__body p {
+    color: var(--color-ink-soft);
+    line-height: 1.68;
+  }
+
+  /* handles */
+  .handles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin-top: clamp(1.5rem, 4vw, 2.25rem);
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .handle {
+    padding: 1rem 1.25rem 1.25rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  /* Vertical rules between columns, without a grid gap that would break them. */
+  .handle:not(:nth-child(3n + 1)) {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .handle__n {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .handle__label {
+    font-size: var(--text-h3);
+    letter-spacing: -0.018em;
+    margin-top: 0.3rem;
+  }
+
+  .handle__note {
+    margin-top: 0.4rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .landing-agents {
+    margin-top: 1.5rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+    max-width: 76ch;
+    line-height: 1.6;
+  }
+
+  /* steps */
+  .landing-steps {
+    background: var(--color-raised);
+    border-block: 1px solid var(--color-rule);
+  }
+
+  .steps {
+    list-style: none;
+    margin: clamp(1.5rem, 4vw, 2.25rem) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .step {
+    padding: 1rem 1.25rem 1.25rem 0;
+  }
+
+  .step:not(:first-child) {
+    padding-left: 1.25rem;
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .step__n {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .step__title {
+    font-size: var(--text-h3);
+    letter-spacing: -0.018em;
+    margin-top: 0.3rem;
+  }
+
+  .step__body {
+    margin-top: 0.4rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 900px) {
+    .landing-problem__inner,
+    .handles,
+    .steps {
+      grid-template-columns: 1fr;
+    }
+
+    .handle:not(:nth-child(3n + 1)),
+    .step:not(:first-child) {
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .handle,
+    .step {
+      padding-right: 0;
+    }
+  }
+</style>

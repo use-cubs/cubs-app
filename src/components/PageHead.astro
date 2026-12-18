@@ -1,0 +1,126 @@
+---
+/**
+ * Content page chrome.
+ *
+ * The three page templates (landing, guide, compare) share five blocks:
+ * breadcrumb, the H1 block with a lead and a date, the FAQ list, "Read next" and
+ * the closing CTA. Writing those five blocks inside each of 26 pages is how a
+ * site ends up with nineteen pages that have a FAQ and seven that quietly do not.
+ *
+ * So they live here, and each page supplies content. Nothing in this file knows
+ * what the page is about.
+ */
+
+export interface Crumb {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  crumbs?: Crumb[];
+  eyebrow?: string;
+  title: string;
+  lead: string;
+  /** ISO date, already formatted by the caller so locale never leaks in. */
+  dateLabel?: string;
+  datePrefix?: string;
+}
+
+const { crumbs = [], eyebrow, title, lead, dateLabel, datePrefix = "Published" } = Astro.props;
+---
+
+<div class="cpage-head">
+  <div class="wrap">
+    {
+      crumbs.length > 0 && (
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <ol class="crumbs__list">
+            {crumbs.map((crumb, i) => (
+              <li class="crumbs__item">
+                {i > 0 && <span class="crumbs__sep" aria-hidden="true">/</span>}
+                <a class="crumbs__link" href={crumb.href}>{crumb.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+
+    {eyebrow && <p class="cpage-eyebrow mono">{eyebrow}</p>}
+    <h1 class="cpage-title">{title}</h1>
+    <p class="cpage-lead">{lead}</p>
+    {
+      dateLabel && (
+        <p class="cpage-date">
+          {datePrefix} <time datetime={dateLabel}>{dateLabel}</time>
+        </p>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .cpage-head {
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.25rem, 3vw, 2rem);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .crumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0 0 1.1rem;
+    padding: 0;
+    font-size: var(--text-micro);
+  }
+
+  .crumbs__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .crumbs__link {
+    color: var(--color-ink-faint);
+    text-decoration: none;
+  }
+
+  .crumbs__link:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .crumbs__sep {
+    color: var(--color-rule-strong);
+  }
+
+  .cpage-eyebrow {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+    letter-spacing: 0.04em;
+  }
+
+  .cpage-title {
+    font-size: var(--text-h1);
+    letter-spacing: -0.028em;
+    max-width: 30ch;
+    text-wrap: balance;
+  }
+
+  .cpage-lead {
+    margin-top: 1rem;
+    max-width: 64ch;
+    font-size: 1.0625rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .cpage-date {
+    margin-top: 1rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+</style>

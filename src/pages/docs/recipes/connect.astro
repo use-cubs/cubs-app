@@ -1,0 +1,46 @@
+---
+/**
+ * Docs — Recipe: connect your agent accounts. Signing agents in on the machine so
+ * they bill to your own accounts.
+ */
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { brand } from "../../../../brand.config";
+
+const toc = [
+  { label: "Sign in on the machine", href: "#signin" },
+  { label: "It persists", href: "#persist" },
+  { label: "Keep accounts separate", href: "#separate" },
+];
+---
+
+<DocsLayout
+  heading="Connect your agent accounts"
+  path="/docs/recipes/connect/"
+  description="Sign your coding agents in on a Cubs computer so they bill to your own accounts."
+  lead="Sign each agent in once on the machine. It uses your own account and bills you directly; nothing routes through Cubs."
+  toc={toc}
+  next={{ title: "Drive it from your agent", note: "Script the machine from the command line.", href: "/docs/recipes/from-agent/" }}
+  related={{ title: "Agents and tools", note: "The bring-your-own-agent model.", href: "/docs/agents/" }}
+>
+  <h2 id="signin" class="docs__h2">Sign in on the machine</h2>
+  <p class="docs__p">
+    Install the agent and run its login once, in a terminal on the machine. It opens the usual flow,
+    a browser step or a device code, and you sign in with the account you already pay on.
+  </p>
+  <pre tabindex="0"><code># example shape; use each tool's own login command
+claude login
+codex auth login</code></pre>
+
+  <h2 id="persist" class="docs__h2">It persists</h2>
+  <p class="docs__p">
+    The credential is written to the machine's disk, so it survives a pause and is there next session.
+    You sign in on a machine once, not every morning. A new machine is a fresh login.
+  </p>
+
+  <h2 id="separate" class="docs__h2">Keep accounts separate</h2>
+  <p class="docs__p">
+    Because each machine holds its own credentials, a machine for a client's work can carry that client's
+    agent account and nothing else. {brand.name} never sees these logins, they are files on your machine,
+    the same as they would be on your laptop.
+  </p>
+</DocsLayout>

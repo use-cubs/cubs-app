@@ -1,0 +1,167 @@
+---
+/**
+ * Compare index.
+ *
+ * Same reasoning as the guides index: built from the collection so the list
+ * cannot disagree with what actually shipped. Each alternative is a card with the
+ * name set large, so the page reads as a set of options rather than a link list.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import EditorialFoot from "../../components/EditorialFoot.astro";
+import { getCollection } from "astro:content";
+import { brand } from "../../../brand.config";
+
+const pages = (await getCollection("compare")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Layout
+  title={`Compare — ${brand.name}`}
+  description="How this product compares with sandboxes, VPS providers and agent cloud sessions, on the dimensions that decide where your agents actually run."
+  path="/vs/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Compare", href: "/vs/" }]}
+    kicker="Compare"
+    title="How it compares, honestly."
+    lead="Each page sets one alternative beside us on the same seven dimensions, says where that alternative is the better choice, and dates every third-party fact."
+    meta={[`${pages.length} comparisons`, "Same seven dimensions on every page"]}
+  />
+
+  <div class="ci">
+    <ul class="ci-grid">
+      {
+        pages.map((page) => (
+          <li>
+            <a class="ci-card" href={`/vs/${page.id}/`}>
+              <span class="ci-card__vs mono">{brand.name} vs</span>
+              <span class="ci-card__name">{page.data.competitor}</span>
+              <span class="ci-card__lead">{page.data.lead}</span>
+              <span class="ci-card__go">
+                Read the comparison <span aria-hidden="true">→</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="ci-note">
+      Third-party facts on these pages are checked against each vendor's own documentation and
+      dated in the page header. None of these vendors has reviewed or endorsed a page here, and
+      {brand.name} is not affiliated with any of them.
+    </p>
+  </div>
+
+  <EditorialFoot ctaTitle="A computer that stays on" />
+</Layout>
+
+<style>
+  .ci {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .ci-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .ci-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.5rem 1.5rem 1.4rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    text-decoration: none;
+    color: inherit;
+    overflow: hidden;
+    transition: border-color 160ms ease;
+  }
+
+  /* a faint warm glow in the corner that comes up on hover */
+  .ci-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(90% 90% at 100% 0%, rgba(196, 126, 92, 0.16), transparent 60%);
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+
+  .ci-card:hover {
+    border-color: var(--color-ink-faint);
+  }
+
+  .ci-card:hover::before {
+    opacity: 1;
+  }
+
+  .ci-card__vs {
+    position: relative;
+    font-size: var(--text-micro);
+    letter-spacing: 0.04em;
+    color: var(--color-rose);
+  }
+
+  .ci-card__name {
+    position: relative;
+    margin-top: 0.5rem;
+    font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+
+  .ci-card__lead {
+    position: relative;
+    margin-top: 0.85rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .ci-card__go {
+    position: relative;
+    margin-top: auto;
+    padding-top: 1.4rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+    transition: color 160ms ease;
+  }
+
+  .ci-card:hover .ci-card__go {
+    color: var(--color-ink);
+  }
+
+  .ci-note {
+    margin: 2rem 0 0;
+    max-width: 72ch;
+    font-size: var(--text-micro);
+    line-height: 1.65;
+    color: var(--color-ink-faint);
+  }
+
+  @media (max-width: 1000px) {
+    .ci-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 640px) {
+    .ci-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

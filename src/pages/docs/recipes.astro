@@ -1,0 +1,243 @@
+---
+/**
+ * Recipes: the flows, in the order a person meets them.
+ *
+ * The API reference answers "what exists". It does not answer "what do I type", and the gap between the
+ * two is where a product feels unfinished — a curl call that omits the cookie header, a top-up with no
+ * idempotency key that becomes two payments on a double click.
+ *
+ * Every command on this page is run against the routes on disk, and `scripts/test-recipes.mjs` checks
+ * that each path, method and field in a block still exists in the code. A recipe that drifts from the
+ * implementation is worse than no recipe: it teaches a wrong habit, and the reader blames themselves.
+ *
+ * The honest parts are kept in rather than smoothed over: auto-pay cannot charge without a provider,
+ * and a sign-in link is printed to the log instead of emailed until a mail transport exists.
+ */
+import Layout from "../../layouts/Layout.astro";
+import PageHead from "../../components/PageHead.astro";
+import { brand } from "../../../brand.config.ts";
+
+export const prerender = true;
+---
+
+<Layout
+  title={`Recipes — ${brand.name}`}
+  description="The five flows, end to end, with the commands that run them."
+  path="/docs/recipes/"
+  header="light"
+>
+  <PageHead
+    eyebrow="Docs"
+    title="Recipes"
+    lead="Sign in, create a computer, pause it, add credit, audit the books. Each step shows the request and what comes back."
+  />
+
+  <article class="recipes">
+    <p class="recipes__setup">
+      Every command below uses <code>$ORIGIN</code> for the deployment address. Set it once in your shell:
+      <code>ORIGIN=https://your-domain.example</code>
+    </p>
+
+    <section class="recipe" id="sign-in">
+      <h2 class="recipe__title">1. Sign in</h2>
+      <p class="recipe__lead">
+        There is no password. A request returns a link, and opening it sets a session cookie. The link
+        is bound to the browser that asked for it, so a link forwarded to someone else does nothing.
+      </p>
+
+      <pre tabindex="0"><code>curl -i -c jar.txt -X POST $ORIGIN/api/auth/request \
+  -H 'Content-Type: application/json' \
+  -d '&#123;&quot;email&quot;:&quot;you@example.com&quot;&#125;'</code></pre>
+
+      <p class="recipe__note">
+        Until a mail transport is configured, the link is written to the server log instead of being
+        sent. <code>GET /api/health</code> reports that as <code>email delivery: degraded</code>, so it
+        is visible rather than assumed.
+      </p>
+
+      <pre tabindex="0"><code># the log line contains the link; open it in the same browser
+open &quot;$(grep -o 'http[^ ]*token=[^ ]*' server.log | tail -1)&quot;</code></pre>
+
+      <p class="recipe__note">
+        The callback sets <code>cubs_session</code>, an HttpOnly cookie. Every request below carries it,
+        which is what <code>-b jar.txt</code> is for. Requests without it answer
+        <code>401 unauthenticated</code>.
+      </p>
+    </section>
+
+    <section class="recipe" id="create">
+      <h2 class="recipe__title">2. Create a computer</h2>
+      <p class="recipe__lead">
+        A machine starts <code>paused</code>. Nothing is running on it until you resume it, but it is billed
+        from the moment it is created, at the paused rate until you resume it and at the running rate while it runs, until you delete it.
+      </p>
+
+      <pre tabindex="0"><code>curl -b jar.txt -X POST $ORIGIN/api/machines \
+  -H 'Content-Type: application/json' \
+  -d '&#123;&quot;name&quot;:&quot;build-box&quot;,&quot;vcpus&quot;:4&#125;'</code></pre>
+
+      <p class="recipe__note">
+        The name must be a valid hostname: letters, digits and hyphens. <code>vcpus</code> is 2, 4, 6 or 8,
+        and the price per hour comes from the vCPU count. The response includes the
+        <code>id</code> used by every later call.
+      </p>
+
+      <pre tabindex="0"><code>&#123;&quot;ok&quot;:true,&quot;data&quot;:&#123;&quot;id&quot;:&quot;6f1c…&quot;,&quot;name&quot;:&quot;build-box&quot;,&quot;status&quot;:&quot;paused&quot;,&quot;vcpus&quot;:4&#125;&#125;</code></pre>
+    </section>
+
+    <section class="recipe" id="resume">
+      <h2 class="recipe__title">3. Start billing, and stop it</h2>
+      <p class="recipe__lead">
+        Resuming charges by the second. Pausing stops the charge at the moment the request is handled,
+        and the machine keeps its disk.
+      </p>
+
+      <pre tabindex="0"><code>curl -b jar.txt -X POST $ORIGIN/api/machines/6f1c…/resume</code></pre>
+      <pre tabindex="0"><code>curl -b jar.txt -X POST $ORIGIN/api/machines/6f1c…/pause</code></pre>
+
+      <p class="recipe__note">
+        Both take no body. The balance is checked on every metering pass; when it cannot cover the time
+        being billed the machine pauses itself and the event is recorded with the reason
+        <code>credit_exhausted</code>.
+      </p>
+    </section>
+
+    <section class="recipe" id="topup">
+      <h2 class="recipe__title">4. Add credit</h2>
+      <p class="recipe__lead">
+        The idempotency key is yours to choose and must be unique. It is what makes a double click one
+        payment: the second request with the same key is refused as a duplicate rather than credited again.
+      </p>
+
+      <pre tabindex="0"><code>curl -b jar.txt -X POST $ORIGIN/api/billing/topup \
+  -H 'Content-Type: application/json' \
+  -d '&#123;&quot;amountUsd&quot;:20,&quot;idempotencyKey&quot;:&quot;topup-2026-12-03-001&quot;&#125;'</code></pre>
+
+      <p class="recipe__note">
+        Without a payment provider connected, a top-up credits the balance and no money is taken. That is
+        deliberate and reported: <code>GET /api/health</code> shows <code>payments: degraded</code>. In
+        production the credit is written from the provider's webhook, not from this request, so this
+        endpoint becomes the one that <em>asks</em> for a payment.
+      </p>
+    </section>
+
+    <section class="recipe" id="audit">
+      <h2 class="recipe__title">5. Audit the books</h2>
+      <p class="recipe__lead">
+        Every dollar is traceable to the row that produced it. This returns the balance, the per-kind
+        breakdown, and any problem with the rows themselves.
+      </p>
+
+      <pre tabindex="0"><code>curl -b jar.txt $ORIGIN/api/billing/reconcile</code></pre>
+
+      <pre tabindex="0"><code>&#123;&quot;ok&quot;:true,&quot;data&quot;:&#123;&quot;balanceMicro&quot;:45000000,&quot;agrees&quot;:true,&quot;clean&quot;:true,
+  &quot;byKind&quot;:[&#123;&quot;kind&quot;:&quot;grant&quot;,&quot;entries&quot;:1,&quot;micro&quot;:25000000&#125;,
+            &#123;&quot;kind&quot;:&quot;topup&quot;,&quot;entries&quot;:1,&quot;micro&quot;:20000000&#125;]&#125;&#125;</code></pre>
+
+      <p class="recipe__note">
+        <code>409</code> means a row does not make sense: a top-up that debits, a duplicate reference, a
+        row that records no money. The database refuses all of those on write, so a 409 means a row
+        arrived through a path the constraints did not see, a restored dump, a migration, a replica.
+      </p>
+    </section>
+
+    <section class="recipe" id="check">
+      <h2 class="recipe__title">Checking the deployment</h2>
+      <p class="recipe__lead">
+        Two endpoints answer different questions. Health answers "is this doing its job", and can say no
+        while the process is alive.
+      </p>
+
+      <pre tabindex="0"><code>curl $ORIGIN/api/health   # 200 working, 503 something broken
+curl $ORIGIN/status/      # the same report, for a person</code></pre>
+
+      <p class="recipe__note">
+        The check that matters is <code>metering</code>. If the ticker has not completed a pass in three
+        intervals, a running machine is not being charged, and health answers <code>503</code> with that
+        sentence. A status page that only tests the HTTP listener would have said
+        <code>ok</code> throughout.
+      </p>
+    </section>
+
+    <section class="recipe" id="delete">
+      <h2 class="recipe__title">Deleting an account</h2>
+      <p class="recipe__lead">
+        Machines and their disks are removed, the identity is replaced with placeholders, and the money
+        trail stays. The request needs the phrase typed, because a boolean is something a form library
+        fills in by itself.
+      </p>
+
+      <pre tabindex="0"><code>curl -b jar.txt -X POST $ORIGIN/api/account/delete \
+  -H 'Content-Type: application/json' \
+  -d '&#123;&quot;confirm&quot;:&quot;delete my account&quot;&#125;'</code></pre>
+
+      <p class="recipe__note">
+        The session stops working immediately rather than when the cookie expires. Signing in again with
+        the same address creates nothing: the request answers as it always does, and no account appears.
+      </p>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .recipes {
+    max-width: 78ch;
+    margin: 0 auto;
+    padding-inline: clamp(1.15rem, 4vw, 2.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+
+  .recipes__setup {
+    font-size: 0.84rem;
+    line-height: 1.7;
+    color: var(--color-ink-soft);
+    margin: 0;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .recipe__title {
+    font-size: 1.08rem;
+    margin: 0 0 0.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  .recipe__lead {
+    font-size: 0.92rem;
+    line-height: 1.7;
+    color: var(--color-ink-soft);
+    margin: 0 0 0.9rem;
+  }
+
+  .recipe pre {
+    margin: 0 0 0.9rem;
+    padding: 0.85rem 1rem;
+    background: var(--color-raised);
+    border: 1px solid var(--color-rule);
+    border-radius: 2px;
+    overflow-x: auto;
+    font-size: 0.79rem;
+    line-height: 1.6;
+  }
+
+  .recipe code {
+    font-family: var(--font-mono);
+  }
+
+  .recipe p code {
+    font-size: 0.86em;
+    background: var(--color-raised);
+    border: 1px solid var(--color-rule);
+    border-radius: 2px;
+    padding: 0.05rem 0.28rem;
+  }
+
+  .recipe__note {
+    font-size: 0.83rem;
+    line-height: 1.68;
+    color: var(--color-ink-faint);
+    margin: 0 0 0.9rem;
+  }
+</style>

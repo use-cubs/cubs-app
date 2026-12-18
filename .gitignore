@@ -1,0 +1,39 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# Archived research about the product this is modelled on (spec Phase 0).
+# Never shipped, never copied into the product, never deployed.
+reference/
+
+# Local captures and screenshots used while building.
+screenshots/
+
+# Timestamped local backups taken before an edit. Never shipped.
+.backups/
+
+# Cubs for Mac build output (desktop/mac/build.sh)
+desktop/mac/out/
+contracts/out/
+contracts/cache/

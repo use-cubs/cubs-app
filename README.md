@@ -1,0 +1,34 @@
+# Cubs
+
+Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for each developer, with Claude Code, Codex and other coding agents ready to run. It keeps working after you close the tab.
+
+## What is in this repo
+
+| Folder | What it is |
+| --- | --- |
+| `src/pages`, `src/components`, `src/content`, `src/styles` | The website and docs: landing pages, pricing, comparisons, guides, news. Astro + Tailwind. |
+| `src/app` | The app's client code: terminals, panes, file browser, repos, Agents & Tools, hotkeys. |
+| `machine` | What runs on every Cubs computer: the image (`Dockerfile`), and the daemon that serves terminals, files, previews and backups. |
+| `desktop/mac` | The Mac app (Electron). Also at [use-cubs/cubs-mac](https://github.com/use-cubs/cubs-mac). |
+| `contracts` | `CubsPaymentSplitter`, the contract that will take $CUBS payments: 25% burned, 75% to the Cubs wallet. Not deployed yet. |
+| `brand.config.ts` | Name, links, prices and the $CUBS token details, in one place. |
+
+## What is not in this repo yet
+
+The billing and payment server (top-ups, the payment webhook, the credit ledger), the API routes, the relay and SSH gateway, and the server config. They are going through an outside security review, and they will be published once the fixes from that review are in. Until then, the parts of `src/` that import them will not build on their own.
+
+## Run the website locally
+
+```sh
+npm install
+npm run dev
+```
+
+## Links
+
+- Website: https://usecubs.com
+- X: https://x.com/use_cubs
+- Telegram: https://t.me/cubsgroup
+- $CUBS on Robinhood Chain: `0xF2883CC7F288d249Eb8D707592BF262bC823b67c`
+
+Copyright © 2026 Cubs. All rights reserved. The code is public to read and check; it is not licensed for reuse.

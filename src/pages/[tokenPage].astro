@@ -1,0 +1,894 @@
+---
+/**
+ * /token/: the one official place for the $CUBS contract address.
+ *
+ * Built only when `brand.token.contract` is set. Until then getStaticPaths returns nothing, so the page does
+ * not exist, and the navbar and footer links (which read the same value) do not render either. A token page
+ * with an empty or placeholder address would be worse than no page: people copy this address to buy.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+export function getStaticPaths() {
+  return brand.token.contract ? [{ params: { tokenPage: "token" } }] : [];
+}
+
+const t = brand.token;
+/* The deployer's launch buy, burned to 0x…dEaD. Read from the chain on 18 Dec 2026. */
+const DEPLOYER_BURN_TX = "0x24bed7f79d4b34c16af4ee10e87ae867f41a3516855fea7721fe2e36fe8dbb76";
+const explorerHref = `${t.explorer}/token/${t.contract}`;
+/* Paying with $CUBS is live once its payment contract is set in brand.config.ts; until then this page says "Soon". */
+const payLive = Boolean(t.payContract);
+const payContractHref = payLive ? `${t.explorer}/address/${t.payContract}` : "";
+/* Each provider's own mark, saved under public/brand/providers (the CSP serves images from this site only). */
+type Link = { label: string; href: string; icon: string; primary?: boolean };
+const buys = [
+  t.buyUrl && { label: `Buy ${t.symbol} on Uniswap`, href: t.buyUrl, icon: "/brand/providers/uniswap.png", primary: true },
+  t.tradeUrl && { label: `Buy on ${t.launchpad}`, href: t.tradeUrl, icon: "/brand/providers/pons.png" },
+].filter(Boolean) as Link[];
+/* DexScreener's embed: its TradingView chart and the trades under it. The CSP allows this one origin as a frame. */
+const chartEmbed = t.chartUrl ? `${t.chartUrl}?embed=1&theme=dark&info=0&trades=1` : "";
+const links = [
+  t.chartUrl && { label: "DexScreener", href: t.chartUrl, icon: "/brand/providers/dexscreener.png" },
+  { label: "Blockscout", href: explorerHref, icon: "/brand/providers/blockscout.svg" },
+  brand.social.x && { label: `@${brand.social.x}`, href: `https://x.com/${brand.social.x}`, icon: "/brand/providers/x.svg" },
+].filter(Boolean) as Link[];
+const tokenomics = [
+  { term: "Supply", value: `${t.supply.toLocaleString("en-US")} ${t.symbol}, fixed` },
+  { term: "Launch", value: `On ${t.launchpad}, ${t.chain}. No presale and no VC allocation.` },
+  { term: "Contract", value: "No owner. Nobody can mint more, pause transfers or change fees." },
+  { term: "Team tokens", value: "None. The deployer wallet bought 1.17% in the launch block and burned all of it.", href: `${t.explorer}/tx/${DEPLOYER_BURN_TX}`, linkText: "See the burn" },
+  { term: "Trading fees", value: `The creator share of ${t.launchpad} trading fees goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` },
+  { term: "Use", value: payLive ? `Paying for ${brand.name} credit at 25% off. See how below.` : `Paying for ${brand.name} credit at 25% off, once it opens. See how it will work below.` },
+  { term: "Decimals", value: String(t.decimals) },
+] as Array<{ term: string; value: string; href?: string; linkText?: string }>;
+
+/* Only what has happened or is being worked on now. No dates until a thing ships: a missed date costs more trust
+   than no date. Each step is announced on News first. */
+/* The split of every $CUBS payment, as fixed in contracts/src/CubsPaymentSplitter.sol. Shares must add up to 100. */
+const paySplit = [
+  { share: 25, tone: "burn", name: "Burned", text: "Sent to the dead address by the contract, for good. Every burn is public on the chain." },
+  { share: 75, tone: "run", name: `${brand.name} wallet`, text: `The wallet that deployed ${t.symbol}. It pays for marketing (listings, campaigns, partnerships) and the servers your computers run on, and can be sold to cover those costs.` },
+];
+
+const roadmap = [
+  {
+    phase: "Phase 1",
+    name: "Launch",
+    stage: "Shipped",
+    tone: "done",
+    items: [
+      `${brand.name} is live: your own Linux computer in the cloud, with 21 coding agents ready to install.`,
+      "Open a computer in the browser, the Mac app, a terminal over SSH, VS Code or Cursor.",
+      `${t.symbol} launched on ${t.launchpad}, ${t.chain}, on 17 December 2026. Contract source verified on RobinScan.`,
+      "This page: the official address, a live chart, and the top holders read straight from the chain.",
+      "A community group on Telegram, and every release written up on News with an RSS feed.",
+    ],
+  },
+  {
+    phase: "Phase 2",
+    name: "Trust",
+    stage: "In progress",
+    tone: "now",
+    items: [
+      "An outside security review of our payment code by HEY Research. The first finding is fixed and retested; the rest are being fixed.",
+      "Each fix retested by HEY and noted on News. With their OK, the finished review is published.",
+      "Token info and logo submitted to CoinGecko, CoinMarketCap, LI.FI, RobinScan and Blockscout, waiting on their review.",
+    ],
+  },
+  payLive ? {
+    phase: "Phase 3",
+    name: "Utility",
+    stage: "Live",
+    tone: "done",
+    items: [
+      `Paying for ${brand.name} credit with ${t.symbol} is open on the Billing page, at 25% off.`,
+      `Payments go to the ${brand.name} payment contract, which has no owner and splits each one: 25% burned, 75% to the ${brand.name} wallet for marketing and running ${brand.name}.`,
+      "Every payment and every split is public on the chain.",
+    ],
+  } : {
+    phase: "Phase 3",
+    name: "Utility",
+    stage: "Next",
+    tone: "next",
+    items: [
+      `A ${brand.name} payment contract that receives ${t.symbol} and splits every payment: 25% burned, 75% to the ${brand.name} wallet for marketing and running ${brand.name}. The split is written into the contract.`,
+      "Test it, publish its source verified on RobinScan, and have it reviewed before it holds any tokens.",
+      `Open paying with ${t.symbol} on the Billing page, at 25% off.`,
+      "List every burn on this page, each with a link to its transaction.",
+    ],
+  },
+  {
+    phase: "Phase 4",
+    name: "Growth",
+    stage: "Later",
+    tone: "later",
+    items: [
+      `A monthly report: ${t.symbol} received through payments, how much was burned, and what the ${brand.name} wallet's share was spent on, with the transactions.`,
+      `Marketing paid from the ${brand.name} wallet's share: listings, campaigns and partnerships, each one posted on News.`,
+      "Preview links moved to their own domain, as the security review recommends.",
+      "New coding agents added as they come out, installed in two clicks like the 21 today.",
+    ],
+  },
+];
+---
+
+<Layout
+  title={`${t.symbol} — ${brand.name}`}
+  description={`The official ${t.symbol} contract address on ${t.chain}. Check it here before you buy.`}
+  path="/token/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: t.symbol, href: "/token/" }]}
+    kicker="Token"
+    title={t.symbol}
+    lead={`The ${brand.name} token, live on ${t.chain} and launched via ${t.launchpad}. This is the only official contract address.`}
+  />
+
+  <div class="tk">
+    <section class="tk-ca" aria-labelledby="tk-ca-h">
+      <h2 id="tk-ca-h" class="tk-label">Contract address</h2>
+      <div class="tk-plate">
+        <code class="tk-addr" data-ca>{t.contract}</code>
+        <button class="btn tk-copy" type="button" data-copy aria-live="polite">Copy</button>
+      </div>
+      <p class="tk-chain">{t.chain}</p>
+    </section>
+
+    <div class="tk-buy">
+      {buys.map((buy) => (
+        <a class:list={["tk-buy__btn", { "tk-buy__btn--main": buy.primary }]} href={buy.href} target="_blank" rel="noopener"><img class="tk-logo" src={buy.icon} alt="" width="22" height="22" />{buy.label}</a>
+      ))}
+    </div>
+
+    <ul class="tk-links">
+      {links.map((link) => (
+        <li><a href={link.href} target="_blank" rel="noopener"><img class="tk-logo tk-logo--sm" src={link.icon} alt="" width="18" height="18" />{link.label} ↗</a></li>
+      ))}
+    </ul>
+
+    {chartEmbed && (
+      <section aria-labelledby="tk-chart-h">
+        <h2 id="tk-chart-h" class="tk-label">Chart and trades</h2>
+        <div class="tk-chart">
+          <iframe src={chartEmbed} title={`${t.symbol} chart and trades on DexScreener`} loading="lazy" referrerpolicy="no-referrer"></iframe>
+        </div>
+        <p class="tk-chain">Live data from <a href={t.chartUrl} target="_blank" rel="noopener">DexScreener</a>.</p>
+      </section>
+    )}
+
+    <section aria-labelledby="tk-holders-h" data-holders data-explorer={t.explorer}>
+      <div class="tk-holders__head">
+        <h2 id="tk-holders-h" class="tk-label">Top holders</h2>
+        <span class="tk-holders__count" data-holders-count></span>
+      </div>
+      <ol class="tk-holders" data-holders-list>
+        <li class="tk-holders__msg">Counting holders from the chain…</li>
+      </ol>
+      <p class="tk-chain" data-holders-note><span data-holders-when></span>Counted from every {t.symbol} transfer on {t.chain} since launch; addresses with code are marked as contracts. Full list on <a href={`${explorerHref}?tab=holders`} target="_blank" rel="noopener">Blockscout</a>.</p>
+    </section>
+
+    <section aria-labelledby="tk-econ-h">
+      <h2 id="tk-econ-h" class="tk-label">Tokenomics</h2>
+      <div class="tk-supply" data-supply hidden>
+        <p class="tk-supply__lead">Where the supply is right now</p>
+        <div class="tk-supply__bar" data-supply-bar></div>
+        <ul class="tk-supply__keys" data-supply-keys></ul>
+      </div>
+      <dl class="tk-econ">
+        {tokenomics.map((row) => (
+          <div><dt>{row.term}</dt><dd>{row.value}{row.href && <> <a href={row.href} target="_blank" rel="noopener">{row.linkText} ↗</a></>}</dd></div>
+        ))}
+      </dl>
+    </section>
+
+    <section aria-labelledby="tk-pay-h">
+      <div class="tk-holders__head">
+        <h2 id="tk-pay-h" class="tk-label">Paying with {t.symbol}</h2>
+        <span class="tk-badge">{payLive ? "Live" : "Soon"}</span>
+      </div>
+      <ol class="tk-pay__steps">
+        <li>On the Billing page, choose {t.symbol} and an amount. The app shows the exact {t.symbol} to send, worked out from the market price, before you send anything.</li>
+        <li>You send it to the {brand.name} payment contract on {t.chain}{payLive && <>: <a class="tk-pay__addr" href={payContractHref} target="_blank" rel="noopener">{t.payContract}</a></>}.</li>
+        <li>Your credit goes up with 25% off: $20 of credit costs $15 in {t.symbol}.</li>
+      </ol>
+      <p class="tk-pay__lead">Where every {t.symbol} payment goes:</p>
+      <div class="tk-pay__bar" role="img" aria-label={paySplit.map((p) => `${p.share}% ${p.name.toLowerCase()}`).join(", ")}>
+        {paySplit.map((p) => <span data-tone={p.tone} style={`flex-grow:${p.share}`}>{p.share}%<b> {p.name}</b></span>)}
+      </div>
+      <dl class="tk-econ tk-pay__split">
+        {paySplit.map((p) => (
+          <div><dt><i data-tone={p.tone} aria-hidden="true"></i>{p.share}% {p.name}</dt><dd>{p.text}</dd></div>
+        ))}
+      </dl>
+      {payLive ? (
+        <p class="tk-chain">The contract has no owner: the shares and wallets are fixed in it, and anyone can call its <code>split()</code> to send what it holds on. Details in the <a href="/docs/billing/#cubs">docs</a>.</p>
+      ) : (
+        <p class="tk-chain">The contract does the split itself, so nobody has to do it by hand. Its address and source go on this page and on <a href="/news/pay-with-cubs-token/">News</a> before paying opens. Not live yet.</p>
+      )}
+    </section>
+
+    <section aria-labelledby="tk-road-h">
+      <h2 id="tk-road-h" class="tk-label">Roadmap</h2>
+      <ol class="tk-road">
+        {roadmap.map((step) => (
+          <li class="tk-road__step" data-tone={step.tone}>
+            <span class="tk-road__stage"><span class="tk-road__name">{step.phase} · {step.name}</span><span class="tk-road__status">{step.stage}</span></span>
+            <ul class="tk-road__items">
+              {step.items.map((item) => <li>{item}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+      <p class="tk-chain">Every step is announced on <a href="/news/">News</a> first. No dates until a thing ships.</p>
+    </section>
+
+    <a class="tk-soon" href={payLive ? "/app/" : "/news/pay-with-cubs-token/"}>
+      <span class="tk-badge">{payLive ? "Live" : "Soon"}</span>
+      <span class="tk-soon__text">
+        <strong>Pay for {brand.name} with {t.symbol}, 25% off.</strong>
+        {payLive ? (
+          <span>Open the app, choose Add credit and pick {t.symbol}. A quarter of every payment is burned.</span>
+        ) : (
+          <span>Top up your credit with {t.symbol} and get 25% off. A quarter of every payment is burned. Not live yet; the date will be announced on News.</span>
+        )}
+      </span>
+      <span class="tk-soon__go" aria-hidden="true">→</span>
+    </a>
+
+    <section class="tk-notes" aria-labelledby="tk-notes-h">
+      <h2 id="tk-notes-h" class="tk-label">Before you buy</h2>
+      <ul>
+        <li>Check the address character by character. Copies with similar names appear after every launch.</li>
+        <li>We post the address only here and on <a href={`https://x.com/${brand.social.x}`}>@{brand.social.x}</a>. We will never DM you an address or ask for your wallet's keys.</li>
+        {payLive ? (
+          <li>Paying for {brand.name} with {t.symbol} sends it to the payment contract above, and nothing sent there can be returned. Send the exact amount the app shows.</li>
+        ) : (
+          <li>{t.symbol} can't be used to pay for {brand.name} yet. Computers are paid for with credit until paying with {t.symbol} goes live.</li>
+        )}
+        <li>Nothing here is financial advice. Token prices can go to zero.</li>
+      </ul>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  const holders = document.querySelector<HTMLElement>("[data-holders]");
+  if (holders) void loadHolders(holders);
+
+  function compact(n: number): string {
+    return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n);
+  }
+
+  async function loadHolders(section: HTMLElement): Promise<void> {
+    const list = section.querySelector<HTMLOListElement>("[data-holders-list]");
+    const count = section.querySelector<HTMLElement>("[data-holders-count]");
+    const explorer = section.dataset.explorer ?? "";
+    if (!list) return;
+    const say = (text: string) => {
+      const li = document.createElement("li");
+      li.className = "tk-holders__msg";
+      li.textContent = text;
+      list.replaceChildren(li);
+    };
+    try {
+      const response = await fetch("/api/token/holders");
+      const body = (await response.json()) as { ok: boolean; holders?: number; block?: number; updatedAt?: string; top?: { address: string; amount: number; percent: number; label?: string; contract?: boolean }[] };
+      if (!body.ok || !body.top) return say("Holders could not be counted right now. Try again in a minute.");
+      if (count && body.holders) count.textContent = `${body.holders.toLocaleString("en-US")} holders`;
+      const note = section.querySelector<HTMLElement>("[data-holders-when]");
+      if (note && body.block && body.updatedAt) note.textContent = `Read from the chain at block ${body.block.toLocaleString("en-US")}, ${new Date(body.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. `;
+      showSupply(body.top);
+      const max = Math.max(...body.top.map((row) => row.percent), 1);
+      list.replaceChildren(...body.top.map((row, i) => {
+        const li = document.createElement("li");
+        li.className = "tk-holder";
+        const rank = Object.assign(document.createElement("span"), { className: "tk-holder__rank", textContent: String(i + 1) });
+        const who = document.createElement("a");
+        who.className = "tk-holder__who";
+        who.href = `${explorer}/address/${row.address}`;
+        who.target = "_blank";
+        who.rel = "noopener";
+        who.append(Object.assign(document.createElement("span"), { className: "tk-holder__addr", textContent: `${row.address.slice(0, 6)}…${row.address.slice(-4)}` }));
+        const tag = row.label ?? (row.contract ? "Contract" : "");
+        if (tag) who.append(Object.assign(document.createElement("span"), { className: "tk-holder__tag", textContent: tag }));
+        const amount = Object.assign(document.createElement("span"), { className: "tk-holder__amt", textContent: compact(row.amount) });
+        const bar = document.createElement("span");
+        bar.className = "tk-holder__bar";
+        bar.style.setProperty("--w", `${(row.percent / max) * 100}%`);
+        const pct = Object.assign(document.createElement("span"), { className: "tk-holder__pct", textContent: `${row.percent.toFixed(2)}%` });
+        li.append(rank, who, amount, bar, pct);
+        return li;
+      }));
+    } catch {
+      say("Holders could not be counted right now. Try again in a minute.");
+    }
+  }
+
+  /* The supply split from the live holders read: the pool and the burn address are labelled by the
+     server; the rest of the top list is the largest wallets; everything else is spread across the others. */
+  function showSupply(top: { percent: number; label?: string }[]): void {
+    const box = document.querySelector<HTMLElement>("[data-supply]");
+    const bar = box?.querySelector<HTMLElement>("[data-supply-bar]");
+    const keys = box?.querySelector<HTMLElement>("[data-supply-keys]");
+    if (!box || !bar || !keys) return;
+    const sum = (rows: { percent: number }[]) => rows.reduce((total, row) => total + row.percent, 0);
+    const pool = sum(top.filter((row) => row.label === "Uniswap v4 pool"));
+    const burned = sum(top.filter((row) => row.label === "Burned"));
+    const wallets = sum(top.filter((row) => !row.label).slice(0, 10));
+    const parts = [
+      { tone: "pool", name: "In the Uniswap pool", pct: pool },
+      { tone: "burn", name: "Burned", pct: burned },
+      { tone: "top", name: "Top 10 wallets", pct: wallets },
+      { tone: "rest", name: "All other holders", pct: Math.max(0, 100 - pool - burned - wallets) },
+    ].filter((part) => part.pct > 0);
+    bar.replaceChildren(...parts.map((part) => {
+      const seg = document.createElement("span");
+      seg.dataset.tone = part.tone;
+      seg.style.flexGrow = String(part.pct);
+      return seg;
+    }));
+    keys.replaceChildren(...parts.map((part) => {
+      const li = document.createElement("li");
+      const dot = document.createElement("i");
+      dot.dataset.tone = part.tone;
+      li.append(dot, `${part.name} `, Object.assign(document.createElement("b"), { textContent: `${part.pct.toFixed(2)}%` }));
+      return li;
+    }));
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", parts.map((part) => `${part.name} ${part.pct.toFixed(2)}%`).join(", "));
+    box.hidden = false;
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const address = button.parentElement?.querySelector("[data-ca]")?.textContent?.trim() ?? "";
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(address);
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select and copy";
+      }
+      setTimeout(() => (button.textContent = "Copy"), 2000);
+    });
+  }
+</script>
+
+<style>
+  .tk {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 2.5rem);
+  }
+
+  .tk-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.7rem;
+  }
+
+  .tk-plate {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .tk-addr {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(0.8rem, 2.1vw, 1.05rem);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  .tk-copy {
+    flex: none;
+  }
+
+  .tk-chain {
+    margin-top: 0.55rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .tk-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tk-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 999px;
+    color: var(--color-ink);
+    text-decoration: none;
+    font-size: var(--text-small);
+  }
+
+  .tk-links a:hover {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  .tk-buy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: -1rem;
+  }
+
+  .tk-buy__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.9rem;
+    padding-inline: 1.3rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 999px;
+    color: var(--color-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .tk-logo {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-right: 0.6rem;
+    border-radius: 6px;
+  }
+
+  .tk-logo--sm {
+    width: 18px;
+    height: 18px;
+    margin-right: 0.5rem;
+    border-radius: 4px;
+  }
+
+  .tk-buy__btn--main {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-night);
+  }
+
+  .tk-buy__btn:hover {
+    opacity: 0.88;
+  }
+
+  .tk-chart {
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    overflow: hidden;
+    background: #0b0b0b;
+  }
+
+  .tk-chart iframe {
+    display: block;
+    width: 100%;
+    height: clamp(26rem, 70vh, 40rem);
+    border: 0;
+  }
+
+  .tk-chain a,
+  .tk-holders :global(a) {
+    color: var(--color-ink);
+  }
+
+  .tk-holders__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .tk-holders__count {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .tk-holders {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .tk-holders :global(.tk-holders__msg) {
+    padding: 0.9rem 0;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-holders :global(.tk-holder) {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 16rem) 5rem 1fr 4.5rem;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-small);
+  }
+
+  .tk-holders :global(.tk-holder__rank) {
+    color: var(--color-ink-faint);
+    font-family: var(--font-mono);
+  }
+
+  .tk-holders :global(.tk-holder__who) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0.25rem;
+    gap: 0.5rem;
+    min-width: 0;
+    font-family: var(--font-mono);
+    text-decoration: none;
+  }
+
+  .tk-holders :global(.tk-holder__tag) {
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--color-live-wash);
+    color: var(--color-live);
+    font-family: var(--font-sans);
+    font-size: var(--text-micro);
+    white-space: nowrap;
+  }
+
+  .tk-holders :global(.tk-holder__bar) {
+    height: 0.4rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--color-ink-soft) var(--w, 0%), var(--color-rule) var(--w, 0%));
+  }
+
+  .tk-holders :global(.tk-holder__addr) {
+    white-space: nowrap;
+  }
+
+  .tk-holders :global(.tk-holder__amt) {
+    text-align: right;
+    font-family: var(--font-mono);
+    color: var(--color-ink-soft);
+  }
+
+  .tk-holders :global(.tk-holder__pct) {
+    text-align: right;
+    font-family: var(--font-mono);
+    color: var(--color-ink);
+  }
+
+  @media (max-width: 36rem) {
+    .tk-holders :global(.tk-holder) {
+      grid-template-columns: 1.6rem minmax(0, 1fr) 3.6rem 4rem;
+    }
+
+    .tk-holders :global(.tk-holder__bar) {
+      display: none;
+    }
+  }
+
+  .tk-econ {
+    margin: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .tk-econ div {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) 1fr;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .tk-econ dt {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-econ dd {
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .tk-econ a {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-pay__steps {
+    margin: 0 0 1.4rem;
+    padding: 0 0 0 1.25rem;
+    display: grid;
+    gap: 0.5rem;
+    color: var(--color-ink);
+  }
+
+  .tk-pay__addr {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .tk-pay__lead {
+    margin: 0 0 0.6rem;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-pay__bar {
+    display: flex;
+    gap: 3px;
+    margin-bottom: 0.2rem;
+    border-radius: var(--radius-plate);
+    overflow: hidden;
+  }
+
+  .tk-pay__bar span {
+    flex-basis: 0;
+    padding: 0.55rem 0.7rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-ink);
+  }
+
+  .tk-pay__bar [data-tone="burn"],
+  .tk-pay__split [data-tone="burn"] {
+    background: var(--color-live-wash);
+    box-shadow: inset 0 0 0 1px var(--color-live);
+  }
+
+  .tk-pay__bar [data-tone="run"],
+  .tk-pay__split [data-tone="run"] {
+    background: var(--color-rule);
+    box-shadow: inset 0 0 0 1px var(--color-rule-strong);
+  }
+
+  .tk-pay__split {
+    border-top: 0;
+  }
+
+  .tk-pay__bar b {
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 36rem) {
+    .tk-pay__bar b {
+      display: none;
+    }
+  }
+
+  .tk-pay__split dt {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    color: var(--color-ink);
+  }
+
+  .tk-pay__split i {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 2px;
+  }
+
+  .tk-road {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .tk-road__step {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) 1fr;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .tk-road__stage {
+    display: grid;
+    grid-template-columns: 0.5rem 1fr;
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.15rem;
+    align-self: start;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-road__name {
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+
+  .tk-road__status {
+    grid-column: 2;
+  }
+
+  .tk-road__step[data-tone="later"] .tk-road__items {
+    color: var(--color-ink-soft);
+  }
+
+  .tk-supply {
+    margin-bottom: 1.2rem;
+  }
+
+  .tk-supply__lead {
+    margin: 0 0 0.6rem;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-supply__bar {
+    display: flex;
+    gap: 3px;
+    height: 0.75rem;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .tk-supply__bar :global(span) {
+    flex-basis: 0;
+    min-width: 3px;
+  }
+
+  .tk-supply__keys {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .tk-supply__keys :global(li) {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .tk-supply__keys :global(i) {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 2px;
+  }
+
+  .tk-supply__keys :global(b) {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--color-ink);
+  }
+
+  .tk-supply :global([data-tone="pool"]) { background: var(--color-live); }
+  .tk-supply :global([data-tone="burn"]) { background: var(--color-ink); }
+  .tk-supply :global([data-tone="top"]) { background: var(--color-ink-faint); }
+  .tk-supply :global([data-tone="rest"]) { background: var(--color-rule-strong); }
+
+  /* A lamp per stage: lit for shipped, pulsing for in progress, an outline for next. */
+  .tk-road__stage::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--color-ink-faint);
+  }
+
+  .tk-road__step[data-tone="done"] .tk-road__stage::before {
+    border-color: var(--color-live);
+    background: var(--color-live);
+  }
+
+  .tk-road__step[data-tone="now"] .tk-road__stage::before {
+    border-color: var(--color-live);
+    background: var(--color-live-wash);
+  }
+
+  .tk-road__items {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.45rem;
+    color: var(--color-ink);
+  }
+
+  .tk-road__step[data-tone="next"] .tk-road__items {
+    color: var(--color-ink-soft);
+  }
+
+  .tk-soon {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .tk-soon:hover {
+    border-color: var(--color-ink-faint);
+  }
+
+  .tk-badge {
+    flex: none;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: var(--color-live-wash);
+    color: var(--color-live);
+    font-size: var(--text-micro);
+    font-weight: 500;
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+
+  .tk-soon__text {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .tk-soon__text strong {
+    font-weight: 500;
+  }
+
+  .tk-soon__text span {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .tk-soon__go {
+    flex: none;
+    margin-left: auto;
+    color: var(--color-ink-faint);
+  }
+
+  @media (max-width: 30rem) {
+    .tk-econ div {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+    }
+
+    .tk-road__step {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    .tk-soon {
+      align-items: flex-start;
+    }
+  }
+
+  .tk-notes ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.5rem;
+    color: var(--color-ink-soft);
+  }
+
+  .tk-notes a {
+    color: var(--color-ink);
+  }
+</style>

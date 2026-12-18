@@ -1,0 +1,155 @@
+---
+/**
+ * Price comparison.
+ *
+ * One machine size (4 vCPU, 8 GB RAM) across a few real providers, so the reader
+ * can place our price. Data and the rules that keep it honest live in
+ * src/data/price-compare.ts; this file only draws it. Our own row comes from
+ * priceFor() through that module, never typed here.
+ *
+ * It is a table, not a grid of divs: it is tabular data, and a screen reader
+ * should hear "Provider / Per month" as columns.
+ */
+import { priceFor } from "../../brand.config";
+import { compareRows, compareVcpu, compareCheckedOn, formatMonthly } from "../data/price-compare";
+
+const ram = priceFor(compareVcpu).ramGb;
+---
+
+<section class="pc" aria-labelledby="pc-title">
+  <h3 class="pc__title" id="pc-title">Price for a {compareVcpu} vCPU, {ram} GB RAM machine</h3>
+  <p class="pc__note">{compareCheckedOn} comparison; storage and billing models differ.</p>
+
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Monthly price by provider">
+    <table class="pc__table">
+      <thead>
+        <tr>
+          <th scope="col">Provider</th>
+          <th scope="col" class="pc__num">Per month (730h)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          compareRows.map((row) => {
+            const href = row.us ? "/pricing/" : row.source;
+            const external = !row.us;
+            return (
+              <tr class:list={["pc__row", { "pc__row--us": row.us }]}>
+                <th scope="row">
+                  <a
+                    class="pc__name"
+                    href={href}
+                    {...(external ? { target: "_blank", rel: "nofollow noopener" } : {})}
+                  >
+                    {row.name}
+                  </a>
+                  <span class="pc__plan">{row.note}</span>
+                </th>
+                <td class="pc__num mono">{formatMonthly(row.perMonthUsd, row.currency)}</td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .pc {
+    width: 100%;
+  }
+
+  .pc__title {
+    font-size: var(--text-h3);
+    letter-spacing: -0.018em;
+    color: var(--color-ink);
+  }
+
+  .pc__note {
+    margin-top: 0.45rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .table-scroll {
+    margin-top: 1.5rem;
+    overflow-x: auto;
+  }
+
+  .pc__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .pc__table thead th {
+    font-size: var(--text-micro);
+    font-weight: 400;
+    color: var(--color-ink-faint);
+    text-align: left;
+    padding: 0 0 0.6rem;
+    border-bottom: 1px solid var(--color-rule-strong);
+  }
+
+  .pc__table thead th.pc__num {
+    text-align: right;
+  }
+
+  .pc__row th {
+    text-align: left;
+    font-weight: 400;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    vertical-align: baseline;
+  }
+
+  .pc__row td {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    vertical-align: baseline;
+  }
+
+  /* Each provider is a link: to our pricing page for our row, to where the number
+     was read for the others. No standing underline — it sits on hover, so the
+     table stays clean. */
+  .pc__name {
+    display: inline-block;
+    color: var(--color-ink);
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+
+  .pc__name:hover,
+  .pc__name:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  .pc__plan {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .pc__num {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--color-ink);
+    font-size: 1.0625rem;
+  }
+
+  /* Our row, so the eye finds it without reading every name. The colour is the hero's accent; the order stays by price. */
+  .pc__row--us .pc__name,
+  .pc__row--us .pc__num {
+    color: var(--color-lamp-live);
+  }
+  .pc__row--us th {
+    box-shadow: inset 2px 0 0 var(--color-lamp-live);
+    padding-left: 0.75rem;
+  }
+</style>

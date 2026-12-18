@@ -1,0 +1,205 @@
+---
+/**
+ * Legal pages, one template (spec section 12).
+ *
+ * The words live in `src/data/legal.ts` and say only what the product does. The layout is the same ruled, numbered
+ * document as the pricing page: the clause number in the left column, the clause beside it, and the legal documents
+ * linked in a row under the header.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import EditorialFoot from "../components/EditorialFoot.astro";
+import LegalNav from "../components/LegalNav.astro";
+import { brand } from "../../brand.config";
+
+import { docs, type DocKind as Kind } from "../data/legal";
+
+export function getStaticPaths() {
+  return (Object.keys(docs) as Kind[]).map((kind) => ({
+    params: { doc: kind },
+    props: { kind },
+  }));
+}
+
+const { kind } = Astro.props;
+const doc = docs[kind];
+const current = `/${kind}/` as "/legal/" | "/privacy/" | "/terms/";
+
+/* The other two documents, offered as "read next". */
+const others = [
+  { href: "/privacy/", title: "Privacy", note: "What is collected and how long it is kept." },
+  { href: "/terms/", title: "Terms", note: "Acceptable use, billing and liability." },
+  { href: "/legal/", title: "Legal notice", note: "Who operates the service and how to reach them." },
+  { href: "/licenses/", title: "Licenses", note: "The open-source packages that ship here." },
+].filter((item) => item.href !== current);
+---
+
+<Layout title={`${doc.title} — ${brand.name}`} description={doc.description} path={`/${kind}/`} header="light">
+  <EditorialHead
+    crumbs={[{ label: doc.title, href: `/${kind}/` }]}
+    kicker="Legal"
+    title={doc.title}
+    lead={doc.lead}
+  />
+
+  <LegalNav current={current} />
+
+  <div class="lg">
+    {
+      doc.sections.map((section, i) => (
+        <section class="lg-row" aria-labelledby={`lg-${i}`}>
+          <p class="lg-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</p>
+          <div class="lg-body">
+            <h2 id={`lg-${i}`} class="lg-h2">{section.heading}</h2>
+            {section.body.map((para) => <p class="lg-p">{para}</p>)}
+
+            {section.rows && (
+              <div class="lg-scroll" role="region" aria-label={`${section.heading}: what the schema holds`} tabindex="0">
+                <table class="lg-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">What</th>
+                      <th scope="col">Why</th>
+                      <th scope="col">Held in</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {section.rows.map((row) => (
+                      <tr>
+                        <td>{row.what}</td>
+                        <td>{row.why}</td>
+                        <td><code>{row.where}</code></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          </div>
+        </section>
+      ))
+    }
+
+    <p class="lg-updated">Last updated December 8, 2026.</p>
+  </div>
+
+  <EditorialFoot cta={false} next={others.slice(0, 3)} />
+</Layout>
+
+<style>
+  .lg {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(2rem, 4vw, 3rem);
+  }
+
+  /* draft notice: set apart, impossible to read as finished text */
+
+
+
+  .lg-row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .lg-num {
+    margin: 0;
+    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--color-rose);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lg-body { min-width: 0; max-width: 46rem; }
+
+  .lg-h2 {
+    margin: 0;
+    font-size: var(--text-h2);
+    font-weight: 500;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
+  }
+
+  .lg-p {
+    margin: 1rem 0 0;
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--color-ink-soft);
+  }
+
+  /* the table of what is held, and where */
+  .lg-scroll {
+    margin-top: 1.6rem;
+    overflow-x: auto;
+  }
+
+  .lg-table {
+    width: 100%;
+    min-width: 36rem;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .lg-table th,
+  .lg-table td {
+    padding: 0.85rem 1rem 0.85rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+
+  .lg-table thead th {
+    padding-top: 0;
+    font-weight: 400;
+    color: var(--color-ink-faint);
+    border-bottom-color: var(--color-ink-faint);
+  }
+
+  .lg-table td:first-child {
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+
+  .lg-table code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 0.1em 0.4em;
+    border: 1px solid var(--color-rule);
+    border-radius: 4px;
+    background: var(--color-raised);
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  /* what the lawyer still has to supply */
+
+
+
+
+
+  .lg-updated {
+    margin: 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-rule-strong);
+    max-width: 70ch;
+    font-size: var(--text-micro);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  @media (max-width: 860px) {
+    .lg-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.9rem;
+    }
+    .lg-num { font-size: 2rem; }
+  }
+</style>

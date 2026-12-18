@@ -1,0 +1,431 @@
+---
+/**
+ * Compare template.
+ *
+ * Template: breadcrumb "Compare"; H1 "Cubs vs X"; lead; published date; "The
+ * short version"; side-by-side table; "When to choose X"; "When to choose Cubs";
+ * Questions; Sources; Read next; CTA.
+ *
+ * The table is generated from frontmatter rows, not from the markdown body.
+ * Twelve pages that each draw their own table drift within a week — one gets an
+ * extra row, another loses a column, and the section stops being comparable. The
+ * schema fixes seven dimensions and this file renders them.
+ *
+ * Drawn as a ruled document in the same grid as the pricing page: a rose label in
+ * the left column, the content beside it. Our column in the table is washed and
+ * capped with a rose rule, so the eye lands on it without it shouting.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import EditorialFoot from "../../components/EditorialFoot.astro";
+import { brand } from "../../../brand.config";
+import { shortDate, isoDate } from "../../lib/date";
+
+export async function getStaticPaths() {
+  const { getCollection } = await import("astro:content");
+  const pages = await getCollection("compare");
+  const guides = await getCollection("guides");
+
+  /* "Read next" holds paths. Turn each into a readable title from the collections
+     rather than from the slug, so the card says "Cubs vs Hetzner" and not "hetzner". */
+  const titleFor = (href: string) => {
+    const [, kind, slug] = href.split("/");
+    if (kind === "vs") {
+      const hit = pages.find((p) => p.id === slug);
+      if (hit) return `${brand.name} vs ${hit.data.competitor}`;
+    }
+    if (kind === "guides") {
+      const hit = guides.find((g) => g.id === slug);
+      if (hit) return hit.data.title;
+    }
+    return href.replace(/^\/|\/$/g, "").split("/").pop() ?? href;
+  };
+
+  return pages.map((entry) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      next: entry.data.readNext.map((href) => ({ href, title: titleFor(href) })),
+    },
+  }));
+}
+
+const { entry, next } = Astro.props;
+const { competitor, title, description, published, checkedOn, lead, shortVersion, rows, whenThem, whenUs, faq, sources } =
+  entry.data;
+const { Content } = await import("astro:content").then((m) => m.render(entry));
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+
+const articleJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: title,
+  description,
+  datePublished: isoDate(published),
+  dateModified: isoDate(checkedOn),
+  author: { "@type": "Organization", name: brand.name },
+  publisher: { "@type": "Organization", name: brand.name },
+};
+---
+
+<Layout
+  title={`${title} — ${brand.name}`}
+  description={description}
+  path={`/vs/${entry.id}/`}
+  jsonLd={[articleJsonLd, faqJsonLd]}
+  header="light"
+>
+  <EditorialHead
+    crumbs={[
+      { label: "Compare", href: "/vs/" },
+      { label: title, href: `/vs/${entry.id}/` },
+    ]}
+    kicker={`${brand.name} vs ${competitor}`}
+    title={title}
+    lead={lead}
+    meta={[`Published ${shortDate(published)}`, `Facts checked ${shortDate(checkedOn)}`]}
+  />
+
+  <div class="cm">
+    {/* the short version */}
+    <section class="cm-row" aria-labelledby="cm-short">
+      <h2 id="cm-short" class="cm-label">The short version</h2>
+      <p class="cm-short">{shortVersion}</p>
+    </section>
+
+    {/* side by side */}
+    <section class="cm-row" aria-label="Side by side">
+      <p class="cm-label" aria-hidden="true">Side by side</p>
+      <div class="cm-body">
+        <div class="cm-scroll" tabindex="0" role="region" aria-label="Side-by-side comparison">
+          <table class="side">
+            <caption class="side__caption">
+              Facts about {competitor} checked on {shortDate(checkedOn)}. Their pages change; verify
+              before you rely on a cell.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" class="side__dim">Dimension</th>
+                <th scope="col">{competitor}</th>
+                <th scope="col" class="side__us">{brand.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                rows.map((row) => (
+                  <tr>
+                    <th scope="row" class="side__dim">{row.label}</th>
+                    <td>{row.them}</td>
+                    <td class="side__us">{row.us}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    {/* which one */}
+    <section class="cm-row" aria-label="Which one to choose">
+      <p class="cm-label" aria-hidden="true">Which one</p>
+      <div class="cm-verdicts">
+        <div class="cm-verdict">
+          <h2 class="cm-verdict__title">When to choose {competitor}</h2>
+          <ul class="cm-verdict__list">
+            {whenThem.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+        <div class="cm-verdict cm-verdict--us">
+          <h2 class="cm-verdict__title">When to choose {brand.name}</h2>
+          <ul class="cm-verdict__list">
+            {whenUs.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {
+      Content && (
+        <section class="cm-row" aria-label="More detail">
+          <p class="cm-label" aria-hidden="true">More detail</p>
+          <div class="prose cm-prose">
+            <Content />
+          </div>
+        </section>
+      )
+    }
+
+    {
+      sources.length > 0 && (
+        <section class="cm-row" aria-labelledby="cm-sources">
+          <h2 id="cm-sources" class="cm-label">Sources</h2>
+          <div class="cm-body">
+            <ul class="cm-sources">
+              {sources.map((source) => (
+                <li>
+                  <a href={source.url} rel="nofollow noopener" target="_blank">
+                    {source.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="cm-sources__note">
+              {competitor} documentation, read on the date above. We are not affiliated with them and
+              they have not reviewed this page.
+            </p>
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <EditorialFoot questions={faq} next={next} ctaTitle="A computer that stays on" />
+</Layout>
+
+<style>
+  .cm {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+  }
+
+  /* One grid for every block: rose label left, content right. */
+  .cm-row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .cm-label {
+    margin: 0.35rem 0 0;
+    font-size: var(--text-body);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.3;
+    color: var(--color-rose);
+  }
+
+  .cm-body { min-width: 0; }
+
+  /* the short version, set as a statement */
+  .cm-short {
+    margin: 0;
+    max-width: 38ch;
+    font-size: clamp(1.3rem, 2.3vw, 1.7rem);
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+    text-wrap: pretty;
+  }
+
+  /* ── the table ────────────────────────────────────────────────── */
+  .cm-scroll {
+    overflow-x: auto;
+  }
+
+  .side {
+    width: 100%;
+    min-width: 46rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-small);
+  }
+
+  .side__caption {
+    caption-side: bottom;
+    text-align: left;
+    padding-top: 1rem;
+    font-size: var(--text-micro);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  .side th,
+  .side td {
+    padding: 1.05rem 1.1rem 1.05rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .side thead th {
+    padding-top: 0.2rem;
+    padding-bottom: 0.9rem;
+    font-size: var(--text-body);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+    border-bottom: 1px solid var(--color-ink-faint);
+  }
+
+  .side thead .side__dim {
+    font-size: var(--text-small);
+    font-weight: 400;
+    color: var(--color-ink-faint);
+  }
+
+  .side__dim {
+    width: 17%;
+  }
+
+  .side tbody .side__dim {
+    font-weight: 400;
+    color: var(--color-ink-faint);
+  }
+
+  /* our column: washed, with a rose rule on top */
+  .side thead .side__us,
+  .side tbody .side__us {
+    width: 38%;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    background: var(--color-rose-wash);
+    color: var(--color-ink);
+  }
+
+  .side thead .side__us {
+    border-top: 2px solid var(--color-rose);
+    border-radius: 0;
+  }
+
+  .side tbody tr:last-child .side__us {
+    border-bottom-color: var(--color-rule);
+  }
+
+  /* ── verdicts ─────────────────────────────────────────────────── */
+  .cm-verdicts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .cm-verdict {
+    padding: 1.5rem 1.6rem 1.7rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+  }
+
+  .cm-verdict--us {
+    border-color: var(--color-rose);
+    background: var(--color-rose-wash);
+  }
+
+  .cm-verdict__title {
+    margin: 0;
+    font-size: 1.1875rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .cm-verdict__list {
+    margin: 1.1rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.85rem;
+    font-size: var(--text-body);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .cm-verdict__list li {
+    position: relative;
+    padding-left: 1.4rem;
+  }
+
+  .cm-verdict__list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.62em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--color-rose);
+  }
+
+  .cm-verdict--us .cm-verdict__list {
+    color: var(--color-ink);
+  }
+
+  /* ── optional prose ───────────────────────────────────────────── */
+  .cm-prose {
+    max-width: 44rem;
+    min-width: 0;
+  }
+
+  .cm-prose :global(h2) {
+    margin: 2.5rem 0 0;
+    font-size: var(--text-h2);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  .cm-prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .cm-prose :global(p) {
+    margin-top: 1rem;
+    color: var(--color-ink-soft);
+    line-height: 1.75;
+    font-size: 1.0625rem;
+  }
+
+  .cm-prose :global(a) {
+    color: var(--color-ink);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  /* ── sources ──────────────────────────────────────────────────── */
+  .cm-sources {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    font-size: var(--text-small);
+  }
+
+  .cm-sources a {
+    color: var(--color-ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  .cm-sources a:hover { color: var(--color-ink); }
+
+  .cm-sources__note {
+    margin: 1rem 0 0;
+    max-width: 62ch;
+    font-size: var(--text-micro);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  @media (max-width: 860px) {
+    .cm-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.1rem;
+    }
+    .cm-label { margin: 0; }
+    .cm-verdicts { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

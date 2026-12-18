@@ -1,0 +1,773 @@
+---
+/**
+ * The documentation shell: the sidebar, the content column and the "On this page"
+ * rail, shared by every docs page so the chrome is written once.
+ *
+ * A page supplies its heading, an optional lead, its own body (the default slot),
+ * an optional table of contents and an optional "next" link. The sidebar comes
+ * from `docsNav`; the entry whose href matches `path` is marked current. The
+ * search box, the sidebar toggle, Copy Markdown and the scroll-spy are wired up
+ * here, so every page gets them without repeating the script.
+ *
+ * Content styles are global on purpose: slotted markup carries the calling page's
+ * style scope, not this layout's, so scoped rules would never reach it. Every
+ * selector is namespaced under `docs__`, so global is safe.
+ */
+import Layout from "./Layout.astro";
+import { brand } from "../../brand.config";
+import { MARK_PATHS, MARK_VIEWBOX } from "../components/mark-paths";
+import { docsNav } from "../data/docs-nav";
+
+interface Props {
+  heading: string;
+  path: string;
+  title?: string;
+  description?: string;
+  lead?: string;
+  toc?: { label: string; href: string }[];
+  next?: { title: string; note?: string; href: string };
+  related?: { title: string; note?: string; href: string };
+  jsonLd?: Record<string, unknown>[];
+}
+
+const { heading, path, title, description, lead, toc = [], next, related, jsonLd = [] } = Astro.props;
+const pageTitle = title ?? `${heading} — ${brand.name} Docs`;
+const pageDesc = description ?? `${heading} — ${brand.name} documentation.`;
+
+/* 16×16 line icons, keyed by the names used in docs-nav.ts. */
+const icons: Record<string, string> = {
+  overview: '<path d="M2 2h5v5H2z"/><path d="M9 2h5v5H9z"/><path d="M2 9h5v5H2z"/><path d="M9 9h5v5H9z"/>',
+  rocket: '<circle cx="8" cy="8" r="6.5"/><path d="M8 11V5M5.5 7.5 8 5l2.5 2.5"/>',
+  key: '<circle cx="6" cy="10" r="3"/><path d="m8 8 6-6M11.5 4.5 13 3"/>',
+  compass: '<circle cx="8" cy="8" r="6.5"/><path d="M10.5 5.5 9 9l-3.5 1.5L7 7z"/>',
+  branch: '<circle cx="4.5" cy="3" r="1.5"/><circle cx="4.5" cy="13" r="1.5"/><circle cx="11.5" cy="4.5" r="1.5"/><path d="M4.5 4.5v7M11.5 6v.5A4 4 0 0 1 7.5 10.5h-3"/>',
+  terminal: '<rect x="2" y="3" width="12" height="10" rx="1"/><path d="m4.5 6.5 2.5 2-2.5 2M8.5 10.5H11"/>',
+  window: '<rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6h12"/>',
+  globe: '<circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2.4 2 9.6 0 12M8 2c-2 2.4-2 9.6 0 12"/>',
+  cpu: '<rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6 1.5v2M10 1.5v2M6 12.5v2M10 12.5v2M1.5 6h2M1.5 10h2M12.5 6h2M12.5 10h2"/>',
+  card: '<rect x="1.5" y="4" width="13" height="8" rx="1"/><path d="M1.5 6.5h13"/>',
+  bot: '<rect x="4.5" y="6" width="7" height="6" rx="1"/><path d="M8 6V4M6.5 8.5h.01M9.5 8.5h.01M3.5 8v2M12.5 8v2"/>',
+  plug: '<path d="M6 2v3M10 2v3M4.5 5h7v2a3.5 3.5 0 0 1-7 0z M8 10.5v3"/>',
+  phone: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/><path d="M7 12.5h2"/>',
+  moon: '<path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/>',
+  columns: '<rect x="2" y="3" width="4.5" height="10" rx="1"/><rect x="9.5" y="3" width="4.5" height="10" rx="1"/>',
+  clock: '<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/>',
+  link: '<path d="M6.5 9.5 9.5 6.5M7 4.5 8.5 3a2.8 2.8 0 0 1 4 4l-1.5 1.5M9 11.5 7.5 13a2.8 2.8 0 0 1-4-4L5 7.5"/>',
+  keyboard: '<rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 6.5h.01M6.5 6.5h.01M9 6.5h.01M11.5 6.5h.01M4 9h7"/>',
+  code: '<path d="M6 5 3 8l3 3M10 5l3 3-3 3"/>',
+  help: '<circle cx="8" cy="8" r="6.5"/><path d="M6 6a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.8M8 12h.01"/>',
+  tag: '<path d="M2.5 2.5h5l6 6-5 5-6-6z"/><path d="M5.5 5.5h.01"/>',
+};
+---
+
+<Layout title={pageTitle} description={pageDesc} path={path} jsonLd={jsonLd} bare>
+  <div class="docs" data-docs>
+    <aside class="docs__side" aria-label="Documentation">
+      <div class="docs__brandrow">
+        <a class="docs__brand" href="/" aria-label={`${brand.name} home`}>
+          <svg class="docs__logo" viewBox={`0 0 ${MARK_VIEWBOX.w} ${MARK_VIEWBOX.h}`} aria-hidden="true" focusable="false">
+            <g transform="translate(0,787) scale(0.1,-0.1)" fill="currentColor" fill-rule="evenodd" stroke="none">
+              {MARK_PATHS.map((d) => <path d={d} />)}
+            </g>
+          </svg>
+          <span class="docs__brand-name">{brand.name}</span>
+          <span class="docs__brand-sub">Docs</span>
+        </a>
+        <button class="docs__toggle" type="button" aria-label="Toggle navigation" data-docs-toggle>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M6 2.5v11"/></svg>
+        </button>
+      </div>
+
+      <div class="docs__search">
+        <svg class="docs__search-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+        <input
+          type="search"
+          class="docs__search-input"
+          placeholder="Search"
+          aria-label="Filter the navigation"
+          autocomplete="off"
+          spellcheck="false"
+          data-docs-filter
+        />
+        <kbd class="docs__kbd">Ctrl K</kbd>
+      </div>
+
+      <a class="docs__download" href="/getcubs/">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4.5 12.5 8 9 11.5"/></svg>
+        Get started
+      </a>
+
+      <nav class="docs__nav">
+        {
+          docsNav.map((group) => (
+            <div class="docs__group" data-docs-group>
+              {group.title && <p class="docs__group-title">{group.title}</p>}
+              <ul>
+                {group.items.map((item) => {
+                  const current = item.href === path;
+                  return (
+                    <li data-docs-item>
+                      <a
+                        class={current ? "docs__link is-current" : "docs__link"}
+                        href={item.href}
+                        {...(current ? { "aria-current": "page" } : {})}
+                      >
+                        <svg class="docs__ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icons[item.icon]} />
+                        <span>{item.label}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
+    </aside>
+
+    <article class="docs__body">
+      <h1 class="docs__h1">{heading}</h1>
+      {lead && <p class="docs__lead">{lead}</p>}
+
+      <button class="docs__copy" type="button" data-copy-md>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3a1.5 1.5 0 0 1 1.5-1.5H10"/></svg>
+        <span data-copy-label>Copy Markdown</span>
+      </button>
+
+      <hr class="docs__rule" />
+
+      <slot />
+
+      {(next || related) && (
+        <div class="docs__nextrow">
+          {next && (
+            <a class="docs__next" href={next.href}>
+              <span class="docs__next-kicker mono">Next</span>
+              <span class="docs__next-title">{next.title}</span>
+              {next.note && <span class="docs__next-note">{next.note}</span>}
+            </a>
+          )}
+          {related && (
+            <a class="docs__next" href={related.href}>
+              <span class="docs__next-kicker mono">Related</span>
+              <span class="docs__next-title">{related.title}</span>
+              {related.note && <span class="docs__next-note">{related.note}</span>}
+            </a>
+          )}
+        </div>
+      )}
+    </article>
+
+    <aside class="docs__toc" aria-label="On this page">
+      {toc.length > 0 && (
+        <>
+          <p class="docs__toc-title"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M5 4h9M5 8h9M5 12h9M2 4h.01M2 8h.01M2 12h.01"/></svg> On this page</p>
+          <ul>
+            {toc.map((item) => (<li><a class="docs__toc-link" href={item.href} data-toc-link>{item.label}</a></li>))}
+          </ul>
+        </>
+      )}
+    </aside>
+  </div>
+</Layout>
+
+<style is:global>
+  body.is-bare #main { padding-top: 0; }
+
+  .docs {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 62rem) 14rem;
+    justify-content: start;
+    align-items: start;
+    gap: 0;
+    min-height: 100vh;
+  }
+
+  /* ── sidebar ──────────────────────────────────────────────────── */
+  .docs__side {
+    position: sticky;
+    top: 0;
+    align-self: stretch;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 1.1rem 1.1rem 2rem;
+    border-right: 1px solid var(--color-rule);
+    background: var(--color-void);
+  }
+
+  .docs__brandrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .docs__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    color: var(--color-ink);
+  }
+
+  .docs__logo { width: 22px; height: 22px; color: var(--color-ink); }
+
+  .docs__brand-name {
+    font-weight: 600;
+    font-size: 1.0625rem;
+    letter-spacing: -0.02em;
+  }
+
+  .docs__brand-sub {
+    font-size: 1.0625rem;
+    letter-spacing: -0.02em;
+    color: var(--color-ink-faint);
+  }
+
+  .docs__toggle {
+    display: inline-flex;
+    padding: 0.3rem;
+    border: 0;
+    background: none;
+    color: var(--color-ink-faint);
+    cursor: pointer;
+    border-radius: var(--radius-control);
+  }
+
+  .docs__toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+  .docs__toggle:hover { color: var(--color-ink); background: var(--color-raised); }
+
+  .docs__search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.7rem;
+  }
+
+  .docs__search-ico {
+    position: absolute;
+    left: 0.6rem;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--color-ink-faint);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+
+  .docs__search-input {
+    width: 100%;
+    padding: 0.45rem 0.6rem 0.45rem 1.85rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-raised);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: var(--text-small);
+  }
+
+  .docs__search-input::placeholder { color: var(--color-ink-faint); }
+
+  .docs__kbd {
+    position: absolute;
+    right: 0.5rem;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 0.3rem;
+    font-size: var(--text-micro);
+    font-family: var(--font-mono);
+    color: var(--color-ink-faint);
+    pointer-events: none;
+  }
+
+  .docs__download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    margin: 0 0 1.3rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    border-radius: var(--radius-control);
+  }
+
+  .docs__download svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .docs__download:hover { color: var(--color-ink); background: var(--color-raised); }
+
+  .docs__group + .docs__group { margin-top: 1.3rem; }
+
+  .docs__group-title {
+    font-size: var(--text-micro);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+    margin: 0 0 0.45rem 0.1rem;
+  }
+
+  .docs__nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.05rem;
+  }
+
+  .docs__link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.55rem;
+    border-radius: var(--radius-control);
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    line-height: 1.3;
+  }
+
+  .docs__ico { width: 16px; height: 16px; flex: none; color: var(--color-ink-faint); }
+  .docs__link:hover { color: var(--color-ink); background: var(--color-raised); }
+  .docs__link:hover .docs__ico { color: var(--color-ink-soft); }
+
+  .docs__link.is-current {
+    color: var(--color-ink);
+    background: var(--color-raised);
+    font-weight: 500;
+  }
+
+  .docs__link.is-current .docs__ico { color: var(--color-ink); }
+
+  /* ── content ──────────────────────────────────────────────────── */
+  .docs__body {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    margin-inline: 0;
+    padding: clamp(2rem, 4vw, 3.25rem) clamp(2rem, 5vw, 4rem) 5rem;
+  }
+
+  .docs__h1 {
+    font-size: var(--text-display);
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+    margin: 0;
+  }
+
+  .docs__lead {
+    margin-top: 1.1rem;
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+
+  .docs__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.4rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-raised);
+    color: var(--color-ink-soft);
+    font: inherit;
+    font-size: var(--text-small);
+    cursor: pointer;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+
+  .docs__copy svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .docs__copy:hover { color: var(--color-ink); border-color: var(--color-ink-faint); }
+
+  .docs__rule { margin: 1.6rem 0 0; border: 0; border-top: 1px solid var(--color-rule); }
+
+  .docs__p {
+    margin-top: 1.05rem;
+    line-height: 1.7;
+    font-size: 1.0625rem;
+    color: var(--color-ink);
+  }
+
+  .docs__p a, .docs__faq-a a { color: var(--color-ink); text-underline-offset: 2px; }
+
+  .docs__h2 {
+    font-size: var(--text-h2);
+    letter-spacing: -0.02em;
+    margin-top: 2.9rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--color-rule);
+    scroll-margin-top: 1.5rem;
+  }
+
+  .docs__h3 {
+    font-size: var(--text-h3);
+    letter-spacing: -0.015em;
+    margin: 0;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .docs__sub { margin-top: 1.6rem; }
+
+  .docs__points {
+    margin: 1.2rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .docs__points li {
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-rule-strong);
+  }
+
+  .docs__points strong { color: var(--color-ink); font-weight: 600; }
+
+  .docs__cards {
+    margin-top: 1.4rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .docs__card {
+    display: block;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    text-decoration: none;
+    transition: border-color 120ms ease, transform 120ms ease;
+  }
+
+  .docs__card:hover { border-color: var(--color-ink-faint); transform: translateY(-1px); }
+
+  .docs__card-title {
+    margin: 0;
+    font-size: 1.0625rem;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .docs__card-body {
+    margin: 0.4rem 0 0;
+    font-size: var(--text-small);
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+
+  /* numbered steps, used by Get started and the recipes */
+  .docs__steps {
+    margin: 1.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .docs__steps > li {
+    position: relative;
+    counter-increment: step;
+    padding-left: 2.6rem;
+    min-height: 1.8rem;
+  }
+
+  .docs__steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: -0.1rem;
+    width: 1.8rem;
+    height: 1.8rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 50%;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .docs__step-title {
+    margin: 0 0 0.3rem;
+    font-size: 1.0625rem;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
+
+  .docs__step-body { margin: 0; line-height: 1.65; color: var(--color-ink-soft); }
+
+  /* command and code blocks */
+  .docs__body pre {
+    margin: 1.2rem 0 0;
+    padding: 0.9rem 1rem;
+    background: var(--color-void);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    overflow-x: auto;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  .docs__body pre code { font-family: var(--font-mono); color: var(--color-ink); }
+
+  .docs__body :not(pre) > code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--color-raised);
+    border: 1px solid var(--color-rule);
+    border-radius: 0.3rem;
+    padding: 0.05rem 0.3rem;
+  }
+
+  /* reference tables (shortcuts, specs) */
+  .docs__table {
+    width: 100%;
+    margin-top: 1.4rem;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .docs__table th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--color-ink);
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--color-rule-strong);
+  }
+
+  .docs__table td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--color-rule);
+    color: var(--color-ink-soft);
+    vertical-align: top;
+  }
+
+  .docs__table kbd, kbd.docs__key {
+    font-family: var(--font-mono);
+    font-size: 0.82em;
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--color-rule-strong);
+    border-bottom-width: 2px;
+    border-radius: 0.3rem;
+    background: var(--color-raised);
+    color: var(--color-ink);
+  }
+
+  .docs__note {
+    margin-top: 1.2rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-rule);
+    border-left: 2px solid var(--color-lamp-paused);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .docs__faq { margin: 1.3rem 0 0; border-top: 1px solid var(--color-rule); }
+  .docs__faq-item { padding: 1.1rem 0; border-bottom: 1px solid var(--color-rule); }
+
+  .docs__faq-q {
+    font-size: 1.0625rem;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .docs__faq-a { margin: 0.5rem 0 0; line-height: 1.62; color: var(--color-ink-soft); }
+
+  .docs__nextrow {
+    margin-top: 2.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .docs__next {
+    display: block;
+    padding: 1.2rem 1.3rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    text-decoration: none;
+    transition: border-color 120ms ease;
+  }
+
+  .docs__next:hover { border-color: var(--color-ink-faint); }
+
+  .docs__next-kicker {
+    display: block;
+    font-size: var(--text-micro);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .docs__next-title {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+  }
+
+  .docs__next-note { display: block; margin-top: 0.3rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+
+  .docs__preview { margin-top: 1.9rem; }
+
+  /* ── on this page ─────────────────────────────────────────────── */
+  .docs__toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: clamp(2rem, 4vw, 3.25rem) 1rem 2rem 0;
+    font-size: var(--text-small);
+  }
+
+  .docs__toc-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: var(--text-micro);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+    margin: 0 0 0.7rem;
+  }
+
+  .docs__toc-title svg { width: 14px; height: 14px; }
+
+  .docs__toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .docs__toc-link {
+    display: block;
+    padding-left: 0.85rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    color: var(--color-ink-faint);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+
+  .docs__toc-link:hover { color: var(--color-ink); }
+  .docs__toc-link.is-active { color: var(--color-ink); border-left-color: var(--color-live); }
+
+  /* ── collapsed + responsive ───────────────────────────────────── */
+  .docs.is-collapsed { grid-template-columns: 0 minmax(0, 1fr) 13rem; }
+  .docs.is-collapsed .docs__side { display: none; }
+
+  @media (max-width: 1100px) {
+    .docs { grid-template-columns: 15rem minmax(0, 1fr); }
+    .docs__toc { display: none; }
+  }
+
+  @media (max-width: 860px) {
+    .docs { grid-template-columns: minmax(0, 1fr); }
+    .docs__side {
+      position: static;
+      height: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    .docs.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+    .docs__cards { grid-template-columns: minmax(0, 1fr); }
+    .docs__nextrow { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+
+<script>
+  /* Sidebar filter. */
+  const filter = document.querySelector<HTMLInputElement>("[data-docs-filter]");
+  if (filter) {
+    filter.addEventListener("input", () => {
+      const q = filter.value.trim().toLowerCase();
+      for (const group of document.querySelectorAll<HTMLElement>("[data-docs-group]")) {
+        let shown = 0;
+        for (const item of group.querySelectorAll<HTMLElement>("[data-docs-item]")) {
+          const hit = item.textContent!.toLowerCase().includes(q);
+          item.hidden = !hit;
+          if (hit) shown++;
+        }
+        group.hidden = shown === 0;
+      }
+    });
+  }
+
+  /* Ctrl/Cmd+K focuses the filter. */
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      filter?.focus();
+    }
+  });
+
+  /* Sidebar toggle. */
+  const shell = document.querySelector<HTMLElement>("[data-docs]");
+  document.querySelector<HTMLButtonElement>("[data-docs-toggle]")?.addEventListener("click", () => {
+    shell?.classList.toggle("is-collapsed");
+  });
+
+  /* Copy Markdown: hands the page's own text to the clipboard. */
+  const copyBtn = document.querySelector<HTMLButtonElement>("[data-copy-md]");
+  const copyLabel = document.querySelector<HTMLElement>("[data-copy-label]");
+  if (copyBtn && copyLabel) {
+    const article = document.querySelector<HTMLElement>(".docs__body");
+    copyBtn.addEventListener("click", async () => {
+      const lines: string[] = [];
+      article?.querySelectorAll<HTMLElement>("h1, h2, h3, p.docs__p, .docs__lead, .docs__points li, .docs__step-title, .docs__step-body, .docs__faq-q, .docs__faq-a").forEach((el) => {
+        if (el.closest(".docs__copy")) return;
+        const text = el.textContent!.trim();
+        if (!text) return;
+        if (el.tagName === "H1") lines.push(`# ${text}`);
+        else if (el.tagName === "H2") lines.push(`\n## ${text}`);
+        else if (el.tagName === "H3") lines.push(`\n### ${text}`);
+        else if (el.classList.contains("docs__faq-q")) lines.push(`\n**${text}**`);
+        else if (el.tagName === "LI") lines.push(`- ${text}`);
+        else lines.push(text);
+      });
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        copyLabel.textContent = "Copied";
+        setTimeout(() => (copyLabel.textContent = "Copy Markdown"), 1600);
+      } catch {
+        copyLabel.textContent = "Copy failed";
+        setTimeout(() => (copyLabel.textContent = "Copy Markdown"), 1600);
+      }
+    });
+  }
+
+  /* "On this page" active marker. */
+  const tocLinks = new Map<string, HTMLElement>();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")) {
+    tocLinks.set(link.getAttribute("href")!.slice(1), link);
+  }
+  const sections = [...tocLinks.keys()]
+    .map((id) => document.getElementById(id))
+    .filter((el): el is HTMLElement => el !== null);
+  if (sections.length > 0 && "IntersectionObserver" in window) {
+    const seen = new Set<string>();
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) seen.add(entry.target.id);
+          else seen.delete(entry.target.id);
+        }
+        for (const [id, link] of tocLinks) link.classList.toggle("is-active", seen.has(id));
+      },
+      { rootMargin: "-10% 0px -75% 0px" },
+    );
+    for (const section of sections) spy.observe(section);
+  }
+</script>

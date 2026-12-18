@@ -1,0 +1,129 @@
+---
+/**
+ * News index: every post from the `news` collection, newest first, as a grid of
+ * cards. Each card is the post's cover, its date, title and one-line summary, and
+ * the whole card is the link.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import EditorialFoot from "../../components/EditorialFoot.astro";
+import NewsCover from "../../components/NewsCover.astro";
+import { getCollection } from "astro:content";
+import { shortDate, isoDate } from "../../lib/date";
+import { brand } from "../../../brand.config";
+
+const posts = (await getCollection("news")).sort(
+  (a, b) => b.data.published.getTime() - a.data.published.getTime() || a.data.order - b.data.order,
+);
+---
+
+<Layout
+  title={`News — ${brand.name}`}
+  description={`What is new in ${brand.name}: features as they ship, with what changed and how to use it.`}
+  path="/news/"
+  header="dark"
+>
+  <EditorialHead
+    crumbs={[{ label: "News", href: "/news/" }]}
+    kicker="News"
+    title={`What is new in ${brand.name}.`}
+    lead="Features as they ship, with what changed and how to use it."
+  />
+
+  <div class="nw">
+    <ul class="nw-grid">
+      {
+        posts.map((post) => (
+          <li>
+            <a class="nw-card" href={`/news/${post.id}/`}>
+              <NewsCover title={post.data.title} />
+              <span class="nw-body">
+                <time class="nw-date mono" datetime={isoDate(post.data.published)}>
+                  {shortDate(post.data.published)}
+                </time>
+                <span class="nw-title">{post.data.title}</span>
+                <span class="nw-summary">{post.data.summary}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="nw-feed">Follow along in any feed reader: <a href="/news/rss.xml">RSS feed</a></p>
+  </div>
+
+  <EditorialFoot />
+</Layout>
+
+<style>
+  .nw {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-block: clamp(2rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .nw-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .nw-card {
+    display: grid;
+    gap: 1rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .nw-card :global(.nc) {
+    transition: border-color 160ms ease, transform 160ms ease;
+  }
+
+  .nw-card:hover :global(.nc),
+  .nw-card:focus-visible :global(.nc) {
+    border-color: var(--color-rose);
+    transform: translateY(-2px);
+  }
+
+  .nw-body {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .nw-date {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .nw-title {
+    font-size: 1.2rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .nw-card:hover .nw-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rose);
+  }
+
+  .nw-summary {
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .nw-feed {
+    margin: clamp(2rem, 4vw, 3rem) 0 0;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .nw-feed a {
+    color: var(--color-ink);
+  }
+</style>

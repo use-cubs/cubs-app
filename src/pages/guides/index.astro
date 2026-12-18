@@ -1,0 +1,162 @@
+---
+/**
+ * Guides index.
+ *
+ * Built from the collection rather than a hand-maintained list, so a guide that
+ * exists cannot be missing from this page and a guide that was deleted cannot
+ * leave a dead link. Order comes from the frontmatter `order` field, not from
+ * title alphabetisation, because the sequence is meant to be read in order.
+ *
+ * Drawn as a ruled list: a large rose number in the left column, the title and
+ * its lead beside it, the date at the far edge. The first guide is the one to
+ * start with, so it is set larger.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import EditorialFoot from "../../components/EditorialFoot.astro";
+import { getCollection } from "astro:content";
+import { shortDate } from "../../lib/date";
+import { brand } from "../../../brand.config";
+
+const guides = (await getCollection("guides")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Layout
+  title={`Guides — ${brand.name}`}
+  description="Practical writing on keeping coding agents running: tmux, remote servers, worktrees, cost, and what survives a reboot."
+  path="/guides/"
+  header="dark"
+>
+  <EditorialHead
+    crumbs={[{ label: "Guides", href: "/guides/" }]}
+    kicker="Guides"
+    title="Keeping agents working while you are away."
+    lead="How to keep a coding agent running when you are not at the keyboard, and what to do when it stops. Written from machines that have been up for a while."
+    meta={[`${guides.length} guides`, "Read in order, or jump to what you need"]}
+  />
+
+  <div class="gi">
+    <ol class="gi-list">
+      {
+        guides.map((guide, i) => (
+          <li class={i === 0 ? "gi-item gi-item--first" : "gi-item"}>
+            <a class="gi-link" href={`/guides/${guide.id}/`}>
+              <span class="gi-n" aria-hidden="true">{String(guide.data.order).padStart(2, "0")}</span>
+              <span class="gi-main">
+                {i === 0 && <span class="gi-start mono">Start here</span>}
+                <span class="gi-title">{guide.data.title}</span>
+                <span class="gi-lead">{guide.data.lead}</span>
+                <span class="gi-meta mono">{shortDate(guide.data.published)}</span>
+              </span>
+              <span class="gi-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+
+  <EditorialFoot ctaTitle="Give your agents a computer of their own" />
+</Layout>
+
+<style>
+  .gi {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .gi-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .gi-item {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .gi-link {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto;
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+    padding-block: clamp(1.6rem, 3vw, 2.25rem);
+    text-decoration: none;
+    color: inherit;
+    transition: background 160ms ease;
+  }
+
+  .gi-link:hover {
+    background: linear-gradient(90deg, var(--color-rose-wash), transparent 70%);
+  }
+
+  .gi-n {
+    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--color-rose);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gi-main {
+    display: grid;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .gi-start {
+    font-size: var(--text-micro);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .gi-title {
+    max-width: 34ch;
+    font-size: clamp(1.25rem, 2.1vw, 1.6rem);
+    font-weight: 500;
+    letter-spacing: -0.022em;
+    line-height: 1.22;
+  }
+
+  .gi-item--first .gi-title {
+    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    max-width: 28ch;
+  }
+
+  .gi-lead {
+    max-width: 62ch;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .gi-meta {
+    margin-top: 0.2rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .gi-arrow {
+    align-self: center;
+    font-size: 1.25rem;
+    color: var(--color-ink-faint);
+    transition: transform 160ms ease, color 160ms ease;
+  }
+
+  .gi-link:hover .gi-arrow {
+    transform: translateX(4px);
+    color: var(--color-ink);
+  }
+
+  @media (max-width: 860px) {
+    .gi-link {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.7rem;
+    }
+    .gi-n { grid-column: 1 / -1; font-size: 2rem; }
+    .gi-arrow { display: none; }
+  }
+</style>

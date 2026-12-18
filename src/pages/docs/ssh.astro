@@ -1,0 +1,105 @@
+---
+/**
+ * Docs — SSH. How a customer's own terminal, VS Code, Cursor or the Claude app reaches a computer: the one-command setup,
+ * or by hand a key on the computer's page and one ~/.ssh/config entry that jumps through the gateway, and what to check when
+ * it does not connect.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
+
+const jump = `${brand.sshGateway.user}@${brand.sshGateway.host}:${brand.sshGateway.port}`;
+const toc = [
+  { label: "Set up this PC", href: "#setup" },
+  { label: "Add a key", href: "#key" },
+  { label: "The config entry", href: "#config" },
+  { label: "Editors", href: "#editors" },
+  { label: "How it connects", href: "#how" },
+  { label: "If it does not connect", href: "#trouble" },
+];
+---
+
+<DocsLayout
+  heading="SSH"
+  path="/docs/ssh/"
+  description="Connect to a Cubs computer from your own terminal, VS Code or Cursor over SSH."
+  lead="Your own terminal, VS Code, Cursor and the Claude app reach a Cubs computer over SSH, like any Linux server. Your PC needs a key on the computer and one entry in ~/.ssh/config: one command sets up both."
+  toc={toc}
+  next={{ title: "Phone app", note: "Check in and steer agents from your phone.", href: "/docs/phone/" }}
+  related={{ title: "Sign in and keys", note: "Where you add a public key.", href: "/docs/sign-in/" }}
+>
+  <h2 id="setup" class="docs__h2">Set up this PC</h2>
+  <p class="docs__p">
+    On the computer's Machine page, press Set up this PC (or VS Code, Cursor or Claude, which ask for it the first time). It
+    shows one command for PowerShell on Windows, or for Terminal on macOS and Linux. Paste it on the PC you work from. It
+    makes a key for Cubs in <code>~/.ssh/cubs_ed25519</code> (or reuses it), adds it to the computer, writes the entry below
+    at the top of <code>~/.ssh/config</code> without touching your own lines, and tries the connection. The page says when
+    it worked.
+  </p>
+  <p class="docs__p">
+    The command carries a setup code that adds one key to that one computer and expires after 15 minutes. Run it again on
+    the same PC and it replaces its own entry instead of adding a second. It needs OpenSSH, which Windows 10 and 11, macOS
+    and most Linux systems have.
+  </p>
+  <p class="docs__p">The rest of this page is the same setup by hand.</p>
+
+  <h2 id="key" class="docs__h2">Add a key</h2>
+  <p class="docs__p">
+    On the computer's Machine page, paste your public key under SSH keys. A malformed key, a private key or a duplicate is
+    refused. A key works on the computer you add it to and no other. Removing it stops new connections at once.
+  </p>
+  <pre tabindex="0"><code># print the public key to paste (make one first with ssh-keygen -t ed25519 if you have none)
+cat ~/.ssh/id_ed25519.pub</code></pre>
+
+  <h2 id="config" class="docs__h2">The config entry</h2>
+  <p class="docs__p">
+    The Machine page shows this entry with your computer's names filled in, and a Copy button. Add it to
+    <code>~/.ssh/config</code> once. The computer called <code>{brand.exampleMachineName.replace(/^cubs-/, "")}</code> looks like this:
+  </p>
+  <pre tabindex="0"><code>{`Host cubs-${brand.exampleMachineName.replace(/^cubs-/, "")}
+  HostName cubs-0f1e2d3c-${brand.exampleMachineName.replace(/^cubs-/, "")}
+  User ubuntu
+  ProxyJump ${jump}`}</code></pre>
+  <p class="docs__p">Then <code>ssh cubs-{brand.exampleMachineName.replace(/^cubs-/, "")}</code> opens a shell, and <code>scp</code> and <code>rsync</code> work with the same name.</p>
+
+  <h2 id="editors" class="docs__h2">Editors</h2>
+  <p class="docs__p">
+    With this PC set up, VS Code and Cursor on the Machine page open the home folder in the editor's Remote-SSH window. The
+    browser asks before it opens an app; tick Always allow and it opens straight away after that. Any editor that reads <code>~/.ssh/config</code> and supports <code>ProxyJump</code> works the same way:
+    pick the host by its alias.
+  </p>
+  <p class="docs__p">
+    Claude starts a new Claude Code session in the Claude desktop app (version 2.110 or later) on that alias and folder.
+    The app asks before it connects and installs Claude Code on the computer itself the first time. On Windows, use the app
+    from claude.ai/download: it connects with the PC's own OpenSSH, which reads <code>~/.ssh/config</code>. The Microsoft Store
+    version has its own SSH client, which cannot jump through the gateway.
+  </p>
+  <p class="docs__p">
+    Codex has no link for this. Sign in to Codex on the computer from Agents &amp; Tools (a new computer has it installed),
+    then in the Codex
+    or ChatGPT desktop app open Settings › Connections, turn on the alias, and pick a folder. Codex lists only named hosts
+    from <code>~/.ssh/config</code>, which is what the entry above is.
+  </p>
+
+  <h2 id="how" class="docs__h2">How it connects</h2>
+  <p class="docs__p">
+    A computer has no public SSH port. Your ssh connects to the gateway at <code>{brand.sshGateway.host}</code>, port
+    <code>{brand.sshGateway.port}</code>, signs in with your key, and asks for a connection to your computer. The gateway
+    checks that the key is on that computer and that the computer is running, then carries the connection through. It never
+    opens a shell and cannot read what you type: the encryption runs from your ssh to the computer's own sshd, which checks
+    your key a second time.
+  </p>
+  <p class="docs__p">
+    The first time, ssh asks you to accept two host keys, the gateway's and the computer's. The computer keeps its host key
+    across Pause and Start, so you are asked once.
+  </p>
+
+  <h2 id="trouble" class="docs__h2">If it does not connect</h2>
+  <ul class="docs__points">
+    <li><strong>The Claude app says it couldn't find the host, or <code>Host name not found</code>.</strong> This PC has no entry for that alias. Run Set up this PC from the Machine page on this PC, then open it again.</li>
+    <li><strong>The computer is paused.</strong> Start it in the app; a paused computer cannot be reached.</li>
+    <li><strong><code>Permission denied (publickey)</code> at the gateway.</strong> The key ssh offered is not on any computer. Check that the key you pasted is the one in <code>IdentityFile</code>, or add <code>IdentityFile ~/.ssh/id_ed25519</code> to the entry.</li>
+    <li><strong><code>channel open failed</code>.</strong> The gateway refused the computer: it is not running, the key is not on that computer, or the <code>HostName</code> is not the one the Machine page shows.</li>
+    <li><strong>A notice that the connection is not using a post-quantum key exchange.</strong> Newer OpenSSH prints it for the gateway, which does not offer one yet. The gateway only carries your connection to the computer, and that connection is encrypted between your ssh and the computer's own sshd.</li>
+    <li><strong>A computer made before SSH existed.</strong> It cannot take keys from outside. Back up its files, make a new computer and copy them across.</li>
+  </ul>
+</DocsLayout>

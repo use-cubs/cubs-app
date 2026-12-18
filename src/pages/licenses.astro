@@ -1,0 +1,503 @@
+---
+/**
+ * Licenses and credits.
+ *
+ * Open-source credits plus a brand kit. The credits are
+ * generated from package-lock.json at build time (scripts/build-licenses.mjs), so
+ * this page cannot claim a dependency the bundle does not contain, nor omit one it
+ * does. Several licenses in the tree (Apache-2.0, MPL-2.0, LGPL-3.0) require
+ * attribution, so an inaccurate list here is a legal problem, not a cosmetic one.
+ *
+ * The brand kit is honest about what exists: the mark is an SVG in this repo, and
+ * the app icon and social card do not exist yet, so the page does not offer a
+ * download that 404s.
+ *
+ * Layout: the same numbered, ruled document as the other legal pages — four rows
+ * (what ships, direct dependencies, everything else, brand kit) under the shared
+ * legal navigation.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import EditorialFoot from "../components/EditorialFoot.astro";
+import LegalNav from "../components/LegalNav.astro";
+import { brand } from "../../brand.config";
+import licenses from "../data/licenses.json";
+import { longDate } from "../lib/date";
+
+const generated = new Date(`${licenses.generatedAt}T00:00:00Z`);
+
+const direct = licenses.packages.filter((p) => p.direct);
+const transitive = licenses.packages.filter((p) => !p.direct);
+const counts = Object.entries(licenses.counts).sort((a, b) => b[1] - a[1]);
+const maxCount = Math.max(...counts.map(([, n]) => n));
+
+const kit = [
+  { label: "Wordmark and mark", format: "SVG", status: "in this repository", href: "/favicon.svg" },
+  { label: "App icon", format: "PNG, 1024", status: "not published yet", href: null },
+  { label: "Social card", format: "JPG, 1200×630", status: "not published yet", href: null },
+];
+
+const uses = [
+  {
+    title: "Do",
+    items: [
+      "Use the mark to link to this site, or to refer to the product in an article or talk.",
+      "Scale it uniformly and leave clear space around it.",
+      "Write the name as one word, with a capital first letter.",
+    ],
+  },
+  {
+    title: "Do not",
+    items: [
+      "Change the colors, redraw the mark, or add effects.",
+      "Use it as your own product's icon, or in a way that implies endorsement.",
+      "Combine it with another mark into a single logo.",
+    ],
+  },
+];
+---
+
+<Layout
+  title={`Licenses and brand — ${brand.name}`}
+  description="Every open-source package shipped in this site, with its license, plus the rules for using the brand mark."
+  path="/licenses/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Licenses", href: "/licenses/" }]}
+    kicker="Legal"
+    title="Licenses and brand"
+    lead={`${brand.name} is built on open-source software. This page lists every package that ships in the page you are reading, generated from the lockfile on ${longDate(generated)}.`}
+    meta={[`${licenses.total} packages`, `${counts.length} license types`]}
+  />
+
+  <LegalNav current="/licenses/" />
+
+  <div class="lc">
+    {/* 01 — what ships */}
+    <section class="lc-row" aria-labelledby="lc-ships">
+      <p class="lc-num" aria-hidden="true">01</p>
+      <div class="lc-body">
+        <h2 id="lc-ships" class="lc-h2">What ships</h2>
+        <p class="lc-p">
+          {licenses.total} packages reach the browser, across {counts.length} license types.
+          Development-only tooling is excluded, because it never reaches a visitor and attributing it
+          would only add noise.
+        </p>
+        <p class="lc-p">
+          Fonts are self-hosted, so a visit makes no request to a third party for type. The text face
+          is {brand.fonts.sans}, the monospace face is {brand.fonts.mono}, both under the SIL Open
+          Font License.
+        </p>
+
+        <ul class="lc-counts">
+          {
+            counts.map(([license, count]) => (
+              <li class="lc-count">
+                <span class="lc-count__name mono">{license}</span>
+                <span class="lc-count__bar" aria-hidden="true">
+                  <span style={`width:${Math.max(2, (count / maxCount) * 100)}%`} />
+                </span>
+                <span class="lc-count__n mono">{count}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    {/* 02 — direct dependencies */}
+    <section class="lc-row" aria-labelledby="lc-direct">
+      <p class="lc-num" aria-hidden="true">02</p>
+      <div class="lc-body">
+        <h2 id="lc-direct" class="lc-h2">Direct dependencies</h2>
+        <div class="lc-scroll" tabindex="0" role="region" aria-label="Shipped packages and their licenses">
+          <table class="lc-table">
+            <caption class="lc-table__caption">
+              The four packages this site is actually assembled from. Everything else is theirs.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Package</th>
+                <th scope="col">Version</th>
+                <th scope="col">License</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                direct.map((pkg) => (
+                  <tr>
+                    <th scope="row" class="mono lc-table__name">{pkg.name}</th>
+                    <td class="mono">{pkg.version}</td>
+                    <td>{pkg.license}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    {/* 03 — everything else */}
+    <section class="lc-row" aria-labelledby="lc-all">
+      <p class="lc-num" aria-hidden="true">03</p>
+      <div class="lc-body">
+        <h2 id="lc-all" class="lc-h2">Everything else</h2>
+        <p class="lc-p">
+          The full transitive tree, alphabetically. Each entry is a package present in the built
+          output, with the license its own manifest declares.
+        </p>
+        <details class="lc-details">
+          <summary class="lc-details__summary">Show all {transitive.length} packages</summary>
+          <ul class="lc-all">
+            {
+              transitive.map((pkg) => (
+                <li class="lc-all__item">
+                  <span class="mono lc-all__name">{pkg.name}</span>
+                  <span class="mono lc-all__ver">{pkg.version}</span>
+                  <span class="lc-all__lic">{pkg.license}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </details>
+        <p class="lc-fine">
+          A package's own manifest is the authority on its license. If you believe an entry here is
+          wrong, the lockfile is the thing to correct.
+        </p>
+      </div>
+    </section>
+
+    {/* 04 — brand kit */}
+    <section class="lc-row" aria-labelledby="lc-brand">
+      <p class="lc-num" aria-hidden="true">04</p>
+      <div class="lc-body">
+        <h2 id="lc-brand" class="lc-h2">Brand kit</h2>
+        <p class="lc-p">
+          The mark is an SVG so it stays sharp at any size. Files that do not exist are labeled as
+          such rather than offered as a download.
+        </p>
+
+        <ul class="lc-kit">
+          {
+            kit.map((file) => (
+              <li class="lc-kit__item">
+                <span class="lc-kit__label">{file.label}</span>
+                <span class="mono lc-kit__format">{file.format}</span>
+                {file.href ? (
+                  <a class="lc-kit__link" href={file.href} download>
+                    Download
+                  </a>
+                ) : (
+                  <span class="lc-kit__pending">{file.status}</span>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="lc-uses">
+          {
+            uses.map((group) => (
+              <div class={group.title === "Do" ? "lc-use" : "lc-use lc-use--no"}>
+                <h3 class="lc-use__title mono">{group.title}</h3>
+                <ul class="lc-use__list">
+                  {group.items.map((item) => <li>{item}</li>)}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <EditorialFoot
+    cta={false}
+    questions={[
+      {
+        q: "Can I use the mark in my own project?",
+        a: "Refer to the product with it, yes. Do not use it as your own icon or in a way that suggests we endorse your project. Those are the two rules that matter.",
+      },
+      {
+        q: "Is any of this site's code open source?",
+        a: "The site itself is not published as a repository yet, so there is no license to grant. The packages listed above are open source under their own terms.",
+      },
+    ]}
+    next={[
+      { href: "/docs/", title: "Docs", note: "What the product is and how to start." },
+      { href: "/pricing/", title: "Pricing", note: "Per-second billing, prepaid credit." },
+      { href: "/guides/", title: "Guides", note: "Practical writing on running agents." },
+    ]}
+  />
+</Layout>
+
+<style>
+  .lc {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+  }
+
+  .lc-row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .lc-num {
+    margin: 0;
+    font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--color-rose);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lc-body { min-width: 0; max-width: 46rem; }
+
+  .lc-h2 {
+    margin: 0;
+    font-size: var(--text-h2);
+    font-weight: 500;
+    letter-spacing: -0.022em;
+    line-height: 1.2;
+  }
+
+  .lc-p {
+    margin: 1rem 0 0;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--color-ink-soft);
+  }
+
+  .lc-fine {
+    margin: 1.25rem 0 0;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  /* license counts, with a proportional bar */
+  .lc-counts {
+    list-style: none;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .lc-count {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3rem;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-small);
+  }
+
+  .lc-count__name { color: var(--color-ink); }
+
+  .lc-count__bar {
+    display: block;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-raised);
+    overflow: hidden;
+  }
+
+  .lc-count__bar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-rose);
+  }
+
+  .lc-count__n {
+    text-align: right;
+    color: var(--color-ink-soft);
+  }
+
+  /* direct dependencies */
+  .lc-scroll {
+    margin-top: 1.5rem;
+    overflow-x: auto;
+  }
+
+  .lc-table {
+    width: 100%;
+    min-width: 28rem;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .lc-table__caption {
+    caption-side: bottom;
+    text-align: left;
+    padding-top: 0.9rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .lc-table th,
+  .lc-table td {
+    padding: 0.85rem 1rem 0.85rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    color: var(--color-ink-soft);
+  }
+
+  .lc-table thead th {
+    padding-top: 0;
+    font-weight: 400;
+    color: var(--color-ink-faint);
+    border-bottom-color: var(--color-ink-faint);
+  }
+
+  .lc-table__name {
+    font-weight: 500 !important;
+    color: var(--color-ink) !important;
+  }
+
+  /* the full tree */
+  .lc-details {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .lc-details__summary {
+    cursor: pointer;
+    padding: 0.95rem 0;
+    font-size: var(--text-body);
+    color: var(--color-ink);
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .lc-details__summary::-webkit-details-marker { display: none; }
+
+  .lc-details__summary::after {
+    content: "+";
+    font-family: var(--font-mono);
+    color: var(--color-rose);
+  }
+
+  .lc-details[open] .lc-details__summary::after { content: "−"; }
+
+  .lc-all {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 1rem;
+  }
+
+  .lc-all__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.6fr) minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.4rem 0;
+    font-size: var(--text-small);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .lc-all__name { color: var(--color-ink); overflow-wrap: anywhere; }
+  .lc-all__ver,
+  .lc-all__lic { color: var(--color-ink-soft); }
+
+  /* brand kit */
+  .lc-kit {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .lc-kit__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem 9rem;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-small);
+  }
+
+  .lc-kit__label { color: var(--color-ink); font-weight: 500; }
+  .lc-kit__format { color: var(--color-ink-faint); font-size: var(--text-micro); }
+  .lc-kit__pending { color: var(--color-ink-faint); text-align: right; }
+
+  .lc-kit__link {
+    justify-self: end;
+    color: var(--color-ink);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rose);
+  }
+
+  .lc-uses {
+    margin-top: 1.75rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .lc-use {
+    padding: 1.25rem 1.35rem 1.4rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+  }
+
+  .lc-use__title {
+    margin: 0;
+    font-size: var(--text-micro);
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-rose);
+  }
+
+  .lc-use--no .lc-use__title { color: var(--color-ink-faint); }
+
+  .lc-use__list {
+    margin: 0.9rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .lc-use__list li {
+    position: relative;
+    padding-left: 1.3rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .lc-use__list li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.65em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--color-rose);
+  }
+
+  .lc-use--no .lc-use__list li::before { background: var(--color-ink-faint); }
+
+  @media (max-width: 860px) {
+    .lc-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.9rem;
+    }
+    .lc-num { font-size: 2rem; }
+    .lc-count { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) 2.5rem; }
+    .lc-kit__item { grid-template-columns: minmax(0, 1fr) auto; }
+    .lc-kit__format { display: none; }
+    .lc-uses { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

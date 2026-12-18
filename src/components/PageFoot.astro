@@ -1,0 +1,244 @@
+---
+/**
+ * The three blocks that close every content page: Questions, Read next, CTA.
+ *
+ * "Read next" takes explicit links rather than guessing from a tag system,
+ * because internal linking is the whole point of these pages for search: three
+ * deliberate links beat twenty automatic ones, and an automatic list also
+ * produces loops where two pages only ever point at each other.
+ */
+export interface NextLink {
+  href: string;
+  title: string;
+  /** Optional one-line reason to click it. */
+  note?: string;
+}
+
+export interface Question {
+  q: string;
+  a: string;
+}
+
+export interface Props {
+  questions?: Question[];
+  next?: NextLink[];
+  ctaTitle?: string;
+  ctaNote?: string;
+}
+
+const {
+  questions = [],
+  next = [],
+  ctaTitle = "A new home for your agents",
+  ctaNote = "A machine that stays on, with your coding agents on it. Pay with crypto, no card.",
+} = Astro.props;
+---
+
+{
+  questions.length > 0 && (
+    <section class="band faq" aria-labelledby="questions-title">
+      <div class="wrap faq__inner">
+        <h2 id="questions-title" class="section-title">Questions</h2>
+        <div class="faq__list">
+          {questions.map((item) => (
+            <details class="faq__item" open>
+              <summary class="faq__q">{item.q}</summary>
+              <div class="faq__a"><p>{item.a}</p></div>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+{
+  next.length > 0 && (
+    <section class="band band--tight next" aria-labelledby="next-title">
+      <div class="wrap">
+        <h2 id="next-title" class="next__title">Read next</h2>
+        <ul class="next__list">
+          {next.map((item) => (
+            <li class="next__item">
+              <a class="next__link" href={item.href}>
+                <span class="next__label">{item.title}</span>
+                {item.note && <span class="next__note">{item.note}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<section class="band cta" aria-labelledby="cta-title">
+  <div class="wrap cta__inner">
+    <div>
+      <h2 id="cta-title" class="cta__title">{ctaTitle}</h2>
+      <p class="cta__note">{ctaNote}</p>
+    </div>
+    <div class="cta__actions">
+      <a class="btn cta__btn" href="/getcubs/" data-dltrigger>Get started</a>
+      <a class="btn btn--quiet cta__btn" href="/pricing/">See pricing</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .section-title {
+    font-size: var(--text-h1);
+    letter-spacing: -0.028em;
+    max-width: 24ch;
+  }
+
+  /* questions */
+  .faq__inner {
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 3rem);
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
+    align-items: start;
+  }
+
+  .faq__list {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .faq__item {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .faq__q {
+    cursor: pointer;
+    padding: 0.9rem 0;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .faq__q::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq__q::after {
+    content: "+";
+    font-family: var(--font-mono);
+    color: var(--color-ink-faint);
+    flex: none;
+  }
+
+  .faq__item[open] .faq__q::after {
+    content: "−";
+  }
+
+  .faq__a {
+    padding-bottom: 1rem;
+    max-width: 62ch;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.65;
+  }
+
+  /* read next */
+  .next {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .next__title {
+    font-size: var(--text-micro);
+    font-family: var(--font-mono);
+    color: var(--color-ink-faint);
+    letter-spacing: 0.04em;
+  }
+
+  .next__list {
+    display: grid;
+    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--color-ink);
+  }
+
+  .next__item {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .next__item + .next__item {
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .next__link {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    text-decoration: none;
+    color: inherit;
+    height: 100%;
+  }
+
+  .next__link:hover {
+    background: var(--color-raised);
+  }
+
+  .next__label {
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    line-height: 1.35;
+  }
+
+  .next__note {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+    line-height: 1.5;
+  }
+
+  /* cta */
+  .cta__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: clamp(1.5rem, 3vw, 2.25rem);
+    padding-inline: clamp(1.15rem, 3vw, 2rem);
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-plate);
+  }
+
+  .cta__title {
+    font-size: var(--text-h2);
+    letter-spacing: -0.025em;
+  }
+
+  .cta__note {
+    margin-top: 0.5rem;
+    max-width: 46ch;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  @media (max-width: 900px) {
+    .faq__inner {
+      grid-template-columns: 1fr;
+    }
+
+    .next__list {
+      grid-template-columns: 1fr;
+    }
+
+    .next__item + .next__item {
+      border-left: none;
+    }
+  }
+</style>

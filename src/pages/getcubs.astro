@@ -1,0 +1,268 @@
+---
+/**
+ * Get started: use it in a browser, or install it as a desktop app.
+ *
+ * Three ways in: the web app in any browser, the same app installed from the
+ * browser as its own window (a PWA, using /manifest.webmanifest), and the native
+ * Mac app from desktop/mac. The Mac card shows only while `src/data/release.ts`
+ * has a URL. The page is noindex: a conversion step, not something to rank.
+ */
+import Layout from "../layouts/Layout.astro";
+import { brand } from "../../brand.config";
+import { release, isLive, releaseFile } from "../data/release";
+---
+
+<Layout
+  title={`Get started — ${brand.name}`}
+  description={`Use ${brand.name} in a browser, or install it as a desktop app.`}
+  path="/getcubs/"
+  noindex
+  header="light"
+>
+  <div class="dl">
+    <div class="dl-intro">
+      <p class="dl-kicker">Get started</p>
+      <h1 class="dl-title">{isLive ? "Three" : "Two"} ways to use {brand.name}</h1>
+      <p class="dl-lede">It is the same app, the same account and the same computers either way. Pick the one that suits this device.</p>
+    </div>
+
+    <ul class="dl-cards">
+      <li class="dl-card dl-card--web" style="--img: url(/images/pattern-signin.jpg)">
+        <span class="dl-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l4 4-4 4"/><path d="M14 12H4"/></svg>
+        </span>
+        <div class="dl-card__body">
+          <p class="dl-card__name">In your browser</p>
+          <p class="dl-card__text">Nothing to install. Sign in with an email link and your computers are there, on any device.</p>
+          <a class="btn" href="/signin/">Sign in</a>
+        </div>
+      </li>
+
+      <li class="dl-card dl-card--app" style="--img: url(/images/pattern-download.jpg)">
+        <span class="dl-card__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+        </span>
+        <div class="dl-card__body">
+          <p class="dl-card__name">As a desktop app</p>
+          <p class="dl-card__text">The same app in its own window, with its own icon in your dock or taskbar.</p>
+          <button class="btn" type="button" data-install hidden>Install the app</button>
+          <p class="dl-card__note" data-install-note>Install it from your browser's menu.</p>
+        </div>
+      </li>
+
+      {isLive && (
+        <li class="dl-card dl-card--native" style="--img: url(/images/pattern-mac.jpg)">
+          <span class="dl-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+          </span>
+          <div class="dl-card__body">
+            <p class="dl-card__name">For Mac</p>
+            <p class="dl-card__text">A native app with its own sign-in, menus and shortcuts. {release.platform}.</p>
+            <a class="btn" href={release.url} download={releaseFile}>Download</a>
+          </div>
+        </li>
+      )}
+    </ul>
+
+    <p class="dl-hint" data-install-hint>
+      To install it from your browser: in Chrome or Edge on a computer, open the browser menu and choose Install {brand.name}. In Safari on a
+      Mac, choose File, then Add to Dock. On an iPhone or iPad, tap Share, then Add to Home Screen.
+    </p>
+
+    {isLive && (
+      <section class="dl-mac" aria-labelledby="dl-mac-title">
+        <h2 class="dl-mac__title" id="dl-mac-title">Opening the Mac app the first time</h2>
+        <ol class="dl-mac__steps">
+          <li>Open the zip and move {brand.name} into Applications.</li>
+          <li>Open it. This build is not notarized by Apple yet, so macOS stops it once and says it cannot check it.</li>
+          <li>Open System Settings, then Privacy &amp; Security, scroll down and click Open Anyway. After that it opens like any other app.</li>
+        </ol>
+        <p class="dl-mac__sum">SHA-256 <code>{release.sha256}</code></p>
+      </section>
+    )}
+  </div>
+</Layout>
+
+<script>
+  /* Install as an app. Chrome and Edge fire beforeinstallprompt only when the page
+     is installable (served securely, with a manifest); then the button appears and
+     the written hint is hidden. Elsewhere the hint stays, so nobody is left with a
+     button that does nothing. */
+  /* Installable app: register the worker where installing is offered or used. Insecure
+     origins refuse it, which is fine: the page keeps working as a normal site. */
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+  let deferred: any = null;
+  const button = document.querySelector<HTMLButtonElement>("[data-install]");
+  const hint = document.querySelector<HTMLElement>("[data-install-hint]");
+  const note = document.querySelector<HTMLElement>("[data-install-note]");
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferred = event;
+    if (button) button.hidden = false;
+    if (hint) hint.hidden = true;
+    if (note) note.hidden = true;
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferred = null;
+    if (button) button.hidden = true;
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = "Installed. Open it from your apps.";
+    }
+  });
+
+  button?.addEventListener("click", async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    button.hidden = true;
+  });
+</script>
+
+<style>
+  .dl {
+    width: min(100% - 3rem, 54rem);
+    margin-inline: auto;
+    padding: clamp(4.5rem, 8vh, 5.5rem) 0 clamp(4rem, 10vh, 7rem);
+  }
+
+  .dl-kicker {
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--color-rose);
+  }
+
+  .dl-title {
+    margin: 0.6rem 0 0;
+    font-size: var(--text-h1);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .dl-lede {
+    margin: 1rem 0 0;
+    max-width: 34rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .dl-hint {
+    margin: 1.5rem 0 0;
+    max-width: 40rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  [data-install][hidden],
+  [data-install-hint][hidden],
+  [data-install-note][hidden] { display: none; }
+
+  /* Two cards side by side under the heading. Each is a plain pattern, with an icon on top and its words below. */
+  .dl-cards {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.25rem;
+  }
+
+  .dl-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4.5rem;
+    min-height: 19rem;
+    padding: 1.5rem;
+    overflow: hidden;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 18px;
+    background: var(--color-raised) var(--img, none) center / cover no-repeat;
+  }
+
+  .dl-card--web { border-color: color-mix(in srgb, var(--color-lamp-live) 40%, var(--color-rule)); }
+  .dl-card--app { border-color: color-mix(in srgb, var(--color-rose) 45%, var(--color-rule)); }
+  .dl-card--native { border-color: color-mix(in srgb, var(--color-ink) 30%, var(--color-rule)); }
+
+  .dl-card__icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    background: rgb(14 14 14 / 55%);
+  }
+
+  .dl-card--web .dl-card__icon { color: var(--color-lamp-live); }
+  .dl-card--app .dl-card__icon { color: var(--color-rose); }
+  .dl-card--native .dl-card__icon { color: var(--color-ink-soft); }
+
+  /* The body fills the card under the icon: name and text start at the same height in every card, and the
+     button (or the note that stands in for it) sits on the bottom edge, so all three line up both ways. */
+  .dl-card__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .dl-card__body > .btn,
+  .dl-card__body > .dl-card__note {
+    margin-top: auto;
+  }
+
+  .dl-card__name { margin: 0; font-size: 1.25rem; font-weight: 500; letter-spacing: -0.01em; color: var(--color-ink); }
+
+  .dl-card__text {
+    margin: 0 0 0.45rem;
+    max-width: 22rem;
+    font-size: var(--text-small);
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  /* Same height as the button it replaces, so both cards' headings line up. */
+  .dl-card__note { display: flex; align-items: center; min-height: 2.15rem; margin: 0; font-size: var(--text-micro); line-height: 1.5; color: var(--color-ink-faint); }
+
+  .dl-mac {
+    margin: 2.5rem 0 0;
+    padding: 1.5rem 0 0;
+    border-top: 1px solid var(--color-rule);
+    max-width: 40rem;
+  }
+
+  .dl-mac__title { margin: 0; font-size: 1.05rem; font-weight: 500; color: var(--color-ink); }
+
+  .dl-mac__steps {
+    margin: 0.85rem 0 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.45rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .dl-mac__sum {
+    margin: 1rem 0 0;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+    overflow-wrap: anywhere;
+  }
+
+  .dl-mac__sum code { font-size: inherit; color: var(--color-ink-soft); }
+
+  @media (max-width: 560px) {
+    .dl-card { min-height: 16rem; gap: 1.75rem; }
+  }
+</style>

@@ -1,0 +1,56 @@
+---
+/**
+ * Docs — Repos and worktrees. How code lives on the machine and why each task
+ * gets its own worktree.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "Cloning a repo", href: "#clone" },
+  { label: "A worktree per task", href: "#worktrees" },
+  { label: "Where it lives", href: "#disk" },
+];
+---
+
+<DocsLayout
+  heading="Repos and worktrees"
+  path="/docs/repos/"
+  description="How repositories and worktrees work on a Cubs computer."
+  lead="Clone a repo onto the machine once. Each task runs in its own worktree, so parallel agents never share a branch."
+  toc={toc}
+  next={{ title: "Files and terminals", note: "What the agents leave on disk between sessions.", href: "/docs/terminals/" }}
+  related={{ title: "Run agents in parallel", note: "A worktree each, several at once.", href: "/docs/recipes/parallel/" }}
+>
+  <h2 id="clone" class="docs__h2">Cloning a repo</h2>
+  <p class="docs__p">
+    Add a repo and it is cloned straight onto the machine, not onto your laptop. Clone over HTTPS with a
+    token, or over SSH with a key you create on the machine. After that the repo is on the machine's disk and every
+    terminal and agent works against that one copy.
+  </p>
+  <pre tabindex="0"><code>git clone git@github.com:you/web.git
+cd web</code></pre>
+
+  <h2 id="worktrees" class="docs__h2">A worktree per task</h2>
+  <p class="docs__p">
+    A worktree is a second working directory for the same repo, checked out to its own branch. Give each
+    task one, and two agents can build different features at once without touching each other's files or
+    fighting over the branch.
+  </p>
+  <pre tabindex="0"><code># one agent on a feature, another on a fix, same repo
+git worktree add -b feat/settings ../web--feat-settings
+git worktree add -b fix/login-retry ../web--fix-login-retry</code></pre>
+  <p class="docs__p">
+    The branch button on a repo in the sidebar does this for you: name a new branch and it types the line
+    above into a terminal, in a folder beside the repo called <code>web--feat-settings</code>. That folder
+    shows up in the sidebar as a repo of its own, so you can start an agent in it. A terminal or an agent
+    you start from a repo is listed under that repo by name, so you can tell at a glance which agent is where.
+  </p>
+
+  <h2 id="disk" class="docs__h2">Where it lives</h2>
+  <p class="docs__p">
+    Repos sit under your home directory on the machine's own disk. They stay between sessions and through a
+    pause; only deleting the machine removes them. Nothing is synced back to your laptop unless you push
+    it, so closing {brand.name} leaves the work exactly where it is.
+  </p>
+</DocsLayout>

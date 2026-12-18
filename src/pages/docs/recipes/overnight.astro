@@ -1,0 +1,54 @@
+---
+/**
+ * Docs — Recipe: run an agent overnight. Depth of path is one more than the top
+ * docs pages, so imports step up three levels.
+ */
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { brand } from "../../../../brand.config";
+
+const toc = [
+  { label: "The idea", href: "#idea" },
+  { label: "Set it up", href: "#setup" },
+  { label: "In the morning", href: "#morning" },
+];
+---
+
+<DocsLayout
+  heading="Run an agent overnight"
+  path="/docs/recipes/overnight/"
+  description="Leave a coding agent working on a Cubs computer while you sleep."
+  lead="Give an agent a long task, close the laptop, and let it run on the machine until morning."
+  toc={toc}
+  next={{ title: "Run agents in parallel", note: "Several agents, one repo, at the same time.", href: "/docs/recipes/parallel/" }}
+  related={{ title: "Phone app", note: "Check the overnight run from bed.", href: "/docs/phone/" }}
+>
+  <h2 id="idea" class="docs__h2">The idea</h2>
+  <p class="docs__p">
+    A long job, a big refactor, a test suite being made green, a dependency bump across a monorepo,
+    does not need you watching it. Because the agent runs on the machine and not on your laptop, you can
+    start it and walk away.
+  </p>
+
+  <h2 id="setup" class="docs__h2">Set it up</h2>
+  <ol class="docs__steps">
+    <li>
+      <p class="docs__step-title">Give the agent the whole task</p>
+      <p class="docs__step-body">Write the goal and the done condition in one prompt, "migrate every page to the new router and make the tests pass", so it does not stall waiting to ask.</p>
+    </li>
+    <li>
+      <p class="docs__step-title">Check the balance</p>
+      <p class="docs__step-body">A run that goes all night spends credit all night. Top up enough that it will not pause at 3am. If it does run out, the machine pauses itself and the work on disk is safe.</p>
+    </li>
+    <li>
+      <p class="docs__step-title">Close the app</p>
+      <p class="docs__step-body">Shut the laptop. The terminal, the agent, and any dev server keep running on the machine.</p>
+    </li>
+  </ol>
+
+  <h2 id="morning" class="docs__h2">In the morning</h2>
+  <p class="docs__p">
+    Open {brand.name} and reattach to the same session, scrollback and all. Read what it did, run the
+    build, and pause the machine when you are done so the day does not start on the meter. A phone works
+    for the first look, see <a href="/docs/phone/">Phone app</a>.
+  </p>
+</DocsLayout>

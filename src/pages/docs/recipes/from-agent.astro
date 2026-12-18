@@ -1,0 +1,51 @@
+---
+/**
+ * Docs — Recipe: drive it from your agent. Using the HTTP API so an agent can
+ * create, pause, and check machines itself. Links to the full API reference.
+ */
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { brand } from "../../../../brand.config";
+
+const toc = [
+  { label: "The idea", href: "#idea" },
+  { label: "Set the origin", href: "#origin" },
+  { label: "Create and pause", href: "#calls" },
+];
+---
+
+<DocsLayout
+  heading="Drive it from your agent"
+  path="/docs/recipes/from-agent/"
+  description="Let a coding agent create, pause, and check Cubs machines over the API."
+  lead="The same actions the app takes are an HTTP API, so an agent can create a machine, pause it, and read its balance on its own."
+  toc={toc}
+  next={{ title: "Keyboard shortcuts", note: "Move around the app faster.", href: "/docs/shortcuts/" }}
+  related={{ title: "API reference", note: "Every endpoint, with real bodies.", href: "/docs/api/" }}
+>
+  <h2 id="idea" class="docs__h2">The idea</h2>
+  <p class="docs__p">
+    An agent that can call the API can manage its own workspace, spin up a machine for a job, pause it
+    when the job is done, and watch the balance so it does not strand work. Every call is one your own
+    session is allowed to make; there is no separate automation tier.
+  </p>
+
+  <h2 id="origin" class="docs__h2">Set the origin</h2>
+  <p class="docs__p">
+    Point the calls at your deployment and carry the session cookie. Set it once in the shell the agent
+    runs in.
+  </p>
+  <pre tabindex="0"><code>ORIGIN=https://your-domain.example</code></pre>
+
+  <h2 id="calls" class="docs__h2">Create and pause</h2>
+  <pre tabindex="0"><code># create a 4 vCPU machine (starts paused, and is billed from creation until it is deleted)
+curl -b jar.txt -X POST $ORIGIN/api/machines \
+  -H 'Content-Type: application/json' \
+  -d '&#123;&quot;name&quot;:&quot;{brand.exampleMachineName}&quot;,&quot;vcpus&quot;:4&#125;'
+
+# pause it when the job is done
+curl -b jar.txt -X POST $ORIGIN/api/machines/&#123;id&#125;/pause</code></pre>
+  <p class="docs__p">
+    The <a href="/docs/api/">API reference</a> lists every endpoint with real request and response bodies,
+    and <a href="/docs/recipes/">Recipes</a> walks the full flow from sign-in to top-up.
+  </p>
+</DocsLayout>

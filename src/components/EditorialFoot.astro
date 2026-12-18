@@ -1,0 +1,274 @@
+---
+/**
+ * The close of a long-form page: Questions, Read next, and the closing panel.
+ *
+ * Same blocks the shared page foot carries (all three on every
+ * guide and comparison), drawn in the editorial style: a rose label in the left
+ * column with the content beside it, hairlines on the 76rem measure, and a closing
+ * panel that floats on the same cool-and-warm glow as the product previews.
+ */
+import { brand } from "../../brand.config";
+
+export interface NextLink {
+  href: string;
+  title: string;
+  note?: string;
+}
+
+export interface Question {
+  q: string;
+  a: string;
+}
+
+export interface Props {
+  questions?: Question[];
+  next?: NextLink[];
+  ctaTitle?: string;
+  ctaNote?: string;
+  /** Show the closing panel. Off for legal pages, where a sales panel does not belong. */
+  cta?: boolean;
+}
+
+const {
+  questions = [],
+  next = [],
+  cta = true,
+  ctaTitle = "A new home for your agents",
+  ctaNote = "A machine that stays on, with your coding agents on it. Pay with crypto, no card.",
+} = Astro.props;
+---
+
+<div class="ef">
+  {
+    questions.length > 0 && (
+      <section class="ef-row" aria-labelledby="ef-questions">
+        <p class="ef-label">Questions</p>
+        <div class="ef-body">
+          <h2 id="ef-questions" class="ef-title">Questions</h2>
+          <dl class="ef-faq">
+            {questions.map((item) => (
+              <div class="ef-faq__item">
+                <dt class="ef-faq__q">{item.q}</dt>
+                <dd class="ef-faq__a">{item.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    next.length > 0 && (
+      <section class="ef-row" aria-labelledby="ef-next">
+        <p class="ef-label">Read next</p>
+        <div class="ef-body">
+          <h2 id="ef-next" class="ef-title">Read next</h2>
+          <ul class="ef-next">
+            {next.map((item, i) => (
+              <li>
+                <a class="ef-card" href={item.href}>
+                  <span class="ef-card__n mono">{String(i + 1).padStart(2, "0")}</span>
+                  <span class="ef-card__label">{item.title}</span>
+                  {item.note && <span class="ef-card__note">{item.note}</span>}
+                  <span class="ef-card__arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    cta && (
+      <section class="ef-cta" aria-labelledby="ef-cta-title">
+        <div class="ef-cta__stage">
+          <div class="ef-cta__text">
+            <h2 id="ef-cta-title" class="ef-cta__title">{ctaTitle}</h2>
+            <p class="ef-cta__note">{ctaNote}</p>
+          </div>
+          <div class="ef-cta__actions">
+            <a class="btn" href="/getcubs/" data-dltrigger>Get started</a>
+            <a class="btn btn--quiet" href="/pricing/">See pricing</a>
+          </div>
+        </div>
+      </section>
+    )
+  }
+</div>
+
+<style>
+  .ef {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .ef-row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .ef-label {
+    margin: 0.5rem 0 0;
+    font-size: var(--text-body);
+    color: var(--color-rose);
+  }
+
+  /* The label in the left column names the section visually; the heading is kept
+     for screen readers and for the document outline. */
+  .ef-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ef-body { min-width: 0; }
+
+  /* questions */
+  .ef-faq {
+    margin: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .ef-faq__item {
+    padding: 1.35rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .ef-faq__q {
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-ink);
+  }
+
+  .ef-faq__a {
+    margin: 0.55rem 0 0;
+    max-width: 64ch;
+    font-size: var(--text-body);
+    line-height: 1.65;
+    color: var(--color-ink-soft);
+  }
+
+  /* read next */
+  .ef-next {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .ef-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    height: 100%;
+    padding: 1.2rem 1.25rem 1.35rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+
+  .ef-card:hover {
+    border-color: var(--color-ink-faint);
+    background: var(--color-rose-wash);
+  }
+
+  .ef-card__n {
+    font-size: var(--text-micro);
+    color: var(--color-rose);
+  }
+
+  .ef-card__label {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    padding-right: 1.4rem;
+  }
+
+  .ef-card__note {
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.5;
+  }
+
+  .ef-card__arrow {
+    position: absolute;
+    right: 1.2rem;
+    bottom: 1.15rem;
+    color: var(--color-ink-faint);
+    transition: transform 140ms ease, color 140ms ease;
+  }
+
+  .ef-card:hover .ef-card__arrow {
+    transform: translateX(3px);
+    color: var(--color-ink);
+  }
+
+  /* closing panel: the preview glow, used once per page */
+  .ef-cta {
+    padding-top: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .ef-cta__stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.75rem 2.5rem;
+    padding: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3.25rem);
+    border: 1px solid var(--color-rule);
+    border-radius: 18px;
+    background:
+      radial-gradient(120% 140% at 8% -20%, rgba(92, 112, 184, 0.38), transparent 55%),
+      radial-gradient(120% 140% at 96% 130%, rgba(196, 126, 92, 0.34), transparent 55%),
+      #0d0f15;
+  }
+
+  .ef-cta__title {
+    margin: 0;
+    max-width: 22ch;
+    font-size: var(--text-h1);
+    font-weight: 500;
+    letter-spacing: -0.028em;
+    line-height: 1.1;
+  }
+
+  .ef-cta__note {
+    margin: 0.8rem 0 0;
+    max-width: 48ch;
+    color: var(--color-ink-soft);
+    line-height: 1.55;
+  }
+
+  .ef-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+  }
+
+  @media (max-width: 860px) {
+    .ef-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.1rem;
+    }
+    .ef-label { margin: 0; }
+    .ef-next { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

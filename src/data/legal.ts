@@ -1,0 +1,149 @@
+/**
+ * Legal document content (spec section 12).
+ *
+ * Every sentence here describes something the product does, and the privacy table is checked against the schema by
+ * `scripts/test-legal.mjs`. Nothing invents a company name, an address, a jurisdiction, a liability cap or a refund
+ * policy: those are the operator's to state, and this file says nothing where it has no fact.
+ */
+import { brand } from "../../brand.config";
+type Kind = "privacy" | "terms" | "legal";
+type Section = {
+  heading: string;
+  body: string[];
+  checklist?: string[];
+  /** A claim checked against the schema, with the table that makes it verifiable. */
+  rows?: { what: string; why: string; where: string }[];
+};
+
+const docs: Record<Kind, { title: string; description: string; lead: string; sections: Section[] }> = {
+  privacy: {
+    title: "Privacy",
+    description: "What this product collects, why, how long it keeps it, and how to have it deleted.",
+    lead: "What is collected, what it is used for, how long it is kept, and who it is shared with.",
+    sections: [
+      {
+        heading: "What is collected",
+        body: [
+          "Account details you provide or that a sign-in provider returns: an identifier, an email address, a display name.",
+          "Machine metadata: the size of each computer, when it was created, started, paused or deleted, and its billing state.",
+          "Usage metadata needed to run the service: requests to the web app, terminal session starts, and the sign-in events that protect the account.",
+          "Billing records for credit top-ups: the amount, the coin, the deposit address and whether it was paid. A crypto payment is public on its own network, which this service cannot change.",
+          "The following table is checked against the database schema, not against this description. Each row names the table that holds it, so the claim can be verified by reading the code rather than by trusting this page.",
+        ],
+        /* Verified against the schema by scripts/test-legal.mjs. */
+        rows: [
+          { what: "Your email address", why: "To sign you in, and to tell you about your payments, your credit and your computers. It is the only identifier in the account. Never used for marketing.", where: "users.email" },
+          { what: "The machines you create and their state", why: "So they can exist, be paused, and be resumed.", where: "computers" },
+          { what: "Money movements", why: "Grants, top-ups, usage, refunds. Append-only, so a balance can always be explained.", where: "ledger" },
+          { what: "Why a machine stopped", why: "A stop with no charge is otherwise unexplained.", where: "machine_events" },
+          { what: "Which account emails were sent", why: "So each payment or deletion email goes out once. Ids only, no message text.", where: "account_mail" },
+          { what: "A hash of each sign-in link", why: "To check the link once and expire it. The link itself is never stored.", where: "login_tokens.token_hash" },
+        ],
+      },
+      {
+        heading: "What is not collected",
+        body: [
+          "The contents of your repositories are not inspected for any purpose other than running the machine you asked for.",
+          "Model conversations happen between you and the agent provider you sign into; they are not resold or mined here.",
+          "What a terminal shows is passed to your browser and is not written to this service's database.",
+        ],
+      },
+      {
+        heading: "How long it is kept",
+        body: [
+          "Machine data is kept while the account exists. Deleting a computer deletes its disk.",
+          "Billing records are kept, because they are the record of what was owed and what was paid.",
+          "Deleting your account removes every machine and every file on it, and replaces your email address, display name and sign-in identifier with placeholders. The account can no longer be used to sign in.",
+          "The one thing that stays is the money trail: grants, top-ups, usage and refunds, now attached to a row that no longer names you. It is kept because those rows are the record that proves what was owed and what was paid. Deleting them would destroy an accounting record, not protect a person.",
+        ],
+      },
+      {
+        heading: "Your rights",
+        body: [
+          "You can delete your account yourself, from Settings in the app. That removes every computer and every file on it, as described above.",
+          "Files on a computer can be downloaded from its Files page at any time while it exists.",
+          ...(brand.contactEmail ? [`For anything else about your data, write to ${brand.contactEmail}.`] : []),
+        ],
+      },
+      {
+        heading: "Cookies and measurement",
+        body: [
+          "A session cookie is required to stay signed in. It is not used for advertising.",
+          "No advertising or third-party tracking scripts are used on this site.",
+        ],
+      },
+    ],
+  },
+  terms: {
+    title: "Terms",
+    description: "What you agree to when you use this service: acceptable use, billing, availability and ending it.",
+    lead: "What you agree to when you create an account, what is expected of you, and what happens when credit runs out.",
+    sections: [
+      {
+        heading: "The service",
+        body: [
+          "A hosted Linux computer you size once, billed as prepaid credit consumed per second while it runs.",
+          "Agent and model usage is billed by the providers you sign into, not by this service.",
+        ],
+      },
+      {
+        heading: "Your account and acceptable use",
+        body: [
+          "One person per account. You are responsible for activity under your account.",
+          "No using the machine to attack others, mine cryptocurrency, send unsolicited bulk messages, host material that is illegal in the operating jurisdiction, or evade a provider's terms.",
+          "Resource use must be proportionate. A computer that is abused can be paused, and an account that keeps abusing the service can be closed.",
+        ],
+      },
+      {
+        heading: "Billing and credit",
+        body: [
+          `Credit is prepaid and consumed per second. It does not expire: an unused balance stays on the account until computers use it. The smallest top-up is $${brand.pricing.minTopupUsd}.`,
+          `When the balance reaches zero the machine pauses, and it does not resume by itself. A paused machine still bills for its disk, so a machine with no credit is deleted with its files ${brand.pricing.unpaidGraceHours} hours after the credit ran out.`,
+          "Prices shown for a month are estimates over 730 hours of running, not a subscription.",
+        ],
+      },
+      {
+        heading: "Availability and liability",
+        body: [
+          "No availability target is promised. A computer runs on a server at a cloud provider and can fail or be unreachable.",
+          "The service is provided as it is. Keep what matters in Git, or download it from the Files page.",
+        ],
+      },
+      {
+        heading: "Ending the agreement",
+        body: [
+          "You can delete a computer, or your account, at any time. Deleting a computer deletes its disk. Deleting your account also removes any credit left on it.",
+          "A computer whose credit has run out is deleted after the grace period in the billing section above.",
+        ],
+      },
+    ],
+  },
+  legal: {
+    title: "Legal",
+    description: "The service, and where its documents live.",
+    lead: "What this service is, and where its documents live.",
+    sections: [
+      {
+        heading: "The service",
+        body: [
+          `${brand.name} is a hosted computer for running coding agents, billed from prepaid credit that is paid for in crypto.`,
+        ],
+      },
+      {
+        heading: "Contact",
+        body: [
+          ...(brand.contactEmail ? [`Questions about your account, billing or privacy: ${brand.contactEmail}.`] : ["Questions are answered from inside the app."]),
+        ],
+      },
+      {
+        heading: "Documents",
+        body: [
+          "The privacy policy and the terms of service, linked in the footer of every page.",
+        ],
+      },
+    ],
+  },
+};
+
+export type DocKind = Kind;
+export { docs };

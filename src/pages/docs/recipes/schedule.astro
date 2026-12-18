@@ -1,0 +1,45 @@
+---
+/**
+ * Docs — Recipe: run an agent on a schedule. Uses cron on the machine; honest
+ * that the machine must be running for cron to fire.
+ */
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { brand } from "../../../../brand.config";
+
+const toc = [
+  { label: "When it helps", href: "#when" },
+  { label: "Use cron", href: "#cron" },
+  { label: "Keep it awake", href: "#awake" },
+];
+---
+
+<DocsLayout
+  heading="Run an agent on a schedule"
+  path="/docs/recipes/schedule/"
+  description="Start a job on a Cubs computer at a set time with cron."
+  lead="Kick off a job at a set time, a nightly dependency check, a morning triage pass, with plain cron on the machine."
+  toc={toc}
+  next={{ title: "Connect your agent accounts", note: "Sign the agents in once.", href: "/docs/recipes/connect/" }}
+  related={{ title: "Run an agent overnight", note: "The same idea, started by hand.", href: "/docs/recipes/overnight/" }}
+>
+  <h2 id="when" class="docs__h2">When it helps</h2>
+  <p class="docs__p">
+    Some work is better on a clock than on your attention: open a pull request with the week's dependency
+    bumps every Monday, or have an agent summarize the overnight CI failures before you log on.
+  </p>
+
+  <h2 id="cron" class="docs__h2">Use cron</h2>
+  <p class="docs__p">
+    It is a normal Linux machine, so you schedule with <code>cron</code>. Point the job at a script that
+    runs the agent with its task.
+  </p>
+  <pre tabindex="0"><code># every weekday at 07:00, triage the build
+0 7 * * 1-5  cd ~/web && ./scripts/triage-ci.sh &gt;&gt; ~/triage.log 2&gt;&amp;1</code></pre>
+
+  <h2 id="awake" class="docs__h2">Keep it awake</h2>
+  <div class="docs__note">
+    Cron only fires while the machine is running. A paused machine costs the same as a running one, so for a
+    job that must run at a fixed time there is nothing to save by pausing: leave the machine running. A scheduler that resumes a paused machine for a job is planned, not
+    shipped; until then the machine has to be up for the clock to tick.
+  </div>
+</DocsLayout>

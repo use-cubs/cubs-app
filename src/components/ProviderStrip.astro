@@ -1,0 +1,157 @@
+---
+/**
+ * Provider strip — card 02.
+ *
+ * Boxes, two rows, no words. The top row runs right to left, the bottom row left
+ * to right, so the pair reads as a conveyor rather than a list. Each row holds
+ * the marks twice and translates by exactly half its own width: the first copy
+ * leaves as the second enters, and the loop has no seam.
+ *
+ * Astro, not .tsx: this repo has no React runtime, and a second renderer on a
+ * page that hydrates nothing is why `BoxLoader` is Astro too.
+ *
+ * The marks are simple-icons paths, copied verbatim. Where the vendor's own hex
+ * is near-black it is drawn in the plate's ink instead, because a mark you
+ * cannot see is worse than a mark in the surface's own white; the hue is never
+ * changed to something the owner did not choose.
+ */
+import { AGENT_MARKS } from "./agent-marks";
+
+const { class: className } = Astro.props;
+
+const SLOTS = ["claude", "googlegemini", "githubcopilot", "cursor", "windsurf", "zedindustries"];
+
+/** Ink for a mark whose own hex is too dark for a dark plate. */
+const DARK_PLATE_INK = "#f2f2f2";
+const MIN_LUMINANCE = 0.22;
+
+function luminance(hex: string): number {
+  const value = hex.replace("#", "");
+  const [r, g, b] = [0, 2, 4].map((offset) => {
+    const channel = parseInt(value.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const MARKS = SLOTS.map((slug) => {
+  const mark = AGENT_MARKS.find((candidate) => candidate.slug === slug);
+  const hex = mark?.hex ?? "#adadad";
+  return {
+    slug,
+    path: mark?.path ?? "",
+    ink: luminance(hex) < MIN_LUMINANCE ? DARK_PLATE_INK : hex,
+  };
+});
+
+/* Twice, so the loop has no seam. */
+const ROW = [...MARKS, ...MARKS];
+---
+
+<div class:list={["pstrip", className]} aria-hidden="true">
+  <div class="pstrip__row pstrip__row--top">
+    <div class="pstrip__track">
+      {ROW.map((mark) => (
+        <span class="pstrip__box">
+          <svg viewBox="0 0 24 24" width="17" height="17">
+            <path d={mark.path} fill={mark.ink} />
+          </svg>
+        </span>
+      ))}
+    </div>
+  </div>
+  <div class="pstrip__row pstrip__row--bottom">
+    <div class="pstrip__track">
+      {ROW.map((mark) => (
+        <span class="pstrip__box">
+          <svg viewBox="0 0 24 24" width="17" height="17">
+            <path d={mark.path} fill={mark.ink} />
+          </svg>
+        </span>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Two rows, both centred in the card: card 01 is a tall capture and card 03 a
+     square ring, so a strip that starts at the top leaves card 02 looking
+     top-heavy and small. The boxes fill the card's width and the pair sits on
+     the same optical centre as its neighbours. */
+  .pstrip {
+    display: grid;
+    gap: 0.6rem;
+    /* The strip is a window, not a container: the boxes run past both edges and
+       are cut by the card, which is what makes it read as a conveyor. */
+    overflow: hidden;
+    /* Fill the card, then centre the pair inside it. */
+    height: 100%;
+    align-content: center;
+  }
+
+  .pstrip__row {
+    overflow: hidden;
+  }
+
+  .pstrip__track {
+    display: flex;
+    gap: 0.6rem;
+    width: max-content;
+    will-change: transform;
+  }
+
+  /* Top row: right to left. */
+  .pstrip__row--top .pstrip__track {
+    animation: pstrip-rtl 26s linear infinite;
+  }
+
+  /* Bottom row: left to right, starting one copy back so it enters. */
+  .pstrip__row--bottom .pstrip__track {
+    animation: pstrip-ltr 32s linear infinite;
+  }
+
+  @keyframes pstrip-rtl {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+
+  @keyframes pstrip-ltr {
+    from { transform: translate3d(-50%, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+
+  /* A box on the same charcoal as the centre mark's plate. Sized against the
+     card rather than in rems, so it grows with the column instead of staying a
+     chip. The width is a percentage of the *card*, which is the grid column:
+     76rem is the wrap, so one column is (76 - 2 × 1.25rem padding) / 3 of the
+     viewport, capped at 1216px. A flex item's percentage would resolve against
+     the track, which is `max-content` and therefore circular — hence the
+     viewport arithmetic. Five boxes plus the gaps fill one row. */
+  .pstrip__box {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: clamp(2.9rem, 10.5vw, 4.3rem);
+    aspect-ratio: 1;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 10px;
+    background: var(--color-raised);
+  }
+
+  .pstrip__box svg {
+    width: 42%;
+    height: 42%;
+  }
+
+  /* Hovering stops the row, because a mark you want to look at should not be
+     moving while you look at it. */
+  .pstrip:hover .pstrip__track {
+    animation-play-state: paused;
+  }
+
+  /* A moving strip is exactly what this query is for. */
+  @media (prefers-reduced-motion: reduce) {
+    .pstrip__track { animation: none; }
+    .pstrip { overflow-x: auto; }
+  }
+</style>

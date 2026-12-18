@@ -1,0 +1,71 @@
+---
+/**
+ * Docs — Get started (download, sign in, create, install agents, add a
+ * repo). Breaks the short
+ * sections up with two inline mockups the way a good quickstart does.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Shot from "../../components/Shot.astro";
+import { brand, priceFor } from "../../../brand.config";
+
+const base = priceFor(4);
+const money = (n: number) => `$${Math.round(n)}`;
+
+const toc = [
+  { label: `Open ${brand.name}`, href: "#open" },
+  { label: "Sign in", href: "#sign-in" },
+  { label: "Create your computer", href: "#create" },
+  { label: "Install your agents", href: "#agents" },
+  { label: "Add a repo and start", href: "#repo" },
+];
+---
+
+<DocsLayout
+  heading="Get started"
+  path="/docs/get-started/"
+  description={`Open ${brand.name}, sign in, create a computer, and start an agent.`}
+  lead="From a new account to an agent writing code on its own machine, in five short steps."
+  toc={toc}
+  next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
+  related={{ title: "Credit and billing", note: "How the per-second meter works.", href: "/docs/billing/" }}
+>
+  <h2 id="open" class="docs__h2">Open {brand.name}</h2>
+  <p class="docs__p">
+    {brand.name} runs in your browser, and your browser can install it as its own window (see the{" "}
+    <a href="/getcubs/">install page</a>). It is the window onto your machines; the machines themselves run in the
+    cloud, so nothing heavy runs on your device.
+  </p>
+
+  <h2 id="sign-in" class="docs__h2">Sign in</h2>
+  <p class="docs__p">
+    There is one onboarding screen: pick an account. No password to set, no form to fill. Sign in with
+    Google, GitHub, or Apple, or ask for a one-time email link.
+  </p>
+  <div class="docs__preview">
+    <Shot src="/shots/docs-signin.webp" width={1280} height={505} alt="The Cubs sign-in page: an email address field and a Send link button." caption="The only onboarding screen: your email, then the link that arrives." />
+  </div>
+
+  <h2 id="create" class="docs__h2">Create your computer</h2>
+  <p class="docs__p">
+    Name the machine and choose a size. A new machine is billed from the moment it is created, paused or
+    running, until you delete it. The default is {base.vcpus} vCPUs with {base.ramGb} GB of RAM and {base.ssdGb} GB of SSD, at{" "}
+    {money(base.runningMonth)} a month running.
+  </p>
+  <div class="docs__preview">
+    <Shot kind="window" src="/shots/docs-create.webp" width={624} height={686} alt="The Create computer window: a name, the size slider set to 4 vCPU with 8 GB RAM and 80 GB storage, and the hourly and monthly price." caption="Create a computer at the size it opens with. Every number here is the real rate." />
+  </div>
+
+  <h2 id="agents" class="docs__h2">Install your agents</h2>
+  <p class="docs__p">
+    A new machine comes with Claude Code and Codex, installed on its first start. Sign in to the one you use
+    with your own account, or install another agent from Agents &amp; Tools. It bills you for its usage; {brand.name} bills only for the machine. See{" "}
+    <a href="/docs/agents/">Agents and tools</a> for the model.
+  </p>
+
+  <h2 id="repo" class="docs__h2">Add a repo and start an agent</h2>
+  <p class="docs__p">
+    Clone a repository onto the machine and point the agent at a task. It runs in a terminal on the
+    computer, so it keeps going when you close the app. Open {brand.name} again from any device and it is
+    still running.
+  </p>
+</DocsLayout>

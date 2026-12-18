@@ -1,0 +1,157 @@
+---
+/**
+ * Header for the long-form pages (guides, comparisons).
+ *
+ * Same grid as the pricing page: a narrow left column holding a small rose
+ * kicker, and the title, lead and meta in the right column. Both sit on the
+ * 76rem measure the rest of the site's rules use. A breadcrumb sits above.
+ */
+export interface Crumb {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  crumbs?: Crumb[];
+  kicker: string;
+  title: string;
+  lead: string;
+  /** Small facts under the lead: a date, a "checked on" line. */
+  meta?: string[];
+}
+
+const { crumbs = [], kicker, title, lead, meta = [] } = Astro.props;
+---
+
+<header class="ed-head">
+  {
+    crumbs.length > 0 && (
+      <nav class="ed-crumbs" aria-label="Breadcrumb">
+        <ol>
+          {crumbs.map((crumb, i) => (
+            <li>
+              {i > 0 && <span class="ed-crumbs__sep" aria-hidden="true">/</span>}
+              <a href={crumb.href} aria-current={i === crumbs.length - 1 ? "page" : undefined}>{crumb.label}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )
+  }
+
+  <div class="ed-head__grid">
+    <p class="ed-kicker">{kicker}</p>
+    <div class="ed-head__main">
+      <h1 class="ed-head__title">{title}</h1>
+      <p class="ed-head__lead">{lead}</p>
+      {
+        meta.length > 0 && (
+          <p class="ed-head__meta mono">
+            {meta.map((item, i) => (
+              <>
+                {i > 0 && <span class="ed-head__dot" aria-hidden="true">·</span>}
+                <span>{item}</span>
+              </>
+            ))}
+          </p>
+        )
+      }
+    </div>
+  </div>
+</header>
+
+<style>
+  .ed-head {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .ed-crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0 0 clamp(2rem, 5vw, 3.5rem);
+    padding: 0;
+    font-size: var(--text-small);
+  }
+
+  .ed-crumbs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .ed-crumbs a {
+    color: var(--color-ink-faint);
+    text-decoration: none;
+    max-width: 38ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ed-crumbs a:hover,
+  .ed-crumbs a[aria-current="page"] {
+    color: var(--color-ink-soft);
+  }
+
+  .ed-crumbs__sep {
+    color: var(--color-rule-strong);
+  }
+
+  .ed-head__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .ed-kicker {
+    margin: 0.7rem 0 0;
+    font-size: var(--text-body);
+    color: var(--color-rose);
+  }
+
+  .ed-head__title {
+    margin: 0;
+    max-width: 22ch;
+    font-size: var(--text-display);
+    font-weight: 500;
+    line-height: 1.06;
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+  }
+
+  .ed-head__lead {
+    margin: 1.5rem 0 0;
+    max-width: 52ch;
+    font-size: 1.1875rem;
+    line-height: 1.55;
+    color: var(--color-ink-soft);
+  }
+
+  .ed-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.6rem 0 0;
+    font-size: var(--text-micro);
+    letter-spacing: 0.02em;
+    color: var(--color-ink-faint);
+  }
+
+  .ed-head__dot {
+    color: var(--color-rule-strong);
+  }
+
+  @media (max-width: 860px) {
+    .ed-head__grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1rem;
+    }
+    .ed-kicker { margin: 0; }
+  }
+</style>

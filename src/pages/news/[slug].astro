@@ -1,0 +1,135 @@
+---
+/**
+ * One news post: breadcrumb, title, summary and date, the cover, then the body.
+ * The close lists up to three other posts, newest first.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import EditorialFoot from "../../components/EditorialFoot.astro";
+import NewsCover from "../../components/NewsCover.astro";
+import { brand } from "../../../brand.config";
+import { shortDate, isoDate } from "../../lib/date";
+
+export async function getStaticPaths() {
+  const { getCollection } = await import("astro:content");
+  const posts = (await getCollection("news")).sort(
+    (a, b) => b.data.published.getTime() - a.data.published.getTime() || a.data.order - b.data.order,
+  );
+
+  return posts.map((entry) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      more: posts
+        .filter((other) => other.id !== entry.id)
+        .slice(0, 3)
+        .map((other) => ({
+          href: `/news/${other.id}/`,
+          title: other.data.title,
+          note: shortDate(other.data.published),
+        })),
+    },
+  }));
+}
+
+const { entry, more } = Astro.props;
+const { title, description, published, summary } = entry.data;
+const { Content } = await import("astro:content").then((m) => m.render(entry));
+
+const articleJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "NewsArticle",
+  headline: title,
+  description,
+  datePublished: isoDate(published),
+  dateModified: isoDate(published),
+  author: { "@type": "Organization", name: brand.name },
+  publisher: { "@type": "Organization", name: brand.name },
+};
+---
+
+<Layout
+  title={`${title} — ${brand.name} news`}
+  description={description}
+  path={`/news/${entry.id}/`}
+  jsonLd={[articleJsonLd]}
+  header="dark"
+>
+  <EditorialHead
+    crumbs={[
+      { label: "News", href: "/news/" },
+      { label: title, href: `/news/${entry.id}/` },
+    ]}
+    kicker="News"
+    title={title}
+    lead={summary}
+    meta={[shortDate(published)]}
+  />
+
+  <div class="np">
+    <NewsCover title={title} size="hero" />
+    <article class="np-prose">
+      <Content />
+    </article>
+  </div>
+
+  <EditorialFoot next={more} />
+</Layout>
+
+<style>
+  .np {
+    width: min(100% - 3rem, 52rem);
+    margin-inline: auto;
+    padding-block: clamp(1.5rem, 3vw, 2.5rem) clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .np-prose {
+    margin-top: clamp(2rem, 4vw, 3rem);
+    font-size: 1.0625rem;
+  }
+
+  .np-prose :global(h2) {
+    margin: 2.5rem 0 0;
+    font-size: var(--text-h3);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .np-prose :global(p),
+  .np-prose :global(li) {
+    margin-top: 0.9rem;
+    color: var(--color-ink-soft);
+    line-height: 1.75;
+  }
+
+  .np-prose :global(p:first-child) {
+    margin-top: 0;
+    color: var(--color-ink);
+  }
+
+  .np-prose :global(strong) {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .np-prose :global(ul),
+  .np-prose :global(ol) {
+    padding-left: 1.2rem;
+  }
+
+  .np-prose :global(li::marker) {
+    color: var(--color-rose);
+  }
+
+  .np-prose :global(a) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  .np-prose :global(a:hover) {
+    text-decoration-color: var(--color-rose);
+  }
+</style>

@@ -1,0 +1,48 @@
+---
+/**
+ * Docs — FAQ. The short answers, with FAQ structured data. Prices come from
+ * priceFor/brand.config so an answer cannot drift from the calculator.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand, priceFor } from "../../../brand.config";
+
+const p = brand.pricing;
+const base = priceFor(4);
+const money = (n: number) => `$${n.toFixed(2)}`;
+
+const faq = [
+  { q: "Do my agents stop when I close the app?", a: "No. The machine runs in the cloud. Closing the tab, the app, or your laptop does not stop it. It runs until the credit runs out or you pause it." },
+  { q: "Where are my files?", a: "On the machine's disk. Repos, worktrees, and uncommitted changes stay between sessions and while paused. Deleting the machine removes them." },
+  { q: "Which agents can I use?", a: "Any agent you have an account for. You sign in and it bills you for usage. The machine is the only thing charged here." },
+  { q: "What does it cost?", a: `A ${base.vcpus} vCPU machine is ${money(base.runningMonth)} a month while it runs and ${money(base.pausedMonth)} while it is paused, metered per second from prepaid credit. The smallest top-up is ${money(p.minTopupUsd)}, paid in crypto, with no card.` },
+  { q: "Can I resize a machine?", a: `Not in this version. You pick one of the sizes from ${p.vcpuMin} to ${p.vcpuMax} vCPUs when you create it, and it keeps that size and price. To change size, create a new machine and move your repos across.` },
+  { q: "Does credit expire?", a: "No. Unused credit stays on your account with no time limit until your machines spend it. The credit screen shows when it runs out at the current rate." },
+  { q: "What happens when the credit runs out?", a: `The machine pauses itself and records the reason. The balance stops at zero, so there is no debt. A paused machine still bills for its disk, so it is kept for ${p.unpaidGraceHours} hours; add credit within that time and resume into the same place, or the machine is deleted.` },
+  { q: "How do I sign in?", a: "With an email link: enter your address, open the link that arrives, and you are in. There is no password." },
+];
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((item) => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })),
+};
+---
+
+<DocsLayout
+  heading="FAQ"
+  path="/docs/faq/"
+  description={`Common questions about ${brand.name}: files, agents, cost, and what is live.`}
+  lead="Short answers to the questions that come up most."
+  jsonLd={[faqJsonLd]}
+  next={{ title: "Pricing", note: "The per-second rate for every size.", href: "/pricing/" }}
+  related={{ title: "Get started", note: "From a new account to a running agent.", href: "/docs/get-started/" }}
+>
+  <dl class="docs__faq">
+    {faq.map((item) => (
+      <div class="docs__faq-item">
+        <dt class="docs__faq-q">{item.q}</dt>
+        <dd class="docs__faq-a">{item.a}</dd>
+      </div>
+    ))}
+  </dl>
+</DocsLayout>

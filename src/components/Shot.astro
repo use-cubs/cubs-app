@@ -1,0 +1,64 @@
+---
+/**
+ * A picture of the app for the docs, taken from the app itself by `scripts/capture-workspace.mjs`.
+ *
+ * Replaces the hand-drawn mocks (Mock, MockSignIn, MockCreate): those were markup made to look like the app
+ * and drifted from it as the app changed. `kind="screen"` frames a whole window; `kind="window"` shows a
+ * dialog that was captured with its own margin, centred on a stage the colour of that margin.
+ */
+export interface Props {
+  src: string;
+  /** CSS pixels: the picture's intrinsic size halved, since every capture is taken at scale 2. */
+  width: number;
+  height: number;
+  alt: string;
+  caption?: string;
+  kind?: "screen" | "window";
+}
+const { src, width, height, alt, caption, kind = "screen" } = Astro.props;
+---
+
+<figure class={`shot shot--${kind}`}>
+  <div class="shot__stage">
+    <img class="shot__img" src={src} width={width} height={height} alt={alt} loading="lazy" decoding="async" />
+  </div>
+  {caption && <figcaption class="shot__cap">{caption}</figcaption>}
+</figure>
+
+<style>
+  .shot {
+    margin: 0;
+  }
+
+  .shot__stage {
+    overflow: hidden;
+    border: 1px solid var(--color-rule);
+    border-radius: 14px;
+    background: var(--color-void);
+  }
+
+  .shot__img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* A dialog: shown at its own size, never stretched, on the near-black of the backdrop it was captured on (#080808, read from the picture). */
+  .shot--window .shot__stage {
+    display: grid;
+    place-items: center;
+    padding: clamp(0.5rem, 3vw, 1.5rem);
+    background: #080808;
+  }
+
+  .shot--window .shot__img {
+    width: min(100%, 26rem);
+  }
+
+  .shot__cap {
+    margin-top: 0.9rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+    text-align: center;
+  }
+</style>

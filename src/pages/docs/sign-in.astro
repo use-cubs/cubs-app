@@ -1,0 +1,54 @@
+---
+/**
+ * Docs — Sign in and keys. How accounts work (no passwords) and how SSH keys are
+ * added and used, with our own auth model and our own key rules.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Shot from "../../components/Shot.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "No passwords", href: "#passwords" },
+  { label: "Sign-in methods", href: "#methods" },
+  { label: "SSH keys", href: "#keys" },
+];
+---
+
+<DocsLayout
+  heading="Sign in and keys"
+  path="/docs/sign-in/"
+  description={`How ${brand.name} accounts and SSH keys work.`}
+  lead="There are no passwords. You sign in with a one-time link sent to your email."
+  toc={toc}
+  next={{ title: "Find your way around", note: "The parts of the app, once you are in.", href: "/docs/tour/" }}
+  related={{ title: "SSH", note: "Connect your editor once keys are added.", href: "/docs/ssh/" }}
+>
+  <h2 id="passwords" class="docs__h2">No passwords</h2>
+  <p class="docs__p">
+    There is no password to set or forget. You ask for a one-time link by email and open it. A link is
+    bound to the browser that requested it, so one forwarded to someone else does nothing.
+  </p>
+  <div class="docs__preview">
+    <Shot src="/shots/docs-signin.webp" width={1280} height={505} alt="The Cubs sign-in page: an email address field and a Send link button." caption="Enter your email and open the link that arrives." />
+  </div>
+
+  <h2 id="methods" class="docs__h2">Sign-in methods</h2>
+  <ul class="docs__points">
+    <li><strong>Email link.</strong> Enter an address and open the link that arrives within a minute. It works once, and only in the browser that asked for it.</li>
+    <li><strong>No account providers yet.</strong> Signing in with Google, GitHub or Apple is not offered; the email link is the only way in.</li>
+  </ul>
+
+  <h2 id="keys" class="docs__h2">SSH keys</h2>
+  <p class="docs__p">
+    Add a public key on a computer's page and your own ssh, VS Code or Cursor can connect to that computer with it.
+    Paste the contents of your <code>.pub</code> file; the private half never leaves your laptop. You can add several
+    keys, a laptop and a desktop, and remove any one without affecting the others. How to connect is on
+    <a href="/docs/ssh/">SSH</a>.
+  </p>
+  <pre tabindex="0"><code># print the public key to paste into the dashboard
+cat ~/.ssh/id_ed25519.pub</code></pre>
+  <p class="docs__p">
+    Keys are verified when you add them, so a malformed or duplicate key is refused on the spot rather
+    than failing later at connect time.
+  </p>
+</DocsLayout>

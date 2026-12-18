@@ -1,0 +1,423 @@
+---
+/**
+ * Machine-size picker.
+ *
+ * Shared by the home page and the pricing page so the two cannot show different
+ * numbers for the same slider position. All maths happens in src/scripts/price-ui.ts,
+ * which reads priceFor() in brand.config.ts — this file only draws the control.
+ *
+ * No plate: the control sits flush on the page, three big specs across and the
+ * price large beneath them. The track has one stop for every size that can be bought,
+ * evenly spaced and labelled: the sizes are the provider's real plans, so there is
+ * nothing between two stops to choose. The range's value is the stop's index.
+ */
+import { priceFor, formatHourly, sizes } from "../../brand.config";
+
+export interface Props {
+  /** Which position the slider starts at. */
+  initial?: number;
+  /** Namespaces the ids so two pickers can live on one page. */
+  idPrefix?: string;
+  /** Two columns on wide screens: controls on the left, the price on the right. */
+  split?: boolean;
+}
+
+const { initial: initialVcpu = 4, idPrefix = "size", split = false } = Astro.props;
+const rows = sizes();
+const start = priceFor(initialVcpu);
+const startIndex = rows.findIndex((row) => row.vcpus === start.vcpus);
+const sliderId = `${idPrefix}-vcpu`;
+const outputId = `${idPrefix}-vcpu-out`;
+const hintId = `${idPrefix}-hint`;
+
+/** A stop's position along the track, 0–100%. */
+const pct = (index: number) => (index / (rows.length - 1)) * 100;
+---
+
+<div class:list={["sizepick", { "sizepick--split": split }]} style={`--t:${pct(startIndex) / 100}`} data-size-picker>
+  <div class="sizepick__controls">
+  <label class="sizepick__label" for={sliderId}>
+    Machine size
+    <output class="mono" id={outputId} for={sliderId} data-vcpu-out>{start.vcpus} vCPU</output>
+  </label>
+
+  <!-- The track, its filled part and one dot per size are drawn under a transparent range input, so the input stays the
+       one real control (keyboard, screen readers) and only its thumb shows. -->
+  <div class="sizepick__rail">
+    <span class="sizepick__track" aria-hidden="true"><span class="sizepick__fill"></span></span>
+    <span class="sizepick__stops" aria-hidden="true">
+      {
+        rows.map((_, index) => (
+          <span
+            class:list={["sizepick__stop", { "is-on": index <= startIndex, "is-current": index === startIndex }]}
+            style={`--at:${pct(index) / 100}`}
+            data-stop={index}
+          />
+        ))
+      }
+    </span>
+    <input
+      id={sliderId}
+      data-vcpu
+      class="sizepick__range"
+      type="range"
+      min="0"
+      max={rows.length - 1}
+      step="1"
+      value={startIndex}
+      aria-valuetext={`${start.vcpus} vCPU`}
+      aria-describedby={hintId}
+    />
+  </div>
+
+  <!-- A pointer shortcut only: the range above is what the keyboard and screen readers use. -->
+  <div class="sizepick__labels mono" aria-hidden="true">
+    {
+      rows.map((row, index) => (
+        <span class:list={["sizepick__go", { "is-current": index === startIndex }]} style={`--at:${pct(index) / 100}`} data-stop={index} data-stop-go={index}>
+          {row.vcpus}
+        </span>
+      ))
+    }
+  </div>
+
+  <dl class="sizepick__specs">
+    <div class="sizepick__spec">
+      <dt class="sizepick__spec-label">vCPUs</dt>
+      <dd class="sizepick__spec-val" data-out="vcpu">{start.vcpus}</dd>
+    </div>
+    <div class="sizepick__spec">
+      <dt class="sizepick__spec-label">RAM</dt>
+      <dd class="sizepick__spec-val"><span data-out="ram-num">{start.ramGb}</span> <span class="sizepick__spec-unit">GB</span></dd>
+    </div>
+    <div class="sizepick__spec">
+      <dt class="sizepick__spec-label">SSD</dt>
+      <dd class="sizepick__spec-val"><span data-out="ssd-num">{start.ssdGb}</span> <span class="sizepick__spec-unit">GB</span></dd>
+    </div>
+  </dl>
+
+  <p class="sizepick__burst" id={hintId}>
+    Billed by the second from prepaid credit. A paused computer costs only its disk.
+  </p>
+  </div>
+
+  <div class="sizepick__price">
+    <p class="sizepick__amount">
+      <span data-out="month">${start.runningMonth}</span>
+      <span class="sizepick__per">/ month</span>
+    </p>
+    <p class="sizepick__hour">
+      <span data-out="hour">{formatHourly(start.runningHour)}</span> / hour
+    </p>
+    <p class="sizepick__paused">
+      Paused <span class="sizepick__paused-n" data-out="paused">${start.pausedMonth}</span> / month, files kept
+    </p>
+  </div>
+</div>
+
+<style>
+  .sizepick {
+    width: 100%;
+  }
+
+  /* Split: controls left, price right, divided by a hairline. Stacks on narrow screens. */
+  .sizepick--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+    align-items: start;
+  }
+
+  .sizepick--split .sizepick__controls {
+    padding-right: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .sizepick--split .sizepick__price {
+    margin-top: 0;
+    padding-left: clamp(1.5rem, 4vw, 3rem);
+    border-left: 1px solid var(--color-rule);
+    align-self: stretch;
+  }
+
+  @media (max-width: 860px) {
+    .sizepick--split { grid-template-columns: 1fr; }
+    .sizepick--split .sizepick__controls { padding-right: 0; }
+    .sizepick--split .sizepick__price {
+      margin-top: 1.9rem;
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+
+  .sizepick__label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+  }
+
+  .sizepick__label output {
+    font-size: 1rem;
+    color: var(--color-ink);
+  }
+
+  /* ── the rail ──────────────────────────────────────────────────────
+     A hairline track, filled in white up to the thumb, with a small dot at each size on offer. The thumb is the native
+     one, restyled; everything under it is drawn here, so both engines look the same. `--t` (0–1) is where the thumb is,
+     set by price-ui.ts; positions are inset by the thumb's radius so a dot sits exactly under the thumb's centre. */
+  .sizepick {
+    --thumb: 22px;
+  }
+
+  .sizepick__rail {
+    position: relative;
+    height: 2.25rem;
+    margin-top: 0.9rem;
+  }
+
+  .sizepick__track {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--color-rule-strong);
+    transform: translateY(-50%);
+  }
+
+  .sizepick__fill {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--t, 0));
+    border-radius: inherit;
+    background: var(--color-ink);
+    transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sizepick__stops {
+    position: absolute;
+    inset: 0;
+  }
+
+  .sizepick__stop {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-rule-strong);
+    transform: translate(-50%, -50%);
+    transition: background-color 0.22s ease;
+  }
+
+  .sizepick__stop.is-on {
+    background: var(--color-ink);
+  }
+
+  .sizepick__range {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .sizepick__range::-webkit-slider-runnable-track {
+    height: 100%;
+    background: transparent;
+  }
+
+  .sizepick__range::-moz-range-track {
+    height: 100%;
+    background: transparent;
+  }
+
+  .sizepick__range::-moz-range-progress {
+    background: transparent;
+  }
+
+  /* White, a dark hairline so it reads on the white fill, a soft shadow beneath; it grows a little and takes a faint
+     halo while it is held. */
+  .sizepick__range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((2.25rem - var(--thumb)) / 2);
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.55);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+  }
+
+  .sizepick__range::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.55);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+  }
+
+  .sizepick__range:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 0 7px rgba(255, 255, 255, 0.07);
+  }
+
+  .sizepick__range:hover::-moz-range-thumb {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 0 7px rgba(255, 255, 255, 0.07);
+  }
+
+  .sizepick__range:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 0 9px rgba(255, 255, 255, 0.1);
+  }
+
+  .sizepick__range:active::-moz-range-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 0 9px rgba(255, 255, 255, 0.1);
+  }
+
+  /* Keyboard focus rings the whole rail; a click or drag shows no ring. */
+  .sizepick__range:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .sizepick__range:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
+    border-radius: 999px;
+  }
+
+  /* ── the sizes, under their dots; the chosen one in full white ──── */
+  .sizepick__labels {
+    position: relative;
+    height: 1.4em;
+    margin-top: 0.5rem;
+    font-size: var(--text-small);
+  }
+
+  .sizepick__go {
+    position: absolute;
+    left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+    padding: 0.1rem 0.45rem;
+    color: var(--color-ink-faint);
+    cursor: pointer;
+    transform: translateX(-50%);
+    transition: color 0.22s ease;
+  }
+
+  .sizepick__go:hover {
+    color: var(--color-ink-soft);
+  }
+
+  .sizepick__go.is-current {
+    color: var(--color-ink);
+  }
+
+  /* A changed figure settles into place instead of snapping (price-ui.ts runs it, and skips it for reduced motion). */
+  .sizepick [data-out] {
+    display: inline-block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sizepick__fill,
+    .sizepick__stop,
+    .sizepick__go,
+    .sizepick__range::-webkit-slider-thumb {
+      transition: none;
+    }
+    .sizepick__range::-moz-range-thumb {
+      transition: none;
+    }
+  }
+
+  /* ── big specs, three across ─────────────────────────────────────── */
+  .sizepick__specs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0 0;
+  }
+
+  /* Own class names, not the global `.spec` (which is a flex row with a mono
+     lowercase label): here each column stacks — the rule on top, the label under
+     it, the number and its unit below that. */
+  .sizepick__spec {
+    display: block;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .sizepick__spec-label {
+    font-size: var(--text-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink-soft);
+  }
+
+  .sizepick__spec-val {
+    display: block;
+    margin: 0.6rem 0 0;
+    font-size: clamp(2.3rem, 5vw, 3rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-align: left;
+    color: var(--color-ink);
+  }
+
+  .sizepick__spec-unit {
+    font-size: 1.1rem;
+    letter-spacing: 0;
+    color: var(--color-ink-soft);
+  }
+
+  .sizepick__burst {
+    margin-top: 1.6rem;
+    font-size: var(--text-small);
+    line-height: 1.55;
+    color: var(--color-ink-faint);
+  }
+
+  .sizepick__price {
+    margin-top: 1.9rem;
+  }
+
+  .sizepick__amount {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    font-size: clamp(3rem, 9vw, 4.75rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: var(--color-ink);
+  }
+
+  .sizepick__per {
+    font-size: clamp(1.1rem, 2.2vw, 1.35rem);
+    letter-spacing: -0.01em;
+    color: var(--color-ink-soft);
+  }
+
+  .sizepick__hour {
+    margin-top: 0.7rem;
+    font-size: 1rem;
+    color: var(--color-ink-faint);
+  }
+  .sizepick__paused {
+    margin-top: 0.35rem;
+    font-size: 1rem;
+    color: var(--color-ink-faint);
+  }
+  .sizepick__paused-n {
+    color: var(--color-ink-soft);
+  }
+
+</style>

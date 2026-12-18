@@ -1,0 +1,527 @@
+---
+/**
+ * Machine view — the app's own Machine page.
+ *
+ * Layout: the status card with Pause, one card per resource
+ * with its own header, the size editor, and the backup card with its contents
+ * selector.
+ *
+ * This is deliberately *not* the workspace. Machine and
+ * Agents & Tools **replace** the workspace, so a faithful picture of the
+ * Machine page has no terminal and no preview in it. The marketing mockup
+ * merges the two modes; this component is the honest one.
+ *
+ * Figures come from `priceFor(4)` — the machine this site sells.
+ */
+import { brand, priceFor, formatHourly } from "../../brand.config";
+
+const vcpus = 4;
+const spec = priceFor(vcpus);
+const hourly = formatHourly(spec.runningHour);
+
+/* Percentages are derived from the absolute figures rather than typed next to
+   them. An earlier version carried `pct: 8` beside `used: "0.6"` of 4 cores,
+   which is 15% — a reader who divides would have caught the window lying. */
+const cpuUsed = 0.6;
+const memUsed = 3.2;
+const ssdUsed = 21.4;
+
+const resources = [
+  { label: "CPUs", pct: Math.round((cpuUsed / spec.vcpus) * 100), used: `${cpuUsed}`, total: `${spec.vcpus}`, spark: true },
+  { label: "Memory", pct: Math.round((memUsed / spec.ramGb) * 100), used: `${memUsed} GB`, total: `${spec.ramGb} GB`, spark: false },
+  { label: "Storage", pct: Math.round((ssdUsed / spec.ssdGb) * 100), used: `${ssdUsed} GB`, total: `${spec.ssdGb} GB`, spark: false },
+] as const;
+
+/* A shape, not a measurement — the series exists so the CPU card reads as an
+   instrument rather than a label. */
+const cpuShape = [22, 30, 24, 38, 28, 34, 26, 44, 32, 40, 30, 48, 36, 42, 28, 38];
+
+const machineName = brand.exampleMachineName;
+const sshRows = [
+  ["Command", `ssh ${machineName}`],
+  ["Host", machineName],
+  ["Hostname", brand.sshGateway.host],
+  ["Port", String(brand.sshGateway.port)],
+  ["User", brand.sshGateway.user],
+  ["Key", "~/.ssh/id_ed25519"],
+  ["Key (PEM)", "~/.ssh/id_ed25519.pem"],
+] as const;
+---
+
+<div class="mv" role="img" aria-label={`The Cubs Machine page. cubs-quiet-harbor is running, up 6 days 8 hours, at ${hourly} an hour. CPU 0.6 of ${spec.vcpus} cores, memory 3.2 of ${spec.ramGb} gigabytes, storage 21.4 of ${spec.ssdGb} gigabytes. Backup contents set to Your files, last backup 2 hours ago. SSH goes through ${brand.sshGateway.host} on port ${brand.sshGateway.port} as user ${brand.sshGateway.user}.`}>
+  <div class="mv__bar" aria-hidden="true">
+    <span class="dots"><i class="dots__close"></i><i class="dots__min"></i><i class="dots__max"></i></span>
+    <span class="mv__crumb">cubs-quiet-harbor<span class="mv__sep">/</span>Machine</span>
+    <span class="mv__rate mono">{hourly}<span class="mv__hr">/hr</span></span>
+  </div>
+
+  <div class="mv__body">
+    <div class="mv__main">
+      <div class="card status">
+        <div class="status__row">
+          <div class="status__l">
+            <p class="status__name">
+              cubs-quiet-harbor
+              <span class="lamp"></span>
+            </p>
+            <p class="status__up mono">Up for 6d 8h 9m · {hourly}/hr</p>
+          </div>
+          <span class="pill">Pause</span>
+        </div>
+      </div>
+
+      {resources.map((r) => (
+        <div class="card res">
+          <div class="res__head">
+            <span class="res__label">{r.label}</span>
+            <span class="res__pct mono">{r.pct}% used</span>
+          </div>
+          <p class="res__fig mono">
+            <b>{r.used}</b> of {r.total}
+          </p>
+          {r.spark ? (
+            <svg class="spark" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">
+              <polyline
+                points={cpuShape
+                  .map((v, i) => `${(i / (cpuShape.length - 1)) * 198 + 1},${29 - (v / 64) * 26}`)
+                  .join(" ")}
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
+          ) : (
+            <div class="gauge">
+              <span class="gauge__fill" style={`width:${r.pct}%`}></span>
+            </div>
+          )}
+        </div>
+      ))}
+
+      <span class="editlink">Edit specs</span>
+
+      <div class="card backup">
+        <div class="backup__head">
+          <span class="backup__title">Backup contents</span>
+          <span class="backup__when mono">2h ago</span>
+        </div>
+        <div class="backup__row">
+          <span class="select">
+            Your files<span class="select__caret">▾</span>
+          </span>
+          <span class="pill pill--sm">Download files</span>
+        </div>
+        <p class="backup__note">
+          Repos, worktrees, Git history, hidden files and saved credentials. Operating
+          system files are not included.
+        </p>
+      </div>
+    </div>
+
+    <div class="mv__side">
+      <div class="card ssh">
+        <div class="ssh__head">
+          <span class="ssh__title">SSH</span>
+          <span class="toggle"><i></i></span>
+        </div>
+        <p class="ssh__hint">Allow SSH from this Mac</p>
+        <div class="ssh__rows">
+          {sshRows.map(([k, v]) => (
+            <div class="ssh__row">
+              <span class="ssh__k">{k}</span>
+              <span class="ssh__v mono" set:html={v}></span>
+              <span class="ssh__copy" aria-hidden="true">⧉</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div class="card files">
+        <div class="files__head">
+          <span class="files__title">Files cubs wrote on this Mac</span>
+          <span class="files__caret">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .mv {
+    --m-page: #0d0d0d;
+    --m-rail: #121212;
+    --m-card: #181818;
+    --m-head: #1d1d1d;
+    --m-line: #272727;
+    --m-line-soft: #1f1f1f;
+    --m-ink: #ededed;
+    --m-soft: #b5b5b5;
+    --m-dim: #8f8f8f;
+    --m-live: #4ec98d;
+
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    background: var(--m-page);
+    overflow: hidden;
+    color: var(--m-ink);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 6%) inset,
+      0 30px 70px -24px rgb(0 0 0 / 85%);
+  }
+
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .mv__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 2.6rem;
+    padding-inline: 0.85rem;
+    border-bottom: 1px solid var(--m-line);
+    background: #151515;
+  }
+
+  .dots { display: inline-flex; gap: 0.3rem; margin-right: 0.15rem; }
+  .dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+  .dots__close { background: #e5645c; }
+  .dots__min { background: #dfb04a; }
+  .dots__max { background: #58b957; }
+
+  .mv__crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.6875rem;
+    color: var(--m-dim);
+  }
+
+  .mv__sep { color: #5c5c5c; }
+
+  .mv__rate {
+    margin-left: auto;
+    font-size: 0.6563rem;
+    color: var(--m-soft);
+    white-space: nowrap;
+  }
+
+  .mv__hr { color: var(--m-dim); }
+
+  .mv__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+
+  .mv__main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.8rem 0.85rem;
+    min-width: 0;
+  }
+
+  .mv__side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.8rem 0.75rem;
+    border-left: 1px solid var(--m-line);
+    background: var(--m-rail);
+    min-width: 0;
+  }
+
+  .card {
+    border: 1px solid var(--m-line);
+    border-radius: 7px;
+    background: var(--m-card);
+    overflow: hidden;
+  }
+
+  /* ── status ─────────────────────────────────────────────────────── */
+  .status { padding: 0.6rem 0.7rem; }
+
+  .status__row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .status__l { min-width: 0; }
+
+  .status__name {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--m-ink);
+  }
+
+  .lamp {
+    flex: none;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 50%;
+    background: var(--m-live);
+    box-shadow: 0 0 0 2px rgb(78 201 141 / 16%);
+  }
+
+  .status__up {
+    margin: 0.2rem 0 0;
+    font-size: 0.625rem;
+    color: var(--m-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pill {
+    margin-left: auto;
+    flex: none;
+    padding: 0.26rem 0.75rem;
+    border-radius: 999px;
+    background: #efefed;
+    color: #141414;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .pill--sm { padding: 0.22rem 0.6rem; font-size: 0.625rem; }
+
+  /* ── resources ──────────────────────────────────────────────────── */
+  .res { padding: 0.5rem 0.7rem 0.6rem; }
+
+  .res__head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .res__label { font-size: 0.75rem; color: var(--m-soft); }
+
+  .res__pct {
+    margin-left: auto;
+    font-size: 0.6563rem;
+    color: var(--m-dim);
+  }
+
+  .res__fig {
+    margin: 0 0 0.4rem;
+    font-size: 0.6875rem;
+    color: var(--m-dim);
+  }
+
+  .res__fig b { font-weight: 500; color: var(--m-ink); }
+
+  .gauge {
+    height: 5px;
+    border-radius: 3px;
+    background: #2c2c2c;
+    box-shadow: 0 0 0 1px #363636 inset;
+    overflow: hidden;
+  }
+
+  .gauge__fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #2f8f66, var(--m-live));
+    transform-origin: left center;
+    animation: m-fill 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes m-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  .spark {
+    display: block;
+    width: 100%;
+    height: 1.5rem;
+    color: var(--m-live);
+  }
+
+  .spark polyline {
+    stroke-dasharray: 420;
+    animation: m-draw 1.1s ease-out both;
+  }
+
+  @keyframes m-draw {
+    from { stroke-dashoffset: 420; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .editlink {
+    align-self: flex-end;
+    padding-inline: 0.2rem;
+    font-size: 0.6563rem;
+    color: var(--m-dim);
+  }
+
+  /* ── backup ─────────────────────────────────────────────────────── */
+  .backup { padding-bottom: 0.55rem; }
+
+  .backup__head {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--m-line-soft);
+    background: var(--m-head);
+  }
+
+  .backup__title { font-size: 0.7188rem; font-weight: 500; color: var(--m-ink); }
+
+  .backup__when {
+    margin-left: auto;
+    font-size: 0.5938rem;
+    color: var(--m-dim);
+  }
+
+  .backup__row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.65rem 0.35rem;
+  }
+
+  .select {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: 1.6rem;
+    padding-inline: 0.45rem;
+    border: 1px solid var(--m-line);
+    border-radius: 5px;
+    background: #202020;
+    font-size: 0.6875rem;
+    color: var(--m-soft);
+  }
+
+  .select__caret { margin-left: auto; color: var(--m-dim); font-size: 0.5625rem; }
+
+  .backup__note {
+    margin: 0;
+    padding-inline: 0.65rem;
+    font-size: 0.625rem;
+    line-height: 1.5;
+    color: var(--m-dim);
+  }
+
+  /* ── ssh ────────────────────────────────────────────────────────── */
+  .ssh { padding-bottom: 0.5rem; }
+
+  .ssh__head {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid var(--m-line-soft);
+    background: var(--m-head);
+  }
+
+  .ssh__title { font-size: 0.7188rem; font-weight: 500; color: var(--m-ink); }
+
+  .toggle {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    width: 1.45rem;
+    height: 0.8rem;
+    padding: 0.08rem;
+    border-radius: 999px;
+    background: #2f7d55;
+  }
+
+  .toggle i {
+    margin-left: auto;
+    width: 0.64rem;
+    height: 0.64rem;
+    border-radius: 50%;
+    background: #ededed;
+  }
+
+  .ssh__hint {
+    margin: 0.4rem 0.65rem 0.25rem;
+    font-size: 0.625rem;
+    color: var(--m-dim);
+  }
+
+  .ssh__rows { padding: 0 0.3rem; }
+
+  .ssh__row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.16rem 0.3rem;
+    min-width: 0;
+  }
+
+  .ssh__k {
+    flex: none;
+    width: 3.9rem;
+    font-size: 0.625rem;
+    color: var(--m-dim);
+  }
+
+  .ssh__v {
+    flex: 1;
+    font-size: 0.625rem;
+    color: var(--m-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ssh__v :global(em) { color: var(--m-dim); font-style: normal; }
+
+  .ssh__copy { flex: none; font-size: 0.5938rem; color: var(--m-dim); }
+
+  /* ── files ──────────────────────────────────────────────────────── */
+  .files__head {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .files__title { font-size: 0.7188rem; font-weight: 500; color: var(--m-soft); }
+
+  .files__caret { margin-left: auto; color: var(--m-dim); font-size: 0.8125rem; }
+
+  /* ── responsive ─────────────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .mv__body { grid-template-columns: minmax(0, 1fr); }
+
+    .mv__side {
+      border-left: 0;
+      border-top: 1px solid var(--m-line);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .mv__crumb, .mv__rate { display: none; }
+
+    .ssh__row { flex-wrap: wrap; row-gap: 0.05rem; }
+
+    .ssh__v {
+      flex: 1 1 100%;
+      margin-left: 0;
+      text-align: left;
+    }
+
+    .ssh__copy { margin-left: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gauge__fill, .spark polyline { animation: none; }
+  }
+</style>

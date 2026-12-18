@@ -1,0 +1,364 @@
+---
+/**
+ * Site footer.
+ *
+ * One footer, the same on every page.
+ *
+ * The news box under the X mark posts to /api/news, which keeps the address in `news_signups`
+ * (migration 018). Nothing is mailed from it yet.
+ */
+import { brand } from "../../brand.config";
+
+const year = new Date().getFullYear();
+const hasEmail = Boolean(brand.contactEmail);
+
+/* Four columns: Product, Company, Legal, Community. Links to things that are not
+   set yet in brand.config.ts (the GitHub org, the social accounts) are built
+   conditionally below and simply do not render while their config value is empty,
+   the same honest-stub rule the newsletter and the domain follow. */
+const columns = [
+  {
+    title: "Product",
+    links: [
+      { label: "Get started", href: "/getcubs/" },
+      { label: "Pricing", href: "/pricing/" },
+      { label: "Docs", href: "/docs/" },
+      { label: "News", href: "/news/" },
+      ...(brand.token.contract ? [{ label: brand.token.symbol, href: "/token/" }] : []),
+      { label: "Guides", href: "/guides/" },
+      { label: "Compare", href: "/vs/" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "Contact", href: hasEmail ? `mailto:${brand.contactEmail}` : "/legal/" },
+      ...(brand.social.github ? [{ label: "GitHub", href: brand.social.github, external: true }] : []),
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Legal notice", href: "/legal/" },
+      { label: "Privacy policy", href: "/privacy/" },
+      { label: "Terms of service", href: "/terms/" },
+      { label: "Licenses", href: "/licenses/" },
+    ],
+  },
+];
+
+/* The X account link below the Community title. `brand.social.x` is the bare handle (the layout's
+   `twitter:site` needs it that way), so the address is built here; no handle, no Community block. */
+const xHref = brand.social.x ? `https://x.com/${brand.social.x}` : "";
+---
+
+<footer class="site-foot">
+  {/* The rule above the footer, on the same 76rem measure as the section rules up
+      the page, so it begins and ends where they do rather than spanning the full
+      viewport. */}
+  <div class="site-foot__divide" aria-hidden="true"></div>
+
+  <div class="wrap site-foot__inner">
+    <div class="site-foot__brand">
+      <p class="site-foot__name">{brand.name}</p>
+      <p class="site-foot__line">
+        Cloud computers for running your coding agents, so the work keeps going
+        when the laptop closes.
+      </p>
+    </div>
+
+    {columns.map((col) => (
+      <nav class="site-foot__col" aria-label={col.title}>
+        <p class="site-foot__title">{col.title}</p>
+        <ul>
+          {col.links.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                {...("external" in link && link.external
+                  ? { target: "_blank", rel: "noopener" }
+                  : {})}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+
+    {xHref && (
+    <div class="site-foot__community">
+      <p class="site-foot__title">Community</p>
+
+      <div class="site-foot__socials">
+      <a class="site-foot__x" href={xHref} aria-label={`${brand.name} on X`}>
+        <svg class="site-foot__x-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path
+            fill="currentColor"
+            d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.65l-5.21-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+          />
+        </svg>
+      </a>
+      {brand.social.telegram && (
+        <a class="site-foot__x" href={brand.social.telegram} aria-label={`${brand.name} on Telegram`}>
+          <svg class="site-foot__x-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
+          </svg>
+        </a>
+      )}
+      </div>
+
+      <form class="site-foot__news" data-news-form novalidate>
+        <label class="site-foot__news-title" for="news-email">Get Cubs news</label>
+        <div class="site-foot__row">
+          <input id="news-email" name="email" type="email" autocomplete="email" placeholder="Your email" required maxlength="254" />
+          <button class="btn site-foot__send" type="submit">Subscribe</button>
+        </div>
+        <p class="site-foot__note" data-news-note aria-live="polite">Releases and new features. No spam.</p>
+      </form>
+    </div>
+    )}
+  </div>
+
+  <div class="wrap site-foot__base">
+    <p>© {year} {brand.legalName || brand.name}</p>
+    <p class="site-foot__mono">
+      {/* No fallback text. "domain pending" is a note to the developer that was rendering on every page: a visitor
+          read a status message instead of an address. When there is no domain there is simply nothing here, which is
+          what a real company's footer looks like before it has a domain. */}
+      {brand.domains.marketing && <span class="footer__domain mono">{brand.domains.marketing}</span>}
+    </p>
+  </div>
+</footer>
+
+<script>
+  /* The footer's news box. Posts the address and says what happened on the line under it. */
+  for (const form of document.querySelectorAll<HTMLFormElement>("[data-news-form]")) {
+    const note = form.querySelector<HTMLElement>("[data-news-note]");
+    const input = form.querySelector<HTMLInputElement>("input[name='email']");
+    const button = form.querySelector<HTMLButtonElement>("button[type='submit']");
+    if (!note || !input || !button) continue;
+    const say = (text: string, state: "ok" | "error" | "") => {
+      note.textContent = text;
+      if (state) note.dataset.state = state;
+      else delete note.dataset.state;
+    };
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = input.value.trim();
+      if (!email || !input.checkValidity()) {
+        say("Enter an email address.", "error");
+        input.focus();
+        return;
+      }
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/news", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        const body = await response.json().catch(() => null);
+        if (response.ok && body?.ok) {
+          say("Thanks. You're on the list.", "ok");
+          input.value = "";
+        } else {
+          say(body?.error?.message ?? "That did not go through. Try again.", "error");
+        }
+      } catch {
+        say("That did not go through. Check your connection and try again.", "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  /* The footer is not a different surface: it sits on the same page colour as the
+     bands above it. The dividing rule is a short centred line (below), not a
+     full-width border — no fill, no second-shade block. */
+  .site-foot {
+    margin-top: 0;
+    background: transparent;
+    font-size: var(--text-small);
+  }
+
+  /* The one rule that divides the footer from the last section, on the shared
+     76rem measure so it lines up with the rules up the page. */
+  .site-foot__divide {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    height: 1px;
+    background: var(--color-rule-strong);
+  }
+
+  .site-foot__inner {
+    display: grid;
+    gap: clamp(1.75rem, 4vw, 3rem);
+    grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 0.7fr)) minmax(0, 1.6fr);
+    padding-block: clamp(2.25rem, 4vw, 3.25rem);
+  }
+
+  .site-foot__name {
+    font-weight: 600;
+    font-size: 1.0625rem;
+    letter-spacing: -0.02em;
+    color: var(--color-ink-soft);
+  }
+
+  .site-foot__line {
+    margin-top: 0.5rem;
+    max-width: 34ch;
+    color: var(--color-ink-soft);
+  }
+
+  /* Column headings: larger than the links and in soft white, so each column
+     reads as a labelled group rather than a faint caption. */
+  .site-foot__title {
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.95rem;
+  }
+
+  .site-foot__col ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .site-foot__col a {
+    text-decoration: none;
+    color: var(--color-ink-soft);
+  }
+
+  .site-foot__col a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+  }
+
+  /* Community: the title, the X mark, then the newsletter, stacked. */
+  .site-foot__community {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The social marks under the Community title, in a row. */
+  .site-foot__socials {
+    display: flex;
+    gap: 1rem;
+  }
+
+  /* One social mark (X, Telegram); links to our account once set. */
+  .site-foot__x {
+    display: inline-flex;
+    align-self: flex-start;
+    color: var(--color-ink-soft);
+    transition: color 120ms ease;
+  }
+
+  .site-foot__x:hover {
+    color: var(--color-ink);
+  }
+
+  .site-foot__x-icon {
+    width: 20px;
+    height: 20px;
+    display: block;
+  }
+
+  /* The newsletter sits lower in the column, so it is not crowded against the
+     Community title and the X mark above it. */
+  .site-foot__news {
+    margin-top: 1.9rem;
+  }
+
+  .site-foot__news-title {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-size: var(--text-small);
+    font-weight: 600;
+    color: var(--color-ink);
+    letter-spacing: -0.01em;
+  }
+
+  .site-foot__row {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .site-foot__row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    font: inherit;
+    font-size: var(--text-small);
+  }
+
+  .site-foot__row input:focus-visible {
+    outline: 2px solid var(--color-ink-soft);
+    outline-offset: 1px;
+  }
+
+  .site-foot__send {
+    flex: none;
+  }
+
+  .site-foot__send:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  .site-foot__note {
+    margin-top: 0.5rem;
+    color: var(--color-ink-faint);
+    font-size: var(--text-micro);
+  }
+
+  .site-foot__note[data-state="ok"] {
+    color: var(--color-ink-soft);
+  }
+
+  .site-foot__note[data-state="error"] {
+    color: var(--color-live);
+  }
+
+  .site-foot__base {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-block: 1.1rem;
+    color: var(--color-ink-faint);
+    font-size: var(--text-micro);
+  }
+
+  .site-foot__mono {
+    font-family: var(--font-mono);
+  }
+
+  @media (max-width: 900px) {
+    .site-foot__inner {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .site-foot__brand,
+    .site-foot__community {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .site-foot__inner {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

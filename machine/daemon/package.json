@@ -1,0 +1,10 @@
+{
+  "name": "cubs-machine-daemon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs inside a Cubs machine and serves its terminals.",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,58 @@
+---
+/**
+ * Docs — Files and terminals. What the agents write to disk, and how terminals
+ * persist across sessions.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "Terminals", href: "#terminals" },
+  { label: "Files", href: "#files" },
+  { label: "They outlive the tab", href: "#persist" },
+];
+---
+
+<DocsLayout
+  heading="Files and terminals"
+  path="/docs/terminals/"
+  description="How terminals and files persist on a Cubs computer."
+  lead="Terminals, the files they write, and the processes they leave running all stay on the machine's disk."
+  toc={toc}
+  next={{ title: "The main tab", note: "The one screen a computer opens into.", href: "/docs/screens/" }}
+  related={{ title: "Repos and worktrees", note: "How code is laid out on the machine.", href: "/docs/repos/" }}
+>
+  <h2 id="terminals" class="docs__h2">Terminals</h2>
+  <p class="docs__p">
+    <em>Create terminal</em> opens a shell in the home folder at once. The button beside it opens a window to name the
+    terminal and choose what it is: a shell, an agent (Claude Code, Codex and the rest, started for you), or a dev server
+    that runs one command. Pick a repo's folder and it starts there. Every terminal has its name and a mark on its pane and
+    in the sidebar, where it is listed under the repo it was started in. A computer holds up to 12 at a time.
+  </p>
+  <p class="docs__p">
+    The pane's <em>⋯</em> menu has Full screen, Hide, Rename and End terminal. Hide takes the pane off the screen and the
+    terminal keeps running; End stops that one terminal and what runs in it, after asking.
+  </p>
+
+  <h2 id="files" class="docs__h2">Files</h2>
+  <p class="docs__p">
+    Everything the agent writes, source, build output, logs, a database file, lands on the machine's
+    disk. <em>Browse files</em> shows the home folder as a tree. Right-click a file or folder for New file, New folder,
+    Rename, Delete, Copy file path, Download, Open as pane, Edit in terminal, New terminal here and New agent here (in the folder the file is in). Drop files from your
+    computer onto a folder to upload them (5 MB each). A file opens beside the tree with Copy path and Copy text; an HTML
+    file can also be shown as a page. An image (PNG, JPEG, GIF, WebP, SVG and a few more) is drawn as an image; a PDF opens in your browser's own PDF viewer; any other file that is not text is named,
+    and Download saves it, up to 5 MB.
+  </p>
+  <p class="docs__p">
+    To take everything with you, open the computer's page and press <em>Download files</em> under <em>Back up your files</em>. It saves
+    the home folder as one .tar.gz, either without caches and dependency folders such as node_modules, or everything in it. The
+    computer makes the archive as it is sent, so a large disk takes a while; keep the page open. One backup runs at a time.
+  </p>
+
+  <h2 id="persist" class="docs__h2">They outlive the tab</h2>
+  <p class="docs__p">
+    Close the tab, the app, or the laptop and the terminals keep running. A build in progress finishes; a
+    dev server stays up. Open {brand.name} again and you reattach to the same shells, scrollback and all.
+    A pause stops the processes but keeps every file, so you resume into the same working tree.
+  </p>
+</DocsLayout>

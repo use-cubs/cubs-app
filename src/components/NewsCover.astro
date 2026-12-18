@@ -1,0 +1,99 @@
+---
+/**
+ * The picture at the top of a news post: the Cubs mark and name, with the post's
+ * title set large underneath.
+ *
+ * Drawn in HTML instead of shipped as an image per post, so a new post needs only
+ * its markdown file. The title is real text, so it stays sharp at every size and is
+ * read out once by screen readers through the page's own <h1> (the cover is
+ * decorative and hidden from them).
+ */
+import { brand } from "../../brand.config";
+import { MARK_PATHS } from "./mark-paths";
+
+export interface Props {
+  title: string;
+  /** "card" on the /news/ list, "hero" at the top of a post. */
+  size?: "card" | "hero";
+}
+
+const { title, size = "card" } = Astro.props;
+---
+
+<div class={`nc nc--${size}`} aria-hidden="true">
+  <div class="nc__brand">
+    <svg viewBox="0 0 750 787" class="nc__mark" focusable="false">
+      <g transform="translate(0,787) scale(0.1,-0.1)" fill="currentColor" fill-rule="evenodd" stroke="none">
+        {MARK_PATHS.map((d) => <path d={d} />)}
+      </g>
+    </svg>
+    <span class="nc__name">{brand.name}</span>
+  </div>
+  <p class="nc__title">{title}</p>
+</div>
+
+<style>
+  .nc {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    aspect-ratio: 1200 / 630;
+    padding: clamp(1.1rem, 3.2vw, 1.6rem);
+    overflow: hidden;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    background-color: var(--color-void);
+    /* A faint dot grid plus a warm glow in one corner, so every cover shares one look. */
+    background-image:
+      radial-gradient(circle at 88% 12%, rgb(185 155 141 / 16%), transparent 55%),
+      radial-gradient(rgb(255 255 255 / 7%) 1px, transparent 1px);
+    background-size: auto, 18px 18px;
+    color: var(--color-ink);
+  }
+
+  .nc__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .nc__mark {
+    width: 1.35rem;
+    height: auto;
+  }
+
+  .nc__name {
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  .nc__title {
+    margin: 0;
+    /* Set here because the site's p rule would otherwise dim it to ink-soft. */
+    color: var(--color-ink);
+    max-width: 22ch;
+    font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .nc--hero {
+    padding: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .nc--hero .nc__mark {
+    width: clamp(1.6rem, 3vw, 2.25rem);
+  }
+
+  .nc--hero .nc__name {
+    font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  }
+
+  .nc--hero .nc__title {
+    font-size: clamp(1.75rem, 5vw, 3.4rem);
+  }
+</style>

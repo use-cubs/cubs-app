@@ -1,0 +1,1049 @@
+---
+/**
+ * Home.
+ *
+ * Two things on this page are deliberately not
+ * the default AI-marketing shape:
+ *
+ * 1. The hero pairs the claim with a live spec plate — the actual numbers for the
+ *    machine this page sells, readable before any scrolling. The product is a
+ *    computer; the page shows its label.
+ * 2. The price section is a working control, not a screenshot. The slider writes
+ *    real values from priceFor(), the same function the pricing test asserts
+ *    against, so the page and the billing engine cannot drift apart.
+ */
+import Layout from "../layouts/Layout.astro";
+import SizePicker from "../components/SizePicker.astro";
+import PriceCompare from "../components/PriceCompare.astro";
+import BoxLoader from "../components/BoxLoader.astro";
+import ProviderStrip from "../components/ProviderStrip.astro";
+import LogoRing from "../components/LogoRing.astro";
+import { brand, priceFor } from "../../brand.config";
+
+const p = brand.pricing;
+const defaultVcpu = 4;
+const initial = priceFor(defaultVcpu);
+
+const productJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: `${brand.name} cloud computer`,
+  description:
+    "A persistent cloud Linux computer for coding agents, metered per second from prepaid credit.",
+  offers: {
+    "@type": "Offer",
+    priceCurrency: "USD",
+    price: String(initial.runningMonth),
+    description: `From $${initial.runningMonth} per month for ${defaultVcpu} vCPU while running.`,
+    availability: "https://schema.org/InStock",
+  },
+};
+
+/* Who runs the site, and the official accounts that speak for it, so search
+   engines can tie usecubs.com to @use_cubs and the GitHub account. Only the
+   links present in brand.config are listed. */
+const site = `https://${brand.domains.marketing}`;
+const orgJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: brand.name,
+  url: `${site}/`,
+  logo: `${site}/icon-512.png`,
+  email: brand.contactEmail,
+  sameAs: [
+    brand.social.x ? `https://x.com/${brand.social.x}` : "",
+    brand.social.github,
+    brand.social.telegram,
+  ].filter(Boolean),
+};
+
+/* A short set of questions, below the price. Kept to the five a first-time reader
+   actually asks; the full list lives on the pricing page. The answers are our own
+   and track the audited substance there, so the two pages cannot say different
+   things about billing or pausing. */
+const homeFaq = [
+  {
+    q: `What is ${brand.name}?`,
+    a: "A Linux computer that lives in the cloud. Open it in a browser, on a laptop or a phone, keep your repositories and coding agents on it, and it stays running when you close the tab or shut the laptop.",
+  },
+  {
+    q: "Is it a subscription?",
+    a: `No. You add prepaid credit and the computer draws it down per second, and the monthly figures are just ${p.hoursPerMonth} hours of running priced out so you can compare them. Nothing renews on its own, and there is no card on file unless you save one.`,
+  },
+  {
+    q: "What happens when I stop working?",
+    a: `Pause the computer and its processes stop, and the disk and everything on it stay. While it is paused you pay only for the disk, a fraction of the running price; delete the computer and the charge ends. When the credit runs out it pauses itself and the balance stays at zero. The files are kept for ${brand.pricing.unpaidGraceHours} hours, and a computer still unpaid after that is deleted, because its disk costs money until it is gone.`,
+  },
+  {
+    q: "Are the agent subscriptions included?",
+    a: "No. You connect the accounts you already pay for and they bill you directly, so there is no per-message markup. This price is for the computer, nothing else.",
+  },
+  {
+    q: "Can I bring my own repos and keys?",
+    a: "Yes. Clone the repositories you already have, install the agents you already pay for, and work in terminals in the browser. It is an ordinary Linux computer, so there is nothing new to learn and nothing to migrate off later. Your own editor connects over SSH too.",
+  },
+];
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: homeFaq.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+
+const works = [
+  {
+    n: "01",
+    label: "REPOS",
+    title: "Every repo, in one place",
+    body: "Clone once and the project lives on the computer, not on the laptop. Start each agent in its own repo or git worktree so two agents stay off each other's branch, and the files, builds and running servers stay where the agent left them.",
+  },
+  {
+    n: "02",
+    label: "AGENTS",
+    title: "Your agents, already signed in",
+    body: "The accounts you already pay for run in a project terminal: Claude Code, Codex, Gemini CLI, Copilot CLI, Cursor CLI, OpenCode, goose, Kimi. This bill is for the computer. Their usage stays between you and them.",
+  },
+  {
+    n: "03",
+    label: "SSH",
+    title: "Your editor, over SSH.",
+    body: "Add a public key, paste one ~/.ssh/config entry, and VS Code, Cursor or a plain ssh open the computer like any Linux server. The files and agents are the same ones the browser shows.",
+  },
+];
+
+/* The six use-case landing pages (src/data/landings.ts, routed by [landing].astro),
+   surfaced here so they are reachable from home and carry their own short line. */
+const useCases = [
+  { href: "/claude-code-cloud/", label: "Claude Code in the cloud", note: "Long runs that survive a closed laptop." },
+  { href: "/codex-cloud/", label: "Codex while you are away", note: "Hand off a task and come back to the result." },
+  { href: "/parallel-agents/", label: "Parallel agents", note: "Many agents, one repo, no collisions." },
+  { href: "/vps-for-ai-agents/", label: "A VPS for agents", note: "A real Linux box, not a sandbox." },
+  { href: "/mac-mini-alternative/", label: "Mac mini alternative", note: "The always-on machine without the hardware." },
+  { href: "/claude-code-from-phone/", label: "Agents from your phone", note: "Check in and steer from anywhere." },
+];
+---
+
+<Layout
+  title={`${brand.name} — cloud computers for running your agents`}
+  description="Cloud computers for your coding agents. They keep working when your laptop is closed."
+  path="/"
+  jsonLd={[orgJsonLd, productJsonLd, faqJsonLd]}
+  header="dark"
+>
+  {/* ── hero ─────────────────────────────────────────────────────── */}
+  <section class="hero" id="overview">
+    <div class="hero__inner">
+      <div class="mark-stage">
+        <BoxLoader size="clamp(64px, 9vw, 106px)" duration="2.4s" />
+      </div>
+
+      <div class="hero__copy">
+        <h1 class="hero__title">Cubs <span class="hero__accent">Computer</span></h1>
+        <p class="hero__sub">Cloud computers for running your agents.</p>
+      </div>
+      <a class="hero__scroll" href="#workspace-surface" aria-label="Scroll to the workspace"><span aria-hidden="true"></span></a>
+    </div>
+  </section>
+
+  {/* ── layer 2: the app itself ──────────────────────────────────────
+      A photograph of the app rather than a live re-creation of it.
+
+      The component that stood here drew the whole window in markup: cards,
+      gauges, a transcript, forty-odd elements whose job was to look like
+      software. It was convincing and it was wrong in a way that mattered — every
+      time the product changed, the marketing page kept claiming the old shape,
+      and nothing could catch it because the mock was hand-written. A capture of
+      the real thing cannot drift from the real thing.
+
+      The chevron in the hero points at this id, so it stays on this element. */}
+  <section class="ws" id="workspace-surface" aria-labelledby="ws-caption">
+    <div class="ws__inner">
+      <p class="ws__caption" id="ws-caption">
+        The whole machine, in one window.
+      </p>
+      <figure class="ws__figure">
+        <div class="ws__frame">
+          {/* A phone gets the agent and dev-server half of the same capture, so its text is readable at that width. */}
+          <picture>
+            <source media="(max-width: 640px)" srcset="/shots/workspace-agent.webp" width="781" height="853" />
+            <img
+              class="ws__shot"
+              src="/shots/workspace.webp"
+              width="1280"
+              height="853"
+              alt="The Cubs app: a computer named cubs-quiet-harbor with its files, Claude Code adding a pricing page and the Vite dev server open side by side, and its repositories down the left."
+              decoding="async"
+              fetchpriority="high"
+            />
+          </picture>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  {/* ── what it works with ───────────────────────────────────────── */}
+  <section class="band works" id="workspace" aria-labelledby="works-title">
+    <div class="wrap">
+      {/* The heading is gone: the kicker and the three cards carry the
+          section, and a title that restates them was one more line to read.
+          The rule beside the kicker runs to the same edge as the capture
+          above, so the two bands line up. */}
+      <div class="works__head">
+        {/* A heading, not a paragraph: the section still needs one for the
+            document outline, and the kicker is the only text it has left. */}
+        <h2 class="section-kicker mono" id="works-title">THE WORKSPACE</h2>
+      </div>
+      <div class="works__grid">
+        {works.map((item, index) => (
+          <article class="works__item">
+            {/* The number is the step's index, in colour, and the
+                only number in the row. The words come after the picture: the
+                visual carries the argument, the caption names it. */}
+            <p class="works__n mono"><span class="works__num">{item.n}</span> <span class="works__label">{item.label}</span></p>
+            {/* Card 01 is the capture itself, pressable. The owner asked for
+                the layer 2 picture here, so the card opens the workspace
+                rather than describing it — the text and sub-text are gone
+                because the picture is the explanation. */}
+            {index === 0 ? (
+              <a class="works__shot-link" href="#workspace-surface" aria-label="Open the workspace">
+                <img
+                  class="works__shot"
+                  src="/shots/workspace.webp"
+                  width="1280"
+                  height="853"
+                  alt="The Cubs app: files, a coding agent and a dev server side by side, with the repositories down the left."
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+            ) : index === 1 ? (
+              /* Card 02: boxes, two rows, opposite directions — no words. */
+              <ProviderStrip />
+            ) : (
+              /* Card 03: the hub-and-six ring, dark plate, our mark centred. */
+              <LogoRing />
+            )}
+
+            {/* Below the visual, the words. A caption rather than a card header:
+                the picture is what the eye lands on first, so the text explains
+                it instead of introducing it. */}
+            <div class="works__caption">
+              <h3 class="works__title">{item.title}</h3>
+              <p class="works__body">{item.body}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* ── use cases ─────────────────────────────────────────────────── */}
+  <section class="band usecases" aria-labelledby="usecases-title">
+    <div class="wrap usecases__inner">
+      <div class="usecases__head">
+        <h2 class="section-kicker mono" id="usecases-title">USE CASES</h2>
+      </div>
+      <ul class="usecases__grid">
+        {
+          useCases.map((u) => (
+            <li class="usecases__item">
+              <a class="usecases__link" href={u.href}>
+                <span class="usecases__label">{u.label}</span>
+                <span class="usecases__note">{u.note}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {/* ── price and specs: a working control ───────────────────────── */}
+  <section class="band configurator" aria-labelledby="size-title" id="size">
+    <div class="wrap configurator__inner">
+      {/* The kicker shares its line with a hairline, exactly as THE WORKSPACE
+          band does above: same 76rem measure and the same rule colour, so the
+          two bands' rules begin and end at the same x — no wider, no narrower. */}
+      <div class="configurator__head">
+        <p class="section-kicker mono">PRICE &amp; SPECS</p>
+      </div>
+
+      <div class="configurator__hero">
+        <h2 id="size-title" class="configurator__h">Choose a size, from ${priceFor(p.vcpuMin).runningMonth} a month.</h2>
+        <p class="configurator__sub">{p.vcpuMin} to {p.vcpuMax} vCPUs, with RAM and SSD that grow with the size.</p>
+      </div>
+
+      {/* A rule under the headline, then the slider (our machine) on the left and
+          the comparison (the market) on the right, split by a vertical rule: two
+          readings kept apart. */}
+      <div class="configurator__body">
+        <SizePicker initial={defaultVcpu} idPrefix="home" />
+        <PriceCompare />
+      </div>
+    </div>
+  </section>
+
+  {/* ── download, then questions ─────────────────────────────────── */}
+  <section class="band closing">
+    <div class="wrap closing__inner">
+      {/* The one place the page opens: a single primary action, centred, with the
+          platform under it. */}
+      <div class="download">
+        {/* This points at the account page rather than a download host. */}
+        <a class="btn btn--lg" href="/getcubs/">Get started</a>
+        <p class="download__note">In a browser, or as a desktop app</p>
+      </div>
+
+      <div class="faq">
+        <div class="faq__head">
+          <p class="section-kicker mono">QUESTIONS</p>
+        </div>
+        <dl class="faq__list">
+          {
+            homeFaq.map((item) => (
+              <div class="faq__item">
+                <dt class="faq__q">{item.q}</dt>
+                <dd class="faq__a">{item.a}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+</Layout>
+
+<script>
+  import { bindSizePickers } from "../scripts/price-ui";
+  bindSizePickers();
+</script>
+
+<style>
+  /* ── hero ─────────────────────────────────────────────────────── */
+  /*
+   * One surface for the whole page.
+   *
+   * Every band used to pick its own background — the hero #171717, the workspace
+   * and the works band the darker void, the configurator a raised grey — and the
+   * hero also faded into the void over its last 34%. Four surfaces on one scroll
+   * reads as four different pages glued together. The background is now the hero's
+   * own #171717 everywhere, and only cards and tables change surface, which is the
+   * one place a different shade carries meaning.
+   *
+   * The border between bands is gone with it: a rule drawn to hide a seam is only
+   * needed while the seam exists.
+   */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    min-height: min(920px, 100svh);
+    display: grid;
+    place-items: center;
+    background: var(--color-night);
+    color: var(--color-ink);
+    isolation: isolate;
+  }
+
+  /*
+   * One centred column with an explicit hierarchy instead of one uniform gap:
+   * the object stands alone, then the headline and its subline read as a single
+   * block. A single gap value is what made the previous version look cramped —
+   * the same distance separated unrelated things and related ones.
+   */
+  .hero__inner {
+    position: relative;
+    width: min(100% - 3rem, 76rem);
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /*
+     * Only 1.5rem of asymmetry now: the text block sits just under the middle.
+     * More than this read as top-heavy, and the block is already visually
+     * heavy because the headline is the largest thing on the page.
+     */
+    padding-block: 7rem 7.5rem;
+    text-align: center;
+  }
+
+  /* Level 1: the object breathes on its own. */
+  .mark-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 760px);
+    margin-bottom: clamp(2.75rem, 6.5vh, 4.5rem);
+  }
+
+  /* Level 2: headline and subline are one block, so they sit close together. */
+  .hero__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1.15rem, 2.2vh, 1.6rem);
+    /* No max-width here: it would wrap the display headline. It belongs on the
+       subline, which is the only line that needs a measure. */
+  }
+
+  .hero__title {
+    font-size: clamp(2.6rem, 6vw, 5.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  /* One word carries the hue, and it is the product's own green — the same
+     value the running indicator uses inside the capture below, so the
+     headline and the machine it names agree. Colouring the whole line would
+     spend the accent on words that are not the subject. */
+  .hero__accent {
+    color: var(--color-lamp-live);
+  }
+
+  .hero__sub {
+    max-width: 30ch;
+    color: var(--color-ink-soft);
+    font-size: clamp(1rem, 1.35vw, 1.1875rem);
+    line-height: 1.55;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  .hero__scroll {
+    position: absolute;
+    /* A 44px target, because a 32px chevron is below the comfortable tap size on a
+       phone — this is now a control that has to be pressable, not a decoration. */
+    bottom: 1.6rem;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    text-decoration: none;
+    transition: background-color 160ms ease;
+  }
+
+  .hero__scroll:hover {
+    background: rgb(255 255 255 / 6%);
+  }
+
+  .hero__scroll:hover span,
+  .hero__scroll:focus-visible span {
+    border-color: var(--color-ink);
+  }
+
+  .hero__scroll span {
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-top: -0.2rem;
+    border-right: 2px solid var(--color-ink);
+    border-bottom: 2px solid var(--color-ink);
+    transform: rotate(45deg);
+    transition: border-color 160ms ease;
+  }
+
+  /*
+   * One motion, and it answers an invitation rather than decorating the page: the
+   * chevron drifts down and settles, then rests. It is the only animation in the
+   * hero, so it reads as a prompt. Reduced motion turns it off entirely rather than
+   * slowing it, because a slow loop is still a loop.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__scroll span {
+      animation: chevron-nudge 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes chevron-nudge {
+      0%, 55%, 100% { transform: rotate(45deg) translate(0, 0); opacity: 0.75; }
+      30% { transform: rotate(45deg) translate(0.22rem, 0.22rem); opacity: 1; }
+    }
+  }
+
+  @media (max-width: 900px) {
+    .hero { min-height: 100svh; }
+    .hero__inner { min-height: 100svh; padding-block: 5.5rem 8rem; }
+  }
+
+  @media (max-width: 520px) {
+    .hero { min-height: 100svh; }
+    .hero__inner {
+      width: calc(100% - 2.25rem);
+      min-height: 100svh;
+      padding-block: 5rem 6rem;
+    }
+    .mark-stage { margin-bottom: 2.5rem; }
+    .hero__copy { gap: 1rem; }
+    .hero__title { font-size: clamp(2.65rem, 11.5vw, 3.65rem); }
+  }
+
+  /* ── shared section title ─────────────────────────────────────── */
+  .section-title {
+    font-size: var(--text-h1);
+    letter-spacing: var(--track-heading);
+    max-width: 24ch;
+  }
+
+  /* ── layer 2: the app, as a photograph ───────────────────────────── */
+  .ws {
+    /* The caption and the frame sit well below the fold rather
+       than tight under the hero, so the band opens with air above it. Raised
+       again on request: the gap above the caption is the first thing the eye
+       reads, and it was still landing the text too close to the hero. */
+    padding-block: clamp(9rem, 22vh, 15rem) clamp(2.5rem, 6vh, 4rem);
+    scroll-margin-top: 1.5rem;
+  }
+
+  .ws__inner {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+  }
+
+  /* The caption sits above the frame, centred, one line. It used to be a headline
+     with a sub-line; the picture carries the argument now and the words only
+     point at it. */
+  .ws__caption {
+    /* The gap under the caption. The type is settled; this is the space
+       between the words and the picture, and it was reading as one block
+       rather than two. Raised again on request. */
+    margin: 0 auto clamp(6rem, 15vh, 11rem);
+    /* Wide, not narrow: the line is meant to run long across the top of the
+       frame, so the measure is set by the frame
+       rather than by a comfortable reading width.
+
+       The size is set to make the line run about 20% longer than it did at
+       2.75rem, which measured 654px of text in a 1216px frame — the owner's
+       note was that it still read short. 3.27rem lands at ~786px, a fifth
+       more, without the line reaching the frame's edge. */
+    max-width: none;
+    text-align: center;
+    font-size: clamp(2.1rem, 4.2vw, 3.27rem);
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+
+  /*
+   * The frame earns its keep. A raw screenshot pasted on a dark page reads as an
+   * image someone dropped in; the border and the radius make it read as a window.
+   * The hairline border is the only edge it gets — no drop shadow.
+   */
+  .ws__figure {
+    margin: 0;
+  }
+  .ws__frame {
+    margin: 0;
+    border: 1px solid var(--color-rule);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--color-void);
+  }
+
+  .ws__shot {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 640px) {
+    .ws__inner { width: calc(100% - 2rem); }
+    .ws__frame { border-radius: 8px; }
+    /* The desktop gaps were set wide on purpose; on a phone they left a screen of empty page around one line. */
+    .ws { padding-block: 4.5rem 2.5rem; }
+    .ws__caption { margin-bottom: 2.5rem; }
+  }
+
+  /* Cards and tables are the only places a surface changes; the band itself does
+     not paint anything, so it inherits the page. */
+  .works {
+    background: transparent;
+  }
+
+  /* The capture above is 76rem wide; the default wrap is 1160px, which left
+     this band's content 28px inside the frame's edge on each side. Matching
+     the measure makes the rule beside the kicker finish exactly where the
+     capture does. */
+  /* The kicker and the rule share one line: the label sits left, the hairline
+     runs from the end of the text to the frame's edge. */
+  .works__head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .works__head .section-kicker {
+    margin: 0;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* The rule is the head's own, not the grid's: it stops at the text and runs
+     to the container edge, which is the capture's edge. */
+  .works__head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-rule-strong);
+  }
+
+  /* The capture above is 76rem wide and sits flush; the default wrap is 1160px
+     with inline padding, which left this band's content 40px inside the frame's
+     edge on each side. Matching the measure and dropping the padding makes the
+     rule beside the kicker finish exactly where the capture does. */
+  .works .wrap,
+  .configurator .wrap {
+    max-width: 76rem;
+    padding-inline: 0;
+  }
+
+  @media (max-width: 900px) {
+    .works .wrap,
+    .configurator .wrap { padding-inline: clamp(1.15rem, 4vw, 2.5rem); }
+  }
+
+  .works .wrap,
+  .configurator .wrap {
+    position: relative;
+  }
+
+  .works__grid {
+    display: grid;
+    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: clamp(2.75rem, 6vw, 4.75rem);
+    border-top: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  /* Three columns of 118px on a phone is a strip of unreadable chips. Below
+     this width the cards stack, and the rules that separated them across become
+     the rules that separate them down. */
+  @media (max-width: 760px) {
+    .works__grid { grid-template-columns: minmax(0, 1fr); }
+
+    .works__item {
+      min-height: 0;
+      padding: 1.35rem 0 1.5rem;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .works__item + .works__item { padding-left: 0; }
+    .works__item:last-child { border-bottom: 0; }
+  }
+
+  .works__item {
+    /* Tall enough for the copy plus the plate; the plate is the card's foot, so
+       the height is set by it rather than by the text. Card 01 carries the
+       capture instead and sets its own height. */
+    min-height: 19rem;
+    padding: 1.25rem 1.25rem 1.5rem 0;
+    border-top: 0;
+    border-right: 1px solid var(--color-rule);
+  }
+
+  /* Card 01 is the picture, so the floor that sizes the text cards would
+     leave it floating. */
+  .works__item:first-child {
+    min-height: 0;
+  }
+
+  /* Every card is a column: number, then the visual, then the words, spread so
+     the caption sits on the card's floor. Card 01 is a tall capture and 02 and
+     03 are plates, so without this the three captions float at three different
+     heights — which is what made the row read as unaligned. `space-between`
+     pins the first and last child and lets the visual take the middle. */
+  .works__item {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .works__item + .works__item {
+    padding-left: 1.25rem;
+  }
+
+  .works__item:last-child {
+    border-right: 0;
+  }
+
+  /* The numbers are a real sequence here (the three things a machine offers), so
+     they carry information rather than decoration. */
+  .works__n {
+    font-size: var(--text-micro);
+    letter-spacing: var(--track-label);
+    color: var(--color-ink-soft);
+  }
+
+  /* The index in the machine's green — the same accent the running indicator
+     uses, so the numbering and the product agree. */
+  .works__num {
+    color: var(--color-lamp-live);
+  }
+
+  /* The name of the card, beside its number: the label the owner asked for in
+     place of a bare index, in the same soft ink as the rest of the kicker. */
+  .works__label {
+    margin-left: 0.5rem;
+    color: var(--color-ink-soft);
+  }
+
+  /* The words under the visual. A caption, not a header: the picture is what
+     the eye lands on, so the text explains it rather than introducing it. */
+  .works__caption {
+    margin-top: 1.15rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .works__title {
+    font-size: var(--text-h3);
+    letter-spacing: var(--track-heading);
+    color: var(--color-ink);
+  }
+
+  .works__body {
+    margin-top: 0.5rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  /* Card 01 is the capture, pressed into the card. */
+  .works__shot-link {
+    display: block;
+    margin-top: 0.85rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 8px;
+    overflow: hidden;
+    /* The press: a hairline lift on hover, and the image easing up a touch so
+       the card answers the pointer without moving the page. */
+    transition:
+      border-color 200ms ease,
+      transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .works__shot-link:hover {
+    border-color: var(--color-rule-strong);
+    transform: translateY(-2px);
+  }
+
+  .works__shot-link:active { transform: translateY(0); }
+
+  .works__shot-link:focus-visible {
+    outline: 2px solid var(--color-lamp-live);
+    outline-offset: 3px;
+  }
+
+  .works__shot {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* ── configurator ─────────────────────────────────────────────── */
+  /*
+   * No fill and no rules. The pricing band used to sit on `--color-raised` with a
+   * border above and below, which made it the one grey block in a page of charcoal;
+   * the picker inside it is already a card, so the band does not need to announce
+   * itself with a surface change.
+   */
+  .configurator {
+    background: transparent;
+  }
+
+  .configurator__inner {
+    display: flex;
+    flex-direction: column;
+    /* The head sits above the rest with real air, so the rule is not crowded by
+       the lead and the panels underneath it. */
+    gap: clamp(2.25rem, 4.5vw, 3.5rem);
+  }
+
+  /* No width cap and one line each: the headline and its sub should not wrap into
+     a two-line block. */
+  .configurator__h {
+    font-size: clamp(1.9rem, 4.2vw, 2.9rem);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--color-ink);
+  }
+
+  .configurator__sub {
+    margin-top: 0.85rem;
+    font-size: 1.0625rem;
+    color: var(--color-ink-soft);
+  }
+
+  @media (min-width: 740px) {
+    .configurator__h,
+    .configurator__sub {
+      white-space: nowrap;
+    }
+  }
+
+  /* The kicker and a hairline on one line — a copy of .works__head, so the
+     pricing rule lands exactly where THE WORKSPACE rule does. */
+  .configurator__head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .configurator__head .section-kicker {
+    margin: 0;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .configurator__head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-rule-strong);
+  }
+
+  .configurator__body {
+    display: grid;
+    gap: clamp(1.75rem, 5vw, 3.25rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* Stretch so the divider on the right column runs the full height of the
+       taller side, not just its own content. */
+    align-items: stretch;
+    /* The horizontal rule under the headline — soft white, so it reads as a clean
+       bright line rather than a dark seam. */
+    border-top: 1px solid var(--color-ink-soft);
+  }
+
+  /* Each column pads its own content down from the rule, rather than the container
+     padding them together — that way the vertical divider (the right column's left
+     border) runs all the way up to the horizontal rule instead of starting below
+     a shared gap. */
+  .configurator__body > :global(.sizepick),
+  .configurator__body > :global(.pc) {
+    padding-top: clamp(2rem, 4.5vw, 3.25rem);
+  }
+
+  /* A hairline between the two panels: the picker is the
+     machine, the table is the market, and the rule says they are two readings. */
+  /* `:global(.pc)` because the comparison is a child component: a plain
+     `> :last-child` carries this file's scope, which the child's root never has,
+     so the border silently never applied. */
+  .configurator__body > :global(.pc) {
+    border-left: 1px solid var(--color-ink-faint);
+    padding-left: clamp(1.75rem, 5vw, 3.25rem);
+  }
+
+  @media (max-width: 860px) {
+    .configurator__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .configurator__body > :global(.pc) {
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-ink-faint);
+      padding-top: clamp(1.75rem, 6vw, 2.5rem);
+    }
+  }
+
+  .configurator__lede {
+    margin-top: 1rem;
+    max-width: 46ch;
+    color: var(--color-ink-soft);
+  }
+
+  .configurator__fine {
+    margin-top: 1rem;
+    max-width: 46ch;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  /* ── closing: download + questions ────────────────────────────── */
+  /* Same 76rem measure as the configurator, so the questions head lines up with
+     the band rules above, no wider, no narrower. */
+  .closing .wrap {
+    max-width: 76rem;
+  }
+
+  /* The price band already pads a good distance below the table; the download
+     should follow close under it, not sit a second full band-gap away. The band
+     also closes tighter at the bottom so the footer's rule sits near the last
+     question rather than a full band-gap below it. */
+  .closing {
+    padding-top: clamp(0.5rem, 2vw, 1.75rem);
+    padding-bottom: clamp(2rem, 4vw, 3.25rem);
+  }
+
+  @media (max-width: 560px) {
+    .closing .wrap {
+      padding-inline: clamp(1.15rem, 4vw, 2.5rem);
+    }
+  }
+
+  .closing__inner {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.75rem, 6vw, 4.5rem);
+  }
+
+  /* The download: one centred action, the platform quiet beneath it. */
+  .download {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    text-align: center;
+  }
+
+  .download__note {
+    font-size: var(--text-small);
+    letter-spacing: 0.01em;
+    color: var(--color-ink-faint);
+  }
+
+  /* Questions. A kicker on a hairline, as the bands use, then a two-column list:
+     the question holds the left rail, the answer reads down the right. */
+  .faq__head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+  }
+
+  .faq__head .section-kicker {
+    margin: 0;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .faq__head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-rule-strong);
+  }
+
+  .faq__list {
+    margin: 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .faq__item {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+    gap: clamp(1rem, 4vw, 3rem);
+    padding: clamp(1.4rem, 3vw, 2rem) 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .faq__q {
+    font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .faq__a {
+    margin: 0;
+    max-width: 54ch;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 680px) {
+    .faq__item {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.65rem;
+    }
+  }
+
+  /* ── use cases ─────────────────────────────────────────────────── */
+  /* Same 76rem measure and kicker-on-a-rule head as the bands around it. */
+  .usecases .wrap {
+    max-width: 76rem;
+  }
+
+  .usecases__head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+  }
+
+  .usecases__head .section-kicker {
+    margin: 0;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .usecases__head::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-rule-strong);
+  }
+
+  .usecases__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--color-rule);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    overflow: hidden;
+  }
+
+  .usecases__link {
+    display: block;
+    height: 100%;
+    padding: 1.2rem 1.3rem;
+    background: var(--color-void);
+    text-decoration: none;
+    transition: background-color 120ms ease;
+  }
+
+  .usecases__link:hover {
+    background: var(--color-raised);
+  }
+
+  .usecases__label {
+    display: block;
+    font-size: 1.0625rem;
+    letter-spacing: -0.015em;
+    color: var(--color-ink);
+  }
+
+  .usecases__note {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: var(--text-small);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 820px) {
+    .usecases__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .usecases__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+</style>

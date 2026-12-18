@@ -1,0 +1,119 @@
+---
+/**
+ * Inline localhost-preview mockup: a browser frame showing an app served from a
+ * machine's port, with the dev-server line underneath. Same stage and palette as
+ * the other docs mocks. Original content, no competitor identity.
+ */
+export interface Props {
+  url?: string;
+  caption?: string;
+}
+const { url = "localhost:3000", caption } = Astro.props;
+---
+
+<figure class="mbr">
+  <div class="mbr__stage">
+    <div class="mbr__win">
+      <div class="mbr__bar">
+        <span class="mbr__dot" /><span class="mbr__dot" /><span class="mbr__dot" />
+        <span class="mbr__url"><span class="mbr__lock" />{url}</span>
+      </div>
+      <div class="mbr__page">
+        <div class="mbr__nav">
+          <span class="mbr__brand" />
+          <span class="mbr__links"><i /><i /><i /></span>
+        </div>
+        <div class="mbr__hero">
+          <span class="mbr__h1" />
+          <span class="mbr__h2" />
+          <span class="mbr__cta" />
+        </div>
+        <div class="mbr__grid"><span /><span /><span /></div>
+      </div>
+    </div>
+    <div class="mbr__term">
+      <span class="mbr__prompt">$ pnpm dev</span>
+      <span class="mbr__ok">ready on http://{url}</span>
+    </div>
+  </div>
+  {caption && <figcaption class="mbr__cap">{caption}</figcaption>}
+</figure>
+
+<style>
+  .mbr { margin: 0; }
+
+  .mbr__stage {
+    padding: clamp(1.2rem, 4vw, 2.6rem);
+    border-radius: 18px;
+    border: 1px solid var(--color-rule);
+    background:
+      radial-gradient(120% 85% at 12% -5%, rgba(92, 112, 184, 0.5), transparent 55%),
+      radial-gradient(130% 110% at 90% 108%, rgba(196, 126, 92, 0.42), transparent 55%),
+      #0d0f15;
+  }
+
+  .mbr__win {
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-radius: 12px 12px 0 0;
+    background: #15181f;
+    overflow: hidden;
+    box-shadow: 0 26px 64px rgb(0 0 0 / 55%);
+  }
+
+  .mbr__bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid rgb(255 255 255 / 6%); }
+  .mbr__dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mbr__dot:nth-child(1) { background: #e0685f; }
+  .mbr__dot:nth-child(2) { background: #e6b04b; }
+  .mbr__dot:nth-child(3) { background: #68b05a; }
+  .mbr__url {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: 0.7rem;
+    padding: 0.2rem 0.7rem;
+    flex: 1;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 6%);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: rgb(255 255 255 / 60%);
+  }
+  .mbr__lock { width: 7px; height: 7px; border-radius: 2px; border: 1px solid rgb(255 255 255 / 45%); }
+
+  .mbr__page { padding: 1.1rem 1.2rem 1.4rem; background: #0f1218; }
+
+  .mbr__nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.4rem; }
+  .mbr__brand { width: 70px; height: 12px; border-radius: 3px; background: rgb(255 255 255 / 24%); }
+  .mbr__links { display: flex; gap: 0.5rem; }
+  .mbr__links i { width: 34px; height: 8px; border-radius: 3px; background: rgb(255 255 255 / 12%); }
+
+  .mbr__hero { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 1rem 0 1.6rem; }
+  .mbr__h1 { width: 62%; height: 18px; border-radius: 4px; background: rgb(255 255 255 / 30%); }
+  .mbr__h2 { width: 44%; height: 10px; border-radius: 4px; background: rgb(255 255 255 / 14%); }
+  .mbr__cta { width: 110px; height: 22px; border-radius: 6px; background: linear-gradient(90deg, #6aa6e8, #8a7de0); margin-top: 0.4rem; }
+
+  .mbr__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+  .mbr__grid span { height: 46px; border-radius: 6px; background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 8%); }
+
+  .mbr__term {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background: #0b0d12;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+  .mbr__prompt { color: rgb(255 255 255 / 70%); }
+  .mbr__ok { color: #9ad19a; }
+
+  .mbr__cap {
+    margin-top: 0.9rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+    text-align: center;
+  }
+</style>

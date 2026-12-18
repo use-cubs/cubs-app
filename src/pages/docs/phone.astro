@@ -1,0 +1,45 @@
+---
+/**
+ * Docs — Phone app. The machine runs in the cloud, so a phone is enough to check
+ * on an agent and steer it. Honest that the native app is not shipped yet.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "Why a phone works", href: "#why" },
+  { label: "What you can do", href: "#do" },
+  { label: "Availability", href: "#availability" },
+];
+---
+
+<DocsLayout
+  heading="Phone app"
+  path="/docs/phone/"
+  description="Check on and steer your Cubs agents from a phone."
+  lead="The machine runs in the cloud, so a phone is enough to check what an agent is doing and tell it what to do next."
+  toc={toc}
+  next={{ title: "Run an agent overnight", note: "A recipe that leans on exactly this.", href: "/docs/recipes/overnight/" }}
+  related={{ title: "Find your way around", note: "The same layout, on a small screen.", href: "/docs/tour/" }}
+>
+  <h2 id="why" class="docs__h2">Why a phone works</h2>
+  <p class="docs__p">
+    The computer and the agent are not on your phone, they are on the machine. The phone only needs to
+    show the same session and send a line of input, which is little enough to do over a mobile connection.
+    Nothing heavy runs on the device.
+  </p>
+
+  <h2 id="do" class="docs__h2">What you can do</h2>
+  <ul class="docs__points">
+    <li><strong>Read the transcript.</strong> See where an agent is, what it changed, and whether it is waiting on you.</li>
+    <li><strong>Answer it.</strong> Type the one line it needs to keep going, from wherever you are.</li>
+    <li><strong>Pause or resume.</strong> Stop the meter when a run is done, or wake a machine before you sit down.</li>
+  </ul>
+
+  <h2 id="availability" class="docs__h2">Availability</h2>
+  <div class="docs__note">
+    A native phone app is not released yet. The web app is built to work on a phone browser in the
+    meantime, and this page will say when the native app ships rather than listing a store link that does
+    not exist. The <a href="/getcubs/">get started</a> page shows how to add it to your home screen.
+  </div>
+</DocsLayout>

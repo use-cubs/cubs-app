@@ -1,0 +1,526 @@
+---
+/**
+ * Pricing.
+ *
+ * Four blocks: the size picker, running-vs-paused, how credit
+ * works, and a pricing FAQ. The honest part of this page is what it refuses to
+ * say: the monthly number is an estimate over 730 hours, not a subscription;
+ * closing the laptop does not pause anything; and the agent subscriptions people
+ * already pay for are not included.
+ *
+ * Layout: a quiet header, then numbered sections. Each is a row of two columns —
+ * the number on the left, the content on the right — divided by a hairline on the
+ * same 76rem measure the rest of the site uses, so the page reads as one
+ * ruled document instead of a stack of differently-shaped bands.
+ */
+import Layout from "../layouts/Layout.astro";
+import SizePicker from "../components/SizePicker.astro";
+import PriceCompare from "../components/PriceCompare.astro";
+import { brand, priceFor, formatHourly, sizes } from "../../brand.config";
+
+const p = brand.pricing;
+const defaultVcpu = 4;
+const initial = priceFor(defaultVcpu);
+const smallest = priceFor(p.vcpuMin);
+const largest = priceFor(p.vcpuMax);
+const allSizes = sizes();
+const money = (n: number) => `$${n}`;
+
+const states = [
+  {
+    state: "Running",
+    what: "Processes run, terminals stay attached, agents keep working.",
+    month: `$${smallest.runningMonth}`,
+    hour: `${formatHourly(smallest.runningHour)} / hr`,
+  },
+  {
+    state: "Paused",
+    what: "Processes stop. Every file, repo and worktree stays on disk. Only the disk is billed, so the price drops to a fraction of running.",
+    month: `$${smallest.pausedMonth}`,
+    hour: `${formatHourly(smallest.pausedMonth / p.hoursPerMonth)} / hr`,
+  },
+];
+
+const faq = [
+  {
+    q: "Is this a subscription?",
+    a: `No. You buy prepaid credit and the machine draws it down per second. The monthly figures on this page are estimates over ${p.hoursPerMonth} hours of continuous running, so you can compare them to a monthly bill, but nothing renews on its own and there is no card on file unless you save one.`,
+  },
+  {
+    q: "What happens when the credit runs out?",
+    a: `The computer pauses itself, processes stop, and the balance stays at zero. A paused computer still bills for its disk, so its files are kept for ${p.unpaidGraceHours} hours and the computer is deleted after that if there is still no credit. Add credit before then and press Resume. Adding credit alone does not restart it.`,
+  },
+  {
+    q: "Does closing my laptop pause the machine?",
+    a: "No. Closing the app, a browser tab or the laptop lid changes nothing on the cloud machine. Pausing is something you choose, or something the balance does at zero.",
+  },
+  {
+    q: "Are the agent subscriptions included?",
+    a: "No. You connect the accounts you already pay for, such as Claude or ChatGPT, and they bill you directly. This price covers the computer only, which is why there is no per-message markup.",
+  },
+  {
+    q: "Does pausing lower the price?",
+    a: `Yes, a lot. A paused computer stops using CPU and memory, so you pay only for its disk: ${money(smallest.pausedMonth)} a month at ${p.vcpuMin} vCPU against ${money(smallest.runningMonth)} running. Delete a computer you no longer need and the charge ends.`,
+  },
+  {
+    q: "What kind of computer is it?",
+    a: "A virtual server with the vCPUs, RAM and SSD shown for its size, all of it yours alone. The cores are virtual and run on shared hardware, as on any cloud server, so if you need dedicated physical cores this is not the product for you.",
+  },
+  {
+    q: "Can I change the size later?",
+    a: "Not in this version. Pick the size when you create the computer and it keeps that size and that price for its life. To change size, create a new computer and move the repos across.",
+  },
+  {
+    q: "Is there a free trial?",
+    a: `No. A computer is a real server that costs money from the moment it exists, so nothing here is free. The smallest top-up is $${p.minTopupUsd}, which runs the smallest computer for about ${Math.floor((p.minTopupUsd / smallest.runningMonth) * p.hoursPerMonth)} hours.`,
+  },
+  {
+    q: "Does credit expire?",
+    a: `No. Credit stays on your account until your computers use it, with no time limit. It runs out only by being spent, and the app shows when that will be at the current rate. When it reaches zero a running computer is paused, and it is deleted ${p.unpaidGraceHours} hours later if no credit is added.`,
+  },
+];
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+
+const productJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: `${brand.name} cloud computer`,
+  description:
+    "A persistent cloud Linux computer for coding agents, billed as prepaid credit metered per second.",
+  offers: {
+    "@type": "Offer",
+    priceCurrency: "USD",
+    price: String(smallest.runningMonth),
+    description: `From $${smallest.runningMonth} per month for ${p.vcpuMin} vCPU while running.`,
+    availability: "https://schema.org/InStock",
+  },
+};
+---
+
+<Layout
+  title={`Pricing — ${brand.name}`}
+  description={`From $${smallest.runningMonth} a month for ${p.vcpuMin} vCPU, up to $${largest.runningMonth} for ${p.vcpuMax}. Prepaid credit metered per second, no subscription.`}
+  path="/pricing/"
+  jsonLd={[faqJsonLd, productJsonLd]}
+  header="light"
+>
+  <div class="pr">
+    {/* ── header ──────────────────────────────────────────────────── */}
+    <header class="pr-head">
+      <p class="pr-kicker">Pricing</p>
+      <div class="pr-head__main">
+        <h1 class="pr-head__title">What a computer<br />costs.</h1>
+        <p class="pr-head__lede">
+          From ${smallest.runningMonth} a month for {p.vcpuMin} vCPU while it runs, and ${smallest.pausedMonth} while it is paused.
+          Prepaid credit, metered per second. Nothing renews by itself.
+        </p>
+        <a class="btn" href="/getcubs/">Create an account</a>
+      </div>
+    </header>
+
+    {/* ── 01 size ─────────────────────────────────────────────────── */}
+    <section class="pr-row" aria-labelledby="pr-size">
+      <p class="pr-num" aria-hidden="true">01</p>
+      <div class="pr-body">
+        <h2 id="pr-size" class="pr-title">{allSizes.length} sizes, each with its own RAM and disk.</h2>
+        <p class="pr-lede">
+          Choose one of {allSizes.length} sizes, from {p.vcpuMin} to {p.vcpuMax} vCPUs, when you create the
+          computer. Each size comes with its own RAM and SSD, so one slider sets all three.
+        </p>
+        <div class="pr-picker">
+          <SizePicker initial={defaultVcpu} idPrefix="pricing" split />
+        </div>
+        <p class="pr-fine">
+          Monthly figures assume {p.hoursPerMonth} hours of running; part-time use costs less because
+          billing is per second. A computer keeps the price it was created with, even if these numbers
+          change later.
+        </p>
+      </div>
+    </section>
+
+    {/* ── 02 running and paused ───────────────────────────────────── */}
+    <section class="pr-row" aria-labelledby="pr-states">
+      <p class="pr-num" aria-hidden="true">02</p>
+      <div class="pr-body">
+        <h2 id="pr-states" class="pr-title">Running, or paused.</h2>
+        <p class="pr-lede">
+          Pausing stops the processes and keeps the disk. CPU and memory stop billing, so a paused computer
+          costs only its disk until you resume or delete it.
+        </p>
+
+        <div class="pr-scroll" tabindex="0" role="region" aria-label="Running and paused rates">
+          <table class="pr-table">
+            <thead>
+              <tr>
+                <th scope="col">State</th>
+                <th scope="col">What happens</th>
+                <th scope="col" class="pr-table__num">At {p.vcpuMin} vCPU, per month</th>
+              </tr>
+            </thead>
+            <tbody>
+              {states.map((row) => (
+                <tr>
+                  <th scope="row">{row.state}</th>
+                  <td>{row.what}</td>
+                  <td class="pr-table__num">
+                    <span class="pr-table__big">{row.month}</span>
+                    <span class="pr-table__sub mono">{row.hour}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <p class="pr-fine">
+          Every size has a running price and a lower paused price. Files are kept while paused. The disk goes away when you
+          delete the computer or the account, or {p.unpaidGraceHours} hours after your credit runs out.
+        </p>
+      </div>
+    </section>
+
+    {/* ── 03 credit ───────────────────────────────────────────────── */}
+    <section class="pr-row" aria-labelledby="pr-credit">
+      <p class="pr-num" aria-hidden="true">03</p>
+      <div class="pr-body">
+        <h2 id="pr-credit" class="pr-title">Prepaid credit.</h2>
+        <p class="pr-lede">
+          Top up from the billing page. Every top-up needs a confirmed payment before it appears, and
+          the balance is held against the machines you run.
+        </p>
+
+        <div class="pr-credit">
+          <ul class="pr-list">
+            <li>Presets of {p.topupPresetsUsd.map((v) => `$${v}`).join(", ")}, or any whole-dollar amount from ${p.minTopupUsd} to ${p.maxTopupUsd.toLocaleString("en-US")}.</li>
+            <li>Pay in crypto. Credit arrives once the payment is confirmed.</li>
+            <li>Credit does not expire. What you do not spend stays on the account.</li>
+            <li>The balance stops at zero and never goes negative, so there is no debt to chase.</li>
+            <li>Adding credit does not resume a paused machine. You press Resume.</li>
+          </ul>
+
+          <div class="pr-start">
+            <p class="pr-start__label">Smallest top-up</p>
+            <p class="pr-start__amount">${p.minTopupUsd}</p>
+            <p class="pr-start__note">
+              No card needed. About {Math.floor((p.minTopupUsd / smallest.runningMonth) * p.hoursPerMonth)} hours on
+              the smallest machine, or {Math.floor((p.minTopupUsd / initial.runningMonth) * p.hoursPerMonth)}{" "}
+              hours on the default {defaultVcpu} vCPU one.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* ── 04 compared ─────────────────────────────────────────────── */}
+    <section class="pr-row" aria-label="How the price compares">
+      <p class="pr-num" aria-hidden="true">04</p>
+      <div class="pr-body pr-compare">
+        <PriceCompare />
+      </div>
+    </section>
+
+    {/* ── 05 questions ────────────────────────────────────────────── */}
+    <section class="pr-row" aria-labelledby="pr-faq">
+      <p class="pr-num" aria-hidden="true">05</p>
+      <div class="pr-body">
+        <h2 id="pr-faq" class="pr-title">Questions</h2>
+        <dl class="pr-faq">
+          {faq.map((item) => (
+            <div class="pr-faq__item">
+              <dt class="pr-faq__q">{item.q}</dt>
+              <dd class="pr-faq__a">{item.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+  </div>
+</Layout>
+
+<script>
+  import { bindSizePickers } from "../scripts/price-ui";
+  bindSizePickers();
+</script>
+
+<style>
+  .pr {
+    /* The soft rose used for the section numbers and the kicker — a page-local
+       accent, not a site token. */
+    --pr-accent: #b99b8d;
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* Number on the left, content on the right: the one grid every section shares. */
+  .pr-head,
+  .pr-row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  /* ── header ─────────────────────────────────────────────────────── */
+  .pr-head {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(3rem, 6vw, 4.5rem);
+  }
+
+  .pr-kicker {
+    margin: 0.6rem 0 0;
+    font-size: var(--text-body);
+    color: var(--pr-accent);
+  }
+
+  .pr-head__title {
+    margin: 0;
+    font-size: var(--text-display);
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+    font-weight: 500;
+  }
+
+  .pr-head__lede {
+    margin: 1.5rem 0 1.9rem;
+    max-width: 44ch;
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  /* ── numbered rows ──────────────────────────────────────────────── */
+  .pr-row {
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .pr-num {
+    margin: 0;
+    font-size: clamp(2.75rem, 5.5vw, 4.25rem);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--pr-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pr-body {
+    min-width: 0;
+  }
+
+  .pr-title {
+    margin: 0;
+    max-width: 30ch;
+    font-size: var(--text-h2);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .pr-lede {
+    margin: 1rem 0 0;
+    max-width: 58ch;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .pr-fine {
+    margin: 1.75rem 0 0;
+    max-width: 66ch;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  /* 01: the picker, set off from the lede by a rule */
+  .pr-picker {
+    margin-top: 2.25rem;
+    padding-top: 2.25rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  /* 02: the table */
+  .pr-scroll {
+    margin-top: 2rem;
+    overflow-x: auto;
+  }
+
+  .pr-table {
+    width: 100%;
+    min-width: 34rem;
+    border-collapse: collapse;
+    font-size: var(--text-body);
+  }
+
+  .pr-table th,
+  .pr-table td {
+    padding: 1.15rem 1rem 1.15rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .pr-table thead th {
+    padding-top: 0;
+    font-size: var(--text-small);
+    font-weight: 400;
+    color: var(--color-ink-faint);
+    border-bottom: 1px solid var(--color-ink-faint);
+  }
+
+  .pr-table tbody th {
+    width: 9rem;
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .pr-table td {
+    color: var(--color-ink-soft);
+    line-height: 1.55;
+  }
+
+  .pr-table__num {
+    text-align: right !important;
+    white-space: nowrap;
+    padding-right: 0 !important;
+  }
+
+  .pr-table__big {
+    display: block;
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+  }
+
+  .pr-table__sub {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  /* 03: list on the left, the starting-credit figure on the right */
+  .pr-credit {
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  .pr-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .pr-list li {
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  .pr-start {
+    padding-left: clamp(1.25rem, 3vw, 2.25rem);
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .pr-start__label {
+    margin: 0;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+  }
+
+  .pr-start__amount {
+    margin: 0.5rem 0 0;
+    font-size: clamp(3rem, 6vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: var(--color-ink);
+  }
+
+  .pr-start__note {
+    margin: 0.9rem 0 0;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  /* 04: the comparison keeps a readable width */
+  .pr-compare :global(.pc) {
+    max-width: 40rem;
+  }
+
+  .pr-compare :global(.pc__title) {
+    margin-top: 0;
+  }
+
+  /* 05: questions, always open, hairline between each */
+  .pr-faq {
+    margin: 1.75rem 0 0;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .pr-faq__item {
+    padding: 1.35rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .pr-faq__q {
+    font-size: var(--text-body);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-ink);
+  }
+
+  .pr-faq__a {
+    margin: 0.55rem 0 0;
+    max-width: 64ch;
+    font-size: var(--text-body);
+    line-height: 1.65;
+    color: var(--color-ink-soft);
+  }
+
+  /* ── responsive: the number moves above its content ─────────────── */
+  @media (max-width: 860px) {
+    .pr-head,
+    .pr-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.1rem;
+    }
+
+    .pr-kicker { margin: 0; }
+    .pr-num { font-size: 2.5rem; }
+    .pr-credit { grid-template-columns: minmax(0, 1fr); }
+
+    .pr-start {
+      padding-left: 0;
+      padding-top: 1.5rem;
+      border-left: 0;
+      border-top: 1px solid var(--color-rule);
+    }
+  }
+  /* On a phone the three-column table would hide its price off to the right; stack each row instead. */
+  @media (max-width: 600px) {
+    .pr-table { min-width: 0; }
+    .pr-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .pr-table, .pr-table tbody, .pr-table tr, .pr-table tbody th, .pr-table td { display: block; width: auto; }
+    .pr-table tr { padding: 1rem 0; border-bottom: 1px solid var(--color-rule); }
+    .pr-table tbody th, .pr-table td { padding: 0.2rem 0; border-bottom: 0; }
+    .pr-table td.pr-table__num { text-align: left !important; margin-top: 0.5rem; }
+  }
+</style>

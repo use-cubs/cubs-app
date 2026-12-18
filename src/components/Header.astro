@@ -1,0 +1,266 @@
+---
+/**
+ * Site header.
+ *
+ * Transparent navigation that lives inside the hero's first layer, not a bar
+ * above it: full page width, no surface of its own, no border, no shadow. The
+ * logo and links take the hero's own ink so the row reads as part of the hero
+ * rather than a component bolted to the top. Only Get started carries a fill.
+ *
+ * Over the hero that is the whole idea. Past it, the page scrolls under a fixed
+ * transparent row and the links collide with whatever is beneath — which is
+ * exactly what happened the first time a section was added below the hero. So a
+ * scroll state swaps in a page-coloured bar once the hero leaves the viewport.
+ *
+ * Docs, News, the token page (only once its contract address is set) and Get started. Pricing, Guides and Compare still exist as
+ * routes; they are simply not in the nav, which is a navigation decision, not a
+ * deletion.
+ */
+import { brand } from "../../brand.config";
+import { MARK_PATHS } from "./mark-paths";
+
+export interface Props {
+  variant?: "dark" | "light";
+  domain?: string;
+}
+
+const { variant = "dark" } = Astro.props;
+const domain = Astro.props.domain ?? brand.domains.marketing;
+
+const current = Astro.url.pathname;
+const hasToken = Boolean(brand.token.contract);
+const isCurrent = (href: string) => current === href || (href !== "/" && current.startsWith(href));
+---
+
+<header class={`site-head site-head--${variant}`} data-domain={domain || undefined}>
+  <div class="site-head__inner">
+    <a class="brandmark" href="/" aria-label={`${brand.name} home`}>
+      <span class="brandmark__glyph" aria-hidden="true">
+        <svg viewBox="0 0 750 787" width="19" height="20" aria-hidden="true" focusable="false">
+          <g transform="translate(0,787) scale(0.1,-0.1)" fill="currentColor" fill-rule="evenodd" stroke="none">
+            {MARK_PATHS.map((d) => <path d={d} />)}
+          </g>
+        </svg>
+      </span>
+      <span class="brandmark__word">{brand.name}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+      <ul class="site-nav__list">
+        <li class={hasToken ? "site-nav__item--docs" : undefined}>
+          <a class="site-nav__link" href="/docs/" aria-current={isCurrent("/docs/") ? "page" : undefined}>
+            Docs
+          </a>
+        </li>
+        <li>
+          <a class="site-nav__link" href="/news/" aria-current={isCurrent("/news/") ? "page" : undefined}>
+            News
+          </a>
+        </li>
+        {hasToken && (
+          <li>
+            <a class="site-nav__link" href="/token/" aria-current={isCurrent("/token/") ? "page" : undefined}>
+              {brand.token.symbol}
+            </a>
+          </li>
+        )}
+        <li>
+          <a
+            class="site-nav__link site-nav__link--fill"
+            href="/getcubs/"
+            aria-current={isCurrent("/getcubs/") ? "page" : undefined}
+          >
+            Get started
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  /*
+   * Fixed so the hero owns y = 0 and this row is painted over the hero's own
+   * surface. No background: the hero must show through untouched, which is what
+   * makes the nav read as part of the first layer instead of a bar above it.
+   */
+  .site-head {
+    position: fixed;
+    /* Pushed down a little so the row is not pinned to the very top edge. */
+    top: 0.85rem;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: var(--color-ink);
+    /* Set by the scroll hook below; transparent is the hero state. */
+    transition: background-color 180ms ease;
+  }
+
+  /*
+   * Past the hero, a transparent fixed row would let page content slide under
+   * the links. This is the state that costs the least attention while still
+   * being legible over any section.
+   */
+  .site-head.is-scrolled {
+    background: rgb(23 23 23 / 94%);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .site-head__inner {
+    /*
+     * A 64rem plate: wider than the 60rem version, which pulls the logo further
+     * left and the links further right at once, while still staying well inside
+     * the viewport instead of hugging its edges.
+     */
+    width: min(100% - 3rem, 64rem);
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 4.75rem;
+  }
+
+  .brandmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex: none;
+    color: inherit;
+    font-weight: 500;
+    font-size: 1.3125rem;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+  }
+
+  .brandmark__glyph {
+    display: inline-flex;
+    color: inherit;
+  }
+
+  .site-nav {
+    margin-left: auto;
+  }
+
+  .site-nav__list {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-nav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding-inline: 0.9rem;
+    border-radius: 999px;
+    color: inherit;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .site-nav__link:hover,
+  .site-nav__link[aria-current="page"] {
+    background: rgb(255 255 255 / 12%);
+    color: var(--color-ink);
+  }
+
+  /* The only filled control in the row. */
+  .site-nav__link--fill {
+    background: #f7f7f5;
+    color: #121212;
+    padding-inline: 1.15rem;
+    font-weight: 500;
+  }
+
+  .site-nav__link--fill:hover,
+  .site-nav__link--fill[aria-current="page"] {
+    background: #fff;
+    color: #000;
+  }
+
+  @media (max-width: 560px) {
+    .site-head { top: 0.6rem; }
+
+    .site-head__inner {
+      width: calc(100% - 2rem);
+      min-height: 4.25rem;
+      gap: 0.5rem;
+    }
+
+    .brandmark {
+      font-size: 1.15rem;
+      gap: 0.45rem;
+    }
+
+    .site-nav__list {
+      gap: 0.3rem;
+    }
+
+    .site-nav__link {
+      min-height: 2.15rem;
+      padding-inline: 0.6rem;
+      font-size: 0.9rem;
+    }
+
+    .site-nav__link--fill {
+      padding-inline: 0.8rem;
+    }
+  }
+
+  /* With the token link the row has four items, which does not fit a phone. Docs gives way: it is
+     still one tap away in the footer, and the token link is the one people arrive looking for. */
+  @media (max-width: 480px) {
+    .site-nav__item--docs {
+      display: none;
+    }
+  }
+
+  /* Narrow phones: drop the pill's generous padding before anything wraps. */
+  @media (max-width: 360px) {
+    .site-head__inner {
+      width: calc(100% - 1.25rem);
+      gap: 0.35rem;
+    }
+
+    .brandmark {
+      font-size: 1.05rem;
+    }
+
+    .site-nav__link {
+      padding-inline: 0.45rem;
+    }
+
+    .site-nav__link--fill {
+      padding-inline: 0.65rem;
+    }
+  }
+</style>
+
+<script>
+  /*
+   * The header is fixed and starts transparent. Once the hero has scrolled past,
+   * give it a surface so the links never sit on top of page content.
+   *
+   * The threshold is the hero's own height rather than a magic number, and a
+   * page without a hero simply gets the solid state immediately.
+   */
+  const head = document.querySelector<HTMLElement>(".site-head");
+  const hero = document.querySelector<HTMLElement>(".hero");
+
+  if (head) {
+    const setState = () => {
+      const threshold = hero ? hero.offsetHeight - 80 : 40;
+      head.classList.toggle("is-scrolled", window.scrollY > Math.max(threshold, 40));
+    };
+    setState();
+    window.addEventListener("scroll", setState, { passive: true });
+    window.addEventListener("resize", setState);
+  }
+</script>

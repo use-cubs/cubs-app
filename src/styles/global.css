@@ -1,0 +1,808 @@
+@import "tailwindcss";
+
+/**
+ * Geist, self-hosted.
+ *
+ * Self-hosted rather than a font CDN for three reasons: no third-party request
+ * on a page that is mostly text, no dependency on a host we do not control, and
+ * the preload in <head> can point at a file we actually ship.
+ *
+ * Only three weights exist because only three are used. Shipping the full family
+ * would be ~9 files of dead weight.
+ */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/**
+ * Cubs design tokens.
+ *
+ * Direction: quiet, dark, and expensive. The reference point is a hardware company's product page, not a SaaS
+ * dashboard: one surface, almost no colour, and typography doing all of the work.
+ *
+ * The single most important number here is **weight 500, never 700**. Bold display type is the loudest tell of a
+ * page assembled from a component library — it shouts where a considered page speaks. Every display size below is set
+ * at medium, with negative tracking to close the gaps that open up at large sizes.
+ *
+     * A neutral #171717 is now the chosen surface; the palette and the cube use luminance-only depth. Exactly one family of
+     * charcoal tones carries the site — no colored accent or gradient wash.
+ *
+ * Surfaces are separated by a 1px rule and a barely-lighter fill, never by a shadow or a radius. Shadows on a dark
+ * page read as smudges; radii read as buttons from a UI kit.
+ */
+
+@theme {
+  /* The supplied swatch is #171717; every surface stays in neutral charcoal. */
+  --color-void: #111111;
+  --color-night: #171717;
+  --color-raised: #202020;
+  --color-lifted: #292929;
+
+  --color-ink: #f2f2f2;
+  --color-ink-soft: #adadad;
+  --color-ink-faint: #8c8c8c;
+  --color-bone: #f2f2f2;
+
+  --color-rule: #303030;
+  --color-rule-strong: #414141;
+
+  /* State and cube highlights stay neutral; there is no second hue. */
+  --color-live: #d6d6d6;
+  --color-live-wash: #292929;
+  /* The one warm accent: section numbers and kickers on the editorial pages. */
+  --color-rose: #b99b8d;
+  --color-rose-wash: #241f1d;
+  --color-cube-light: #e2e2e2;
+  --color-cube-mid: #333333;
+
+  /* ── type ─────────────────────────────────────────────────────────── */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /*
+   * Scale, set at 1280px and adjusted for a line length under 70 characters:
+   *   display 64px / line-height 1.15 / tracking -0.03em / weight 500
+   *   h1      34.5px (2.16rem) / 1.2
+   *   h2      28px  / 1.3
+   *   h3      23.7px (1.48rem) / 1.25
+   *   body    15px  / 1.45
+   *   small   13px  / 1.5
+   *   micro   11px  / 1.4
+   *
+   * Fluid only where a phone would otherwise break the layout: display and h1.
+   */
+  --text-display: clamp(2.5rem, 5.2vw, 4rem);
+  --text-h1: clamp(1.75rem, 2.7vw, 2.16rem);
+  --text-h2: clamp(1.5rem, 2.2vw, 1.75rem);
+  --text-h3: clamp(1.25rem, 1.7vw, 1.48rem);
+  --text-body: 0.9375rem;
+  --text-small: 0.8125rem;
+  --text-micro: 0.6875rem;
+
+  /* Tracking, tied to size. Large type needs negative tracking; small caps labels need positive. */
+  --track-display: -0.03em;
+  --track-heading: -0.02em;
+  --track-body: -0.005em;
+  --track-label: 0.06em;
+
+  /* ── geometry ─────────────────────────────────────────────────────── */
+  /* Two radii, both small. A page with one radius on everything is a kit. */
+  --radius-control: 999px;   /* pill buttons */
+  --radius-plate: 5px;       /* panels and code */
+  --rule-w: 1px;
+
+  /* ── measure ──────────────────────────────────────────────────────── */
+  --measure-wide: 76rem;     /* the outer container */
+  --measure-text: 42rem;     /* a paragraph column, ~68 characters at 15px */
+}
+
+/* ── base ───────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+  --rule-w: 1px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  /* A pale default scrollbar is the one bright element on a charcoal page. */
+  scrollbar-color: var(--color-rule-strong) var(--color-night);
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--color-night);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.45;
+  letter-spacing: var(--track-body);
+  text-rendering: optimizeLegibility;
+  /* Dark text on a dark page renders heavier than it should in every WebKit browser. Subpixel antialiasing is what
+     makes system-font dark pages look thin and cheap; grayscale fixes it. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/*
+ * **Medium, never bold.** A dark page with 700-weight display type is the loudest single tell of a generated landing
+ * page: it shouts. Every heading here is 500, and the personality comes from size, tracking and line-height instead of
+ * weight. The h1 is 64px at weight 500, with tracking closed slightly because Geist sets wide.
+ */
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: var(--track-heading);
+  margin: 0;
+  text-wrap: balance;
+  color: var(--color-ink);
+}
+
+/* A paragraph column is narrower than the container, always: 15px text across 1200px is unreadable and is what makes
+   a page feel like a wall. */
+p {
+  margin: 0;
+  text-wrap: pretty;
+  color: var(--color-ink-soft);
+}
+
+/* The display size, for the one line a page opens with. */
+.display {
+  font-size: var(--text-display);
+  line-height: 1.08;
+  letter-spacing: var(--track-display);
+  font-weight: 500;
+}
+
+/* Numbers, ids, prices, ports, commands — everything the machine says. */
+.mono,
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── focus, always visible ──────────────────────────────────────────── */
+
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ── links: underlined by default, because a page made of text ───────── */
+/* A link that is only coloured fails at a glance and in greyscale. */
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  transition: text-decoration-color 120ms ease;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons are controls, not text links: no underline. */
+a.btn,
+a.plate-link {
+  text-decoration: none;
+}
+
+/* Section labels are editorial metadata, not pill badges. */
+.section-kicker {
+  margin: 0 0 0.9rem;
+  color: var(--color-ink-faint);
+  font-size: var(--text-micro);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+
+/* A hairline box with a mono label, used where a real machine label would be.
+   Not a card: no shadow, no radius beyond a machined 4px. */
+
+.plate {
+  border: var(--rule-w) solid var(--color-rule-strong);
+  border-radius: var(--radius-plate);
+  background: var(--color-raised);
+}
+
+.plate-rule {
+  border-top: var(--rule-w) solid var(--color-rule);
+}
+
+/* Spec row: label left, value right, only a hairline between. */
+.spec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  /* 0.625rem, not 0.55: spec rows should be airier than a table's, and the extra height is most of what
+     separates a label from a spreadsheet. */
+  padding: 0.625rem 0;
+  border-bottom: var(--rule-w) solid var(--color-rule);
+}
+
+.spec:last-child {
+  border-bottom: 0;
+}
+
+/* The label is mono and quiet, the value is mono and bright. That pairing — same face, different weight of ink — is what
+   makes the panel read as an engraved equipment label rather than a two-column table. */
+.spec dt {
+  color: var(--color-ink-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  letter-spacing: 0.01em;
+  text-transform: lowercase;
+}
+
+.spec dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-small);
+  color: var(--color-ink);
+  text-align: right;
+}
+
+/* ── status lamp ────────────────────────────────────────────────────── */
+/* The single accent. Breathes slowly only while something is running, and
+   stops entirely under reduced motion. */
+
+.lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  /* The lamp sits on both light and dark surfaces, so its text colour cannot be a
+     fixed token. Measured against the plate it was 2.18:1, which fails AA. Dark
+     surfaces set --lamp-ink to the soft night ink; light surfaces leave it at the
+     default. */
+  color: var(--lamp-ink, var(--color-ink-soft));
+}
+
+/* Status lamp.
+ *
+ * Red was the wrong colour for "running": every convention a developer already has
+ * reads red as stopped, failed or destructive, and a screenshot reviewer flagged it
+ * immediately. Live state is green; red is reserved for the one thing it should mean,
+ * which is "needs you" or "broken". The chroma token stays --color-live because it is
+ * still the site's single accent, used for the lamp ring and for warnings.
+ */
+:root {
+  /*
+   * Lamps. On paper these were dark ink on a pale wash; on a dark page the relationship inverts — the lamp is the
+   * light source, so the dot is the bright thing and the wash is a faint tint of the same hue.
+   *
+   * `paused` is amber, not grey: a paused machine is still costing money and is still recoverable, which is a state
+   * worth seeing, not a disabled one.
+   */
+  --color-lamp-paused: #bdbdbd;
+  --color-lamp-paused-wash: #292929;
+  /* Green, and the one place the page carries a hue. A running machine is the
+     product's only live state, so it is green; the neutral
+     grey this used to be read as "on" rather than "working". */
+  --color-lamp-live: #4ec98d;
+  --color-lamp-live-wash: #1d3a2c;
+}
+
+.lamp::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-lamp-live);
+  box-shadow: 0 0 0 3px var(--color-lamp-live-wash);
+}
+
+.lamp--idle::before {
+  background: var(--color-ink-faint);
+  box-shadow: none;
+}
+
+/* Amber, not red: a paused machine is a normal state, not a fault. */
+/* The paused lamp was a hard-coded hex pair, which meant the contrast gate — which reads tokens —
+   measured a value the stylesheet did not use. A colour that exists only in a rule is a colour nobody
+   tests. Promoted to tokens so both the rule and the gate see the same thing. */
+.lamp--paused::before {
+  background: var(--color-lamp-paused);
+  box-shadow: 0 0 0 3px var(--color-lamp-paused-wash);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lamp--live::before {
+    animation: lamp 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ── buttons ────────────────────────────────────────────────────────── */
+
+/* ── buttons ─────────────────────────────────────────────────────────────
+ *
+ * Pill, bone, and small. The primary control is a filled bone pill with 14px text, and that shape is doing
+ * real work: a rectangle with a 4px radius reads as a form control, a pill reads as a command. Nothing here has a
+ * gradient, a shadow, or a transition on more than one property.
+ *
+ * `550` was the old weight, which no Geist file provides — the browser was rounding it to 600 and the labels were
+ * heavier than every heading on the page.
+ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.05rem;
+  border: 1px solid var(--color-bone);
+  border-radius: var(--radius-control);
+  background: var(--color-bone);
+  color: var(--color-void);
+  font-size: var(--text-small);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.btn:hover {
+  background: #fff;
+  border-color: #fff;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+/* Secondary: a hairline on the page's own surface. No fill, because two filled buttons side by side is two primaries. */
+.btn--quiet {
+  background: transparent;
+  color: var(--color-ink);
+  border-color: var(--color-rule-strong);
+}
+
+.btn--quiet:hover {
+  background: var(--color-raised);
+  border-color: var(--color-ink-faint);
+  color: var(--color-ink);
+}
+
+/* Large, for the one place a page opens. */
+.btn--lg {
+  padding: 0.75rem 1.4rem;
+  font-size: var(--text-body);
+}
+
+/* ── layout ─────────────────────────────────────────────────────────── */
+
+.wrap {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-inline: clamp(1.15rem, 4vw, 2.5rem);
+}
+
+.wrap--narrow {
+  max-width: 720px;
+}
+
+/* Vertical rhythm between major bands. One scale, so sections never argue. */
+.band {
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.band--tight {
+  padding-block: clamp(2rem, 4vw, 3rem);
+}
+
+/* ── prose (guides, compare, legal) ─────────────────────────────────── */
+
+.prose {
+  max-width: 72ch;
+  font-size: 1.0125rem;
+  line-height: 1.68;
+}
+
+.prose > * + * {
+  margin-top: 1.05em;
+}
+
+.prose h2 {
+  font-size: var(--text-h2);
+  margin-top: 2.2em;
+}
+
+.prose h3 {
+  font-size: var(--text-h3);
+  margin-top: 1.8em;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.35em;
+}
+
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+.prose code {
+  font-size: 0.9em;
+  padding: 0.1em 0.34em;
+  border: var(--rule-w) solid var(--color-rule);
+  border-radius: 3px;
+  background: var(--color-raised);
+}
+
+.prose pre {
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border: var(--rule-w) solid var(--color-rule);
+  border-radius: var(--radius-plate);
+  background: var(--color-night);
+  color: var(--color-ink);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.prose pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.prose blockquote {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 2px solid var(--color-rule-strong);
+  color: var(--color-ink-soft);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.prose th,
+.prose td {
+  border-bottom: var(--rule-w) solid var(--color-rule);
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+}
+
+.prose th {
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  font-size: var(--text-micro);
+}
+
+/* ── skip link ──────────────────────────────────────────────────────── */
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 0.7rem 1rem;
+  background: var(--color-ink);
+  color: var(--color-night);
+  text-decoration: none;
+}
+
+.skip:focus {
+  left: 0.75rem;
+  top: 0.75rem;
+}
+
+/* Text for screen readers only. Used for the app's h1 (the workspace has no visible
+   page title of its own) and for state that is conveyed by a coloured dot, so the
+   information is not colour-only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── the ask dialog ─────────────────────────────────────────────────────
+ *
+ * A `<dialog>` rather than `window.prompt`, so the question can be read at the size the rest of the product uses and
+ * does not block the browser's thread while it is open. On the machine-plate palette: same rule colour, same mono
+ * numerals as the billing amounts, so it looks like part of the page rather than an interruption.
+ */
+.ask {
+  /*
+   * **`margin: auto` is not decoration.** A `<dialog>` shown with `showModal()` is positioned by the platform, and
+   * centring comes from the user-agent rule `dialog { margin: auto }` combined with `position: fixed` and a width under
+   * the viewport. Setting `margin` anywhere in a custom rule — or inheriting `margin: 0` from a reset — pins it to the
+   * top-left corner, which is what happened: the dialog appeared at x:0 y:0 in a 1280px window.
+   *
+   * `inset` is stated too, so the behaviour does not depend on the user-agent sheet of whatever browser this runs in.
+   */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(30rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  padding: 0;
+  max-width: min(30rem, calc(100vw - 2rem));
+  color: var(--color-ink);
+  background: var(--color-night);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 4%), 0 12px 32px rgb(0 0 0 / 12%);
+}
+
+.ask::backdrop {
+  background: rgb(18 20 26 / 32%);
+}
+
+.ask__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.ask__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ask__label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--color-ink-soft);
+}
+
+.ask__input {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  padding: 0.5rem 0.625rem;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--color-night);
+}
+
+.ask__input:focus-visible {
+  outline: 2px solid var(--color-live);
+  outline-offset: 1px;
+  border-color: var(--color-live);
+}
+
+.ask__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-faint);
+}
+
+.ask__hint code {
+  font-family: var(--font-mono);
+  color: var(--color-ink);
+  background: var(--color-lifted);
+  padding: 0.1rem 0.3rem;
+  border-radius: 2px;
+}
+
+/* Empty until something goes wrong, so it takes no space in the common case. */
+.ask__note:empty {
+  display: none;
+}
+
+.ask__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink);
+}
+
+.ask__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* ── buttons ────────────────────────────────────────────────────────────
+ *
+ * `ws-btn` was used by every actionable control in the workspace and **defined nowhere**, so all of them rendered as
+ * the browser's default bevel: light grey gradient, no relationship to the type scale, and Cancel indistinguishable from
+ * Delete my account. Visible in a screenshot of the new dialog and nowhere in the code, which is why it survived.
+ *
+ * Three levels, and the difference between them is weight rather than colour: a primary action is the only one with a
+ * filled surface, and a destructive one is marked by a colour that is used for nothing else.
+ */
+.ws-btn {
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 2px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ws-btn:hover:not(:disabled) {
+  border-color: var(--color-ink-faint);
+  background: var(--color-raised);
+}
+
+.ws-btn:focus-visible {
+  outline: 2px solid var(--color-live);
+  outline-offset: 1px;
+}
+
+.ws-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ws-btn[data-busy="true"] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* The primary action in a dialog or a form: the only filled button on the page — except a destructive one, which is
+   excluded here rather than overridden later. `.ask .ws-btn[type="submit"]` outranks `.ws-btn--danger` by specificity,
+   so a rule placed after it does not win; the selector has to say what it does not apply to. */
+.ask .ws-btn[type="submit"]:not(.ws-btn--danger) {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-raised);
+}
+
+/* Stays white on hover, press and while working: the surface is dark, so a darker fill reads as the button switching off. */
+.ask .ws-btn[type="submit"]:not(.ws-btn--danger):hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
+}
+
+.ask .ws-btn[type="submit"]:not(.ws-btn--danger)[data-busy="true"] {
+  opacity: 0.8;
+}
+
+/* Cancel: no border, so it reads as "go back" rather than as a second choice of equal weight. */
+/* A filled (white) button stays white under the pointer. The plain hover above outranks the pages' own
+   `.ws-btn--primary:hover`, so without this an Install or Create button turned dark on hover and read as switched off. */
+.ws-btn.ws-btn--primary:hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
+  color: var(--color-void);
+}
+
+.ws-btn.ws-btn--quiet {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-weight: 400;
+}
+
+.ws-btn.ws-btn--quiet:hover:not(:disabled) {
+  background: var(--color-raised);
+  border-color: transparent;
+  color: var(--color-ink);
+}
+
+/* Destructive: the accent is a border and a text colour here only, never a filled surface — at 4.06:1 it does not
+   carry white text, and a red button that fails contrast is worse than a quiet one. Weight comes from the 2px border
+   and the wash on hover, so it is unmistakably the destructive option without being the most prominent thing on
+   screen — the mistake a screenshot review caught in the first version. */
+.ws-btn.ws-btn--danger {
+  border: 2px solid var(--color-live);
+  color: var(--color-live);
+  font-weight: 600;
+}
+
+.ws-btn.ws-btn--danger:hover:not(:disabled) {
+  background: var(--color-live-wash);
+  border-color: var(--color-live);
+  color: var(--color-live);
+}
+
+/* The marketing header is fixed and transparent, so it floats over the hero on
+   the homepage. Any page without that hero needs the nav's height back as top
+   space, or its first heading slides underneath the logo. The value is the nav
+   offset (0.85rem) plus its row height (4.75rem). */
+body:not(.has-overlay-nav):not(.is-bare) #main {
+  padding-top: 5.6rem;
+}
+
+@media (max-width: 560px) {
+  body:not(.has-overlay-nav):not(.is-bare) #main {
+    padding-top: 4.85rem;
+  }
+}

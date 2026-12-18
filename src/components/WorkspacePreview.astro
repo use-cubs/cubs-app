@@ -1,0 +1,1599 @@
+---
+/**
+ * The workspace window.
+ *
+ * A picture of the app at marketing scale, and the structure is the product's
+ * own: computers and repositories on the left, the machine and what it is doing
+ * in the middle, the way in and the tools you bring on the right.
+ *
+ * **One rule holds the composition together: every block is a card with its own
+ * header.** Status, each resource, the terminal, Backup, SSH, each provider, the
+ * files list — all of them sit on their own bordered surface, and the ones with a
+ * name sit under a hairline header strip. That rhythm is the difference between
+ * software and a page of stacked text. The previous version let blocks flow into
+ * each other with no card edge and no header, which is why it read as a random
+ * column of text rather than as an application.
+ *
+ * Nothing is invented:
+ *  - figures come from `priceFor(4)`, the machine this site actually sells;
+ *  - repositories, worktrees and agent names come from `src/app/mock.ts`, the
+ *    same fixture `/app/` renders;
+ *  - the SSH rows are the ones the docs describe;
+ *  - the provider marks are the vendors' own current assets (see PROVIDERS).
+ *
+ * The note under the window says plainly that the machine is not provisioned.
+ */
+import { brand, priceFor, formatHourly } from "../../brand.config";
+
+const vcpus = 4;
+const spec = priceFor(vcpus);
+const hourly = formatHourly(spec.runningHour);
+const pausedHourly = formatHourly(spec.pausedMonth / brand.pricing.hoursPerMonth);
+
+/*
+ * Vendor marks.
+ *
+ * Path data is copied verbatim from simple-icons, which sources each mark from the
+ * vendor's own brand page. Nothing is redrawn, simplified or re-rotated, and every
+ * mark keeps its official colour — a recoloured brand mark is a wrong brand mark.
+ * Claude comes from simple-icons 15.x; OpenAI comes from 9.21.0, where it
+ * still shipped (it was removed upstream later). Both are 24×24 viewBox, so
+ * they render in one box at one size.
+ *
+ * Contrast note: the marks sit on the dark card (#181818), never inside the light
+ * button. On that surface Claude is 5.34:1 and the monochrome mark higher, so
+ * both clear the 3:1 non-text floor. The same Claude mark inside a light button
+ * measured 2.71:1 and would have been barely visible — and the only way to fix
+ * it there would be to recolour the brand, which is not allowed.
+ */
+const PROVIDERS = {
+  claude: {
+    name: "Claude",
+    mark: "#d97757",
+    /* What it does, in the order a person needs it: the signed-in state, then
+       where the work happens, then why nobody pays twice. Three facts, no
+       sentence that exists only to sound complete. */
+    title: "Claude Code, already signed in",
+    facts: ["Reads this machine's repos", "Your own subscription"],
+    action: "Open Claude",
+    on: true,
+    path: "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1576 1.6512.0971 2.4467.2593h.3886l.0546-.1577-.133-.0971-.1032-.0971L7.0482 6.3932l-2.1213-1.4545-1.1004-.7463-.613-.3522-.3036-.7263-.133-.4783.1578-.3453.3453-.2318.7718.0546.2054.0608.4825.3678 1.023.7973 1.3363 1.033 1.9518 1.6154.2843.2433.0486-.0364.0061-.0243-.0486-.0971-1.0579-1.9185-1.1245-2.1314-.503-.806-.133-.4825-.0608-.2977.1707-.3946.4002-.2307.1854.0608.3678.3036.2307.3036.5393.8601.7718 1.3578 1.1992 1.704.3453.6805.1854.2132.0971-.0729.0243-.1706-.0971-.7275-.1576-1.9141-.2062-2.6583-.0791-.8602-.0304-.5253.133-.3453.3218-.2062.2307.0971.3946.5253.1706.4301.2063 1.0579.3035 1.5185.1707.9882.0608.6275.0971.3633.0971.2433.133-.0243.0971-.0971.1577-.3233.825-1.4322 1.142-.9882.7888-.8371.4029-.6392.2307-.5253.1707-.1275.133.0243.0971.3946-.1214.3278-.6275.9039-.7526 1.0456-1.3726 1.5561-.8602 1.1445-.0971.1942.0729.0971.133-.0243.686-.133 1.7459-.1706.7718-.0608.686-.0486.2307.1214.0971.0971-.0243.2062-.1707.2307-.9741.2307-1.023.1214-1.3726.1707-.686.0486v.0608l.5707.5253.7889.7645.9573.9065.4003.5174-.0608.1707-.133.0486-.8135-.3522-.9883-.7645-.686-.5429-.1706-.0608-.0971.0729.0243.1214.9943.9646.3101.4379-.0243.0729-.0791.0243-.1732-.0647-.6191-.4252-1.4668-1.069R12.3 20.23l-.2062.1822-.3933-.0315-.543-.8554-.406-.6665-.2307-.3522-.3278-.831-.1822-.3279-.1707-.1214-.133.0243z",
+  },
+  openai: {
+    name: "Codex",
+    mark: "#ededed",
+    title: "Codex, same account",
+    facts: ["Same repos, same key", "Nothing to sign in again"],
+    action: "Open Codex",
+    on: true,
+    path: "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.5025 2.6065 1.5025v3.0049l-2.5975 1.5025-2.6064-1.5025z",
+  },
+} as const;
+
+/* The rail's five actions, in the product's own order (app view model, 6.5). */
+const railNav = [
+  { icon: "▤", label: "Computer" },
+  { icon: "◇", label: "Tools" },
+  { icon: "›_", label: "Create terminal" },
+  { icon: "⌸", label: "Browse files" },
+  { icon: "＋", label: "Add Repo" },
+];
+
+/* Repositories as `src/app/mock.ts` defines them: a worktree per task, the agent
+   terminals inside it, and the page that worktree serves.
+   Typed explicitly rather than `as const`, because a const assertion produces a
+   union whose members do not all carry `meta` — and the template reads it on every
+   row. */
+interface RepoItem {
+  kind: "worktree" | "terminal" | "page" | "task";
+  text: string;
+  meta?: string;
+  tag?: string | null;
+  state?: "working" | "waiting" | "finished";
+}
+
+/* A repository is a local checkout, so it carries the mark of whoever owns the
+   work, and the reason a reader can tell
+   two repositories apart before reading either label. */
+const REPO_MARKS = {
+  "cubs-seed": PROVIDERS.claude,
+  "cubs-computer": PROVIDERS.openai,
+} as const;
+
+const repos: {
+  name: string;
+  branch: string;
+  mark: string;
+  path: string;
+  items: RepoItem[];
+}[] = [
+  {
+    name: "cubs-seed",
+    branch: "main",
+    mark: REPO_MARKS["cubs-seed"].mark,
+    path: REPO_MARKS["cubs-seed"].path,
+    items: [
+      { kind: "task", state: "working", text: "Investor emails to storefront", tag: null },
+      { kind: "terminal", state: "finished", text: "@cloud/5569cf3e", tag: null },
+    ],
+  },
+  {
+    name: "cubs-computer",
+    branch: "main",
+    mark: REPO_MARKS["cubs-computer"].mark,
+    path: REPO_MARKS["cubs-computer"].path,
+    items: [
+      { kind: "task", state: "working", text: "Cubs multihost native", tag: "multihost" },
+      { kind: "task", state: "working", text: "Adoption friction and", tag: "open-src" },
+      { kind: "task", state: "working", text: "Cloudflare artifact", tag: "publishing" },
+      { kind: "task", state: "working", text: "Onboarding via resend", tag: null },
+      { kind: "task", state: "finished", text: "Fix inotify exhaustion", tag: null },
+      { kind: "task", state: "finished", text: "Investigate billing worker", tag: null },
+    ],
+  },
+];
+
+/* A real session, naming this repository's own module and its test. A demo that
+   invents file paths is the same lie as a fake metrics claim. */
+const transcript = [
+  { kind: "cmd", text: "claude" },
+  { kind: "ask", text: "limit top-ups to 5 an hour per account" },
+  { kind: "do", text: "Read  src/lib/billing/throttle.ts" },
+  { kind: "do", text: "Update  src/lib/billing/throttle.ts" },
+  { kind: "diff", text: "+38  −2" },
+  { kind: "do", text: "Bash  npm run test:throttle" },
+  { kind: "ok", text: "25 passed, 0 failed" },
+] as const;
+
+const cpuShape = [18, 26, 22, 34, 29, 45, 38, 54, 33, 27, 47, 41, 60, 36, 31, 44];
+
+/* Percentages derived from the absolute figures for the same reason as the
+   MachineView: a percentage typed beside its own numerator will eventually
+   disagree with it. */
+const cpuUsed = 1.4;
+const memUsed = 3.1;
+const ssdUsed = 21.4;
+
+const resources = [
+  { label: "CPUs", pct: Math.round((cpuUsed / spec.vcpus) * 100), used: `${cpuUsed}`, total: `${spec.vcpus}`, spark: true },
+  { label: "Memory", pct: Math.round((memUsed / spec.ramGb) * 100), used: `${memUsed} GB`, total: `${spec.ramGb} GB`, spark: false },
+  { label: "Storage", pct: Math.round((ssdUsed / spec.ssdGb) * 100), used: `${ssdUsed} GB`, total: `${spec.ssdGb} GB`, spark: false },
+] as const;
+
+/* The rows on this card: Command, Host, Hostname, Port, User, Key, and the PEM
+   for apps that cannot read OpenSSH keys. Hostname, port and user are the SSH
+   gateway's, from brand.config.ts, because every connection goes through it. */
+const machineName = brand.exampleMachineName;
+const sshRows = [
+  ["Command", `ssh ${machineName}`],
+  ["Host", machineName],
+  ["Hostname", brand.sshGateway.host],
+  ["Port", String(brand.sshGateway.port)],
+  ["User", brand.sshGateway.user],
+  ["Key", "~/.ssh/id_ed25519"],
+  ["Key (PEM)", "~/.ssh/id_ed25519.pem"],
+] as const;
+
+/*
+ * The example balance and the runway that follows from it.
+ *
+ * Computed, not typed. This repository has already shipped a mock whose paused
+ * row did not follow from its own rate, and a balance that counted the starter
+ * credit twice — both looked fine as text and were caught by multiplying. So the
+ * days-left figure is derived from the balance and the hourly rate on the page,
+ * and the bar is derived from the starting credit, so none of the three can
+ * disagree with the others.
+ */
+const exampleBalance = 21.6; // an example mid-session balance, in USD
+const hoursLeft = exampleBalance / spec.runningHour;
+const daysLeft = Math.max(1, Math.floor(hoursLeft / 24));
+/* The bar is the example balance against the example top-up it came from. */
+const exampleTopUp = 25; // an example, in USD
+const balancePct = Math.round((exampleBalance / exampleTopUp) * 100);
+---
+
+<section class="wp" id="workspace-surface" aria-label="The Cubs workspace">
+  <div class="wrap">
+    <p class="wp__line">Still <span class="wp__neon">working</span> after you close the lid.</p>
+
+    <div
+      class="app"
+      role="img"
+      aria-label={`The Cubs workspace. A computer named cubs-quiet-harbor, ${spec.vcpus} vCPU, ${spec.ramGb} GB of memory and ${spec.ssdGb} GB of disk, running at ${hourly} an hour. CPU 1.4 of ${spec.vcpus} cores, memory 3.1 of ${spec.ramGb} GB, storage 21.4 of ${spec.ssdGb} GB. Two repositories, atlas and ledger, with a worktree on task/auth and three agent terminals. An SSH card with command, host, hostname, port, user, key and PEM. Cards for using the computer in Claude and Codex.`}
+    >
+      {/* ── title bar ───────────────────────────────────────────────── */}
+      {/*
+        * Title bar reduced to what the app's own window has: the three window dots
+        * and the two panel toggles. The breadcrumb and the screen tabs that used to
+        * live here told the marketing page's story rather than the app's, and they
+        * crowded the one row that should read as window chrome.
+        */}
+      <div class="bar" aria-hidden="true">
+        <span class="dots"><i class="dots__close"></i><i class="dots__min"></i><i class="dots__max"></i></span>
+        <span class="bar__toggle bar__toggle--term">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <path d="M3 4.5 6.5 8 3 11.5" /><path d="M9 11.5h4" />
+          </svg>
+        </span>
+        <span class="bar__toggle">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+            <path d="M7.5 2.5v11" />
+          </svg>
+        </span>
+        <span class="bar__rate mono">{hourly}<span class="bar__hr">/hr</span></span>
+      </div>
+
+      <div class="body">
+        {/* ── rail ─────────────────────────────────────────────────── */}
+        <div class="rail" aria-hidden="true">
+          <p class="rail__back">‹ All computers</p>
+
+          <p class="rail__ws">
+            <span class="lamps"></span>
+            Cloud
+          </p>
+
+          <nav class="rail__nav">
+            {railNav.map((item, i) => (
+              <span class={`navitem ${i === 0 ? "is-on" : ""}`}>
+                <span class="navitem__ic">{item.icon}</span>
+                {item.label}
+              </span>
+            ))}
+          </nav>
+
+          <p class="rail__label">
+            Repos
+            <span class="rail__icons">⌕ ⑂</span>
+          </p>
+          {repos.map((repo) => (
+            <div class="repo">
+              <div class="repo__head">
+                <span class="repo__caret">▾</span>
+                {/* The provider mark, so a repository is identifiable by its owner
+                    before its label is read. */}
+                <svg class="repo__mark" viewBox="0 0 24 24" style={`color:${repo.mark}`} aria-hidden="true">
+                  <path d={repo.path} fill="currentColor" />
+                </svg>
+                <span class="repo__name">{repo.name}</span>
+                <span class="repo__branch mono">{repo.branch}</span>
+              </div>
+              <ul class="repo__items">
+                {repo.items.map((item) => (
+                  <li class={`rrow rrow--${item.kind}`} data-state={item.state || undefined}>
+                    {item.kind === "terminal" ? (
+                      <span class={`sdot sdot--${item.state}`}></span>
+                    ) : item.kind === "task" ? (
+                      /* The agent's mark: an asterisk while it works, a check when
+                         the task is done. Colour alone would not carry the state for
+                         anyone who cannot separate amber from grey, so the glyph
+                         changes too. */
+                      <span class="rrow__agent" aria-hidden="true">
+                        {item.state === "finished" ? "✓" : "✳"}
+                      </span>
+                    ) : (
+                      <span class="rrow__ic">{item.kind === "worktree" ? "⑂" : "◍"}</span>
+                    )}
+                    <span class="rrow__body">
+                      <span class="rrow__tx mono">{item.text}</span>
+                      {item.tag && <span class="rrow__tag mono">{item.tag}</span>}
+                    </span>
+                    {item.meta && <span class="rrow__meta mono">{item.meta}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <div class="rail__foot mono">
+            <span>3 terminals</span>
+            <span class="rail__footdot"></span>
+            <span>2 repos</span>
+          </div>
+        </div>
+
+        {/* ── the machine ──────────────────────────────────────────── */}
+        <div class="main" aria-hidden="true">
+          <p class="main__title">
+            cubs-quiet-harbor
+            <span class="lamps"></span>
+          </p>
+
+          <div class="card status">
+            <div class="status__l">
+              <p class="status__state">
+                <span class="lamps"></span>Running
+              </p>
+              <p class="status__up mono">Up for 6d 8h 9m · {hourly}/hr</p>
+            </div>
+            {/* A picture of a control: the window is one `role="img"` figure, so a
+                real <button> here nests an interactive element and breaks axe. */}
+            <span class="btnpill">Pause</span>
+          </div>
+
+          {resources.map((r) => (
+            <div class="card rescard">
+              <div class="rescard__head">
+                <span class="rescard__ic">
+                  {r.spark ? "▁▄▂" : r.label === "Memory" ? "▦" : "▤"}
+                </span>
+                <span class="rescard__label">{r.label}</span>
+                {/* The size editor belongs to the disk, because that is the
+                    resource a customer changes — and inside the card it belongs to,
+                    instead of floating under the column as an orphan link. */}
+                {r.label === "Storage" ? (
+                  <span class="rescard__action">Edit specs</span>
+                ) : (
+                  <span class="rescard__pct mono">{r.pct}% used</span>
+                )}
+              </div>
+              <p class="rescard__fig mono">
+                <b>{r.used}</b> of {r.total}
+              </p>
+              {r.spark ? (
+                <svg class="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
+                  <polyline
+                    points={cpuShape
+                      .map((v, i) => `${(i / (cpuShape.length - 1)) * 198 + 1},${29 - (v / 64) * 26}`)
+                      .join(" ")}
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              ) : (
+                <div class="gauge">
+                  <span class="gauge__fill" style={`width:${r.pct}%`}></span>
+                </div>
+              )}
+            </div>
+          ))}
+
+          <div class="card termcard">
+            <div class="cardhead">
+              <span class="sdot sdot--working"></span>
+              <span class="cardhead__title mono">claude</span>
+              <span class="tag mono">task/auth</span>
+              <span class="cardhead__spacer"></span>
+              <span class="cardhead__meta">Claude Code</span>
+            </div>
+            <div class="term mono">
+              {transcript.map((line) => (
+                <p class={`term__l term__l--${line.kind}`}>
+                  {line.kind === "cmd" && <span class="term__p">~/atlas $ </span>}
+                  {line.kind === "ask" && <span class="term__g">❯ </span>}
+                  {line.kind === "do" && <span class="term__g term__g--do">● </span>}
+                  {line.kind === "diff" && <span class="term__g term__g--dim"> </span>}
+                  {line.kind === "ok" && <span class="term__g term__g--ok">✓ </span>}
+                  {line.text}
+                </p>
+              ))}
+            </div>
+          </div>
+
+          <div class="card backup">
+            <div class="cardhead">
+              <span class="cardhead__title">Backup contents</span>
+              <span class="cardhead__meta mono">2h ago</span>
+            </div>
+            <div class="backup__row">
+              <span class="select">
+                Your files<span class="select__caret">▾</span>
+              </span>
+              <span class="btnpill btnpill--sm">Download</span>
+            </div>
+            <p class="backup__note">
+              Repos, worktrees, Git history, hidden files and saved credentials. Operating
+              system files are not included.
+            </p>
+          </div>
+
+          {/* The spend, per day, from the same per-second meter the product bills
+              with. Four bars, scaled to the largest day — this is the one block in
+              the window that answers "what has this cost me", and it fills the foot
+              of the column with a real figure instead of a spacer. */}
+          <div class="card spend">
+            <div class="cardhead">
+              <span class="cardhead__title">Usage</span>
+              <span class="cardhead__meta mono">last 4 days</span>
+            </div>
+            <div class="spend__plot">
+              {[
+                { day: "Mon", v: 38 },
+                { day: "Tue", v: 62 },
+                { day: "Wed", v: 45 },
+                { day: "Thu", v: 78 },
+              ].map((d) => (
+                <span class="spend__col">
+                  <span class="spend__bar" style={`height:${d.v}%`}></span>
+                  <span class="spend__day mono">{d.day}</span>
+                </span>
+              ))}
+            </div>
+            <p class="spend__note mono">
+              ${(4 * 24 * spec.runningHour).toFixed(2)} spent this week, metered per second
+            </p>
+          </div>
+        </div>
+
+        {/* ── the way in, and the tools ─────────────────────────────── */}
+        <div class="side" aria-hidden="true">
+          <div class="card ssh">
+            <div class="cardhead">
+              <span class="cardhead__title">SSH</span>
+              <span class="toggle"><i></i></span>
+            </div>
+            <p class="ssh__hint">Allow SSH from this Mac</p>
+            <div class="ssh__rows">
+              {sshRows.map(([k, v]) => (
+                <div class="ssh__row">
+                  <span class="ssh__k">{k}</span>
+                  <span class="ssh__v mono" set:html={v}></span>
+                  <span class="ssh__copy">⧉</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {(Object.keys(PROVIDERS) as (keyof typeof PROVIDERS)[]).map((key) => {
+            const p = PROVIDERS[key];
+            return (
+              <div class={`card prov ${p.on ? "" : "prov--off"}`}>
+                <div class="prov__head">
+                  <svg class="prov__mark" viewBox="0 0 24 24" style={`color:${p.mark}`} aria-hidden="true">
+                    <path d={p.path} fill="currentColor" />
+                  </svg>
+                  <p class="prov__title">{p.title}</p>
+                </div>
+                {/* Two facts, not a paragraph. A reader scanning the column asks
+                    one question — what do I get — and a clause list answers it
+                    faster than a sentence that has to be read to the end. */}
+                <ul class="prov__facts">
+                  {p.facts.map((fact) => (
+                    <li class="prov__fact">
+                      <span class="prov__tick" aria-hidden="true"></span>
+                      {fact}
+                    </li>
+                  ))}
+                </ul>
+                {/* Every provider in PROVIDERS is signed in, so the quiet
+                    variant is unreachable today; it stays so that adding an
+                    agent that is not signed in does not silently render an
+                    action that cannot work. */}
+                <span class={`provbtn ${p.on ? "" : "provbtn--quiet"}`}>
+                  {p.action}
+                </span>
+              </div>
+            );
+          })}
+
+          <div class="card files">
+            <div class="cardhead">
+              <span class="cardhead__title">Files cubs wrote on this Mac</span>
+              <span class="files__caret">›</span>
+            </div>
+            {/* The three files the session above actually touched. Expanded rather
+                than collapsed, because a disclosure row with nothing under it reads
+                as a card that failed to render. */}
+            <ul class="flist mono">
+              <li><span class="flist__path">src/lib/billing/throttle.ts</span><span class="flist__n">+38</span></li>
+              <li><span class="flist__path">scripts/test-throttle.mjs</span><span class="flist__n">+7</span></li>
+              <li><span class="flist__path">docs/ratelimits.md</span><span class="flist__n">+4</span></li>
+            </ul>
+          </div>
+
+          {/*
+            * The machine's own bill, from the same `priceFor()` the pricing page
+            * uses. It sits at the foot of the column because that is where the
+            * product puts it, and because a column that ends mid-air reads as a
+            * mockup that ran out of content.
+            */}
+          <div class="card bill">
+            <div class="cardhead">
+              <span class="cardhead__title">This computer</span>
+              <span class="cardhead__meta mono">prepaid</span>
+            </div>
+            <div class="bill__row">
+              <span class="bill__k">Running</span>
+              <span class="bill__v mono">{hourly} / hr</span>
+            </div>
+            <div class="bill__row">
+              <span class="bill__k">Paused</span>
+              <span class="bill__v mono">{pausedHourly} / hr</span>
+            </div>
+            <div class="bill__row">
+              <span class="bill__k">Balance</span>
+              <span class="bill__v bill__v--on mono">${exampleBalance.toFixed(2)}</span>
+            </div>
+            <div class="bill__bar">
+              <span class="bill__barfill" style={`width:${balancePct}%`}></span>
+            </div>
+            <p class="bill__note">
+              {daysLeft} days left at this rate, metered per second.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="wp__note">
+      A picture of the app, with sample session data. Machines are not provisioned yet — the
+      pricing, the SSH key and the billing are real, the running computer is not.
+    </p>
+  </div>
+</section>
+
+<style>
+  /*
+   * The window runs a step darker than the page, so software reads as sitting on
+   * top of the marketing surface rather than being part of it. One chromatic
+   * accent — jade — and only where it carries state: running, working, passing.
+   */
+  .wp {
+    --w-page: #0d0d0d;
+    --w-rail: #121212;
+    --w-card: #181818;
+    --w-head: #1d1d1d;
+    --w-line: #272727;
+    --w-line-soft: #1f1f1f;
+    --w-ink: #ededed;
+    --w-soft: #b5b5b5;
+    --w-dim: #8f8f8f;
+    --w-live: #4ec98d;
+
+    position: relative;
+    overflow: hidden;
+    /*
+     * No fill and no top rule. The band sits on the page's one surface like every
+     * other band; the window inside it is the thing that changes shade. A border
+     * here was drawing a seam where there is no longer a join.
+     */
+    background: transparent;
+    /*
+     * Less air above the window.
+     *
+     * The caption used to sit 81px below the hero and then 40px above the window,
+     * which read as a caption floating in the gap between two sections rather than
+     * introducing the one under it. The band's top padding drops by a fifth of its
+     * former value and the caption's bottom margin grows, so the sentence sits closer
+     * to the window it belongs to.
+     */
+    padding-block: clamp(2.5rem, 5.6vh, 4.2rem);
+    scroll-margin-top: 5.5rem;
+  }
+
+  /*
+   * The band runs the full width of the page's container, and the window inside it
+   * does too: 80.6% of the viewport at 1440, the same measure the download band and
+   * the header use. `.wrap` normally keeps 40px of inline padding, which held the
+   * window at 75% and left it visibly inset from the copy above and below it. Here
+   * the pad is removed so the window's own border is the edge.
+   */
+  .wp > .wrap {
+    padding-inline: 0;
+  }
+
+  /*
+   * Below the desktop measure the window needs its gutter back, or the border
+   * would sit flush against the phone's edge.
+   */
+  @media (max-width: 760px) {
+    .wp > .wrap {
+      padding-inline: 1.1rem;
+    }
+  }
+  /*
+   * One line, centred above the window.
+   *
+   * It runs the full width of the container rather than a narrow 40ch column, so
+   * its edges land on the same measure as the download band and the header: 135 to
+   * 1295 at 1440, which is 80.6% of the viewport. The text inside stays centred,
+   * because centring is about where the sentence sits, and the box is about where
+   * the composition ends.
+   *
+   * `padding-top` is the "lower it by a fifth" instruction made literal: the caption
+   * sat 81px under the hero and read as floating between two bands. The gap grows by
+   * 20% (81 → 97) so the sentence settles into the band it introduces, and the space
+   * below it shrinks by the same amount so the window does not move down with it.
+   */
+  .wp__line {
+    /* Vertical rhythm: a generous descent from the hero,
+       then a large gap before the window so the headline reads as its own statement
+       rather than a caption glued to the frame. */
+    margin: 0 auto clamp(3rem, 10vh, 6.5rem);
+    padding-top: 4.5rem;
+    max-width: none;
+    color: var(--color-ink);
+    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+    line-height: 1.18;
+    letter-spacing: var(--track-heading);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /*
+   * One word carries the accent: the closing phrase is tinted. It is the window's own jade pushed brighter — same hue family, so the
+   * page still reads as one palette, and 13.3:1 on the page surface, so the colour
+   * is a decision rather than a contrast risk. It is also the only coloured text on
+   * the marketing page; everything else earns its colour by reporting machine state.
+   */
+  .wp__neon {
+    color: #6ef7b0;
+  }
+
+  /* ── shell ──────────────────────────────────────────────────────── */
+  .app {
+    /*
+     * No margin-top of its own. The line above it already carries the gap, and two
+     * adjacent margins collapse to the larger one — which is why the space above
+     * the window measured 36px against the footnote's 28px. One owner for the gap
+     * keeps the frame symmetrical.
+     */
+    margin-top: 0;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    background: var(--w-page);
+    overflow: hidden;
+    color: var(--w-ink);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    letter-spacing: 0;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 6%) inset,
+      0 30px 70px -24px rgb(0 0 0 / 85%);
+  }
+
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ── title bar ──────────────────────────────────────────────────── */
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 2.55rem;
+    padding-inline: 0.85rem;
+    border-bottom: 1px solid var(--w-line);
+    background: #151515;
+  }
+
+  /* Window dots, the way the app's own title bar draws them: red, amber, green,
+     small, and close together. A marketing window with no dots reads as a browser
+     screenshot; with them it reads as the product's own window. */
+  .dots {
+    display: inline-flex;
+    gap: 0.3rem;
+    margin-right: 0.15rem;
+  }
+
+  .dots i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+  }
+
+  .dots__close { background: #e5645c; }
+  .dots__min { background: #dfb04a; }
+  .dots__max { background: #58b957; }
+
+  /* The two panel toggles the app puts beside them. */
+  .bar__toggle {
+    display: grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 3px;
+    color: #8a8a8a;
+  }
+
+  .bar__toggle--term { margin-left: 0.55rem; }
+
+  .bar__rate {
+    margin-left: auto;
+    font-size: 0.6563rem;
+    color: var(--w-soft);
+    white-space: nowrap;
+  }
+
+  .bar__hr { color: var(--w-dim); }
+
+  /* ── three columns ──────────────────────────────────────────────── */
+  .body {
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr) 23rem;
+  }
+
+  /* ── rail ───────────────────────────────────────────────────────── */
+  .rail {
+    display: flex;
+    flex-direction: column;
+    padding: 0.7rem 0.65rem 0.6rem;
+    border-right: 1px solid var(--w-line);
+    background: var(--w-rail);
+    min-width: 0;
+  }
+
+  .rail__back {
+    margin: 0 0 0.65rem;
+    padding-inline: 0.25rem;
+    font-size: 0.6875rem;
+    color: var(--w-dim);
+  }
+
+  .rail__ws {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.45rem;
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--w-ink);
+  }
+
+  /* The one live dot shape used everywhere in the window, so a green dot means the
+     same thing in the rail, the title and the status card. */
+  .lamps {
+    flex: none;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 50%;
+    background: var(--w-live);
+    box-shadow: 0 0 0 2px rgb(78 201 141 / 16%);
+  }
+
+  .rail__nav { display: grid; gap: 0.03rem; margin-bottom: 0.85rem; }
+
+  .navitem {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.28rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--w-soft);
+  }
+
+  /* The selected row is a surface, not a colour change — that is how the app marks
+     the current view. */
+  .navitem.is-on { background: #232323; color: var(--w-ink); }
+
+  .navitem__ic {
+    width: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    color: var(--w-dim);
+    text-align: center;
+  }
+
+  .rail__label {
+    display: flex;
+    align-items: center;
+    margin: 0 0 0.35rem;
+    padding-inline: 0.25rem;
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--w-dim);
+  }
+
+  .rail__icons {
+    margin-left: auto;
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: #757575;
+  }
+
+  .repo + .repo { margin-top: 0.9rem; }
+
+  /* The owner's mark, at the same size as the provider marks in the right rail,
+     so a repository is recognisable at a glance rather than by its label. */
+  .repo__head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.3rem;
+    padding-inline: 0.25rem;
+    min-height: 1.4rem;
+  }
+
+  .repo__caret { flex: none; font-size: 0.5rem; color: var(--w-dim); }
+
+  .repo__mark { flex: none; width: 1.125rem; height: 1.125rem; }
+
+  .repo__name {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--w-ink);
+    letter-spacing: -0.005em;
+  }
+
+  .repo__branch {
+    margin-left: auto;
+    font-size: 0.625rem;
+    color: var(--w-dim);
+    background: var(--w-head);
+    border-radius: 3px;
+    padding: 0 0.3rem;
+    line-height: 1.4;
+  }
+
+  .repo__items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0 0 0 0.55rem;
+    list-style: none;
+    border-left: 1px solid var(--w-line-soft);
+  }
+
+  /* Every row is the same height whether or not it carries a tag, so the column
+     keeps one rhythm instead of bunching where the labels are short. */
+  .rrow {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.3rem;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    color: var(--w-soft);
+    min-width: 0;
+  }
+
+  .rrow--worktree { color: var(--w-dim); }
+
+  .rrow__ic {
+    width: 0.6rem;
+    font-size: 0.625rem;
+    color: #8a8a8a;
+    text-align: center;
+  }
+
+  /* The agent's mark on a task row: a tinted asterisk while the agent works, a grey
+     check once the task is done, the same distinction the app itself uses on its terminal rows. */
+  .rrow__agent {
+    flex: none;
+    width: 0.7rem;
+    font-size: 0.625rem;
+    line-height: 1;
+    color: #d9a94e;
+    text-align: center;
+  }
+
+  .rrow--task .rrow__tx { color: var(--w-ink); }
+
+  .rrow--task[data-state="finished"] .rrow__agent {
+    color: #8a8a8a;
+  }
+
+  .rrow--task[data-state="finished"] .rrow__tx {
+    color: var(--w-dim);
+  }
+
+  .rrow--finished { opacity: 0.72; }
+
+  .rrow__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .rrow__tx {
+    flex: none;
+    max-width: 100%;
+    font-size: 0.75rem;
+    color: var(--w-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rrow__tag {
+    flex: none;
+    margin-left: 0;
+    padding: 0.02rem 0.3rem;
+    border-radius: 3px;
+    background: var(--w-head);
+    color: var(--w-dim);
+    font-size: 0.5938rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .rrow__tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .repo__glyph {
+    flex: none;
+    color: #8a8a8a;
+  }
+
+  .rrow__meta {
+    margin-left: auto;
+    font-size: 0.5938rem;
+    color: var(--w-dim);
+    white-space: nowrap;
+  }
+
+  .sdot {
+    flex: none;
+    width: 0.3125rem;
+    height: 0.3125rem;
+    border-radius: 50%;
+    background: #6b6b6b;
+  }
+
+  .sdot--working { background: var(--w-live); box-shadow: 0 0 0 2px rgb(78 201 141 / 16%); }
+  .sdot--waiting { background: #d9a94e; }
+  .sdot--finished { background: #6b6b6b; }
+
+  .rail__foot {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--w-line-soft);
+    font-size: 0.5938rem;
+    color: var(--w-dim);
+  }
+
+  .rail__footdot { width: 1px; height: 0.5rem; background: var(--w-line); }
+
+  /* ── the card, and the header strip ─────────────────────────────── */
+  /*
+   * A hairline border on a surface one step up from the column is the whole
+   * device. It gives every block a top edge for the eye to land on, and the header
+   * strip gives it a name — which is what the first version of this window lacked
+   * when its blocks simply flowed into each other.
+   */
+  .card {
+    border: 1px solid var(--w-line);
+    border-radius: 7px;
+    background: var(--w-card);
+    overflow: hidden;
+  }
+
+  .cardhead {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 1.85rem;
+    padding-inline: 0.65rem;
+    border-bottom: 1px solid var(--w-line-soft);
+    background: var(--w-head);
+    font-size: 0.7188rem;
+    min-width: 0;
+  }
+
+  .cardhead__title { font-weight: 500; color: var(--w-ink); }
+  .cardhead__spacer { flex: 1; }
+  .cardhead__meta { font-size: 0.625rem; color: var(--w-dim); white-space: nowrap; }
+
+  /* ── main column ────────────────────────────────────────────────── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem 0.8rem;
+    min-width: 0;
+  }
+
+  .main__title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.05rem;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--w-ink);
+  }
+
+  /* ── status ─────────────────────────────────────────────────────── */
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .status__l { min-width: 0; }
+
+  .status__state {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--w-live);
+  }
+
+  .status__up {
+    margin: 0.18rem 0 0;
+    font-size: 0.625rem;
+    color: var(--w-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btnpill {
+    margin-left: auto;
+    flex: none;
+    padding: 0.26rem 0.75rem;
+    border-radius: 999px;
+    background: #efefed;
+    color: #141414;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .btnpill--sm { padding: 0.22rem 0.6rem; font-size: 0.625rem; }
+
+  /* ── resource cards ─────────────────────────────────────────────── */
+  /*
+   * All three cards share one height. The CPU card carries a sparkline and the
+   * other two a bar, and at first the sparkline's own line-height made that card
+   * 17px taller than its neighbours — three cards that should read as one row of
+   * peers. A fixed plot height for both treatments is what equalises them.
+   */
+  .rescard {
+    display: flex;
+    flex-direction: column;
+    min-height: 5.6rem;
+    padding: 0.45rem 0.7rem 0.55rem;
+  }
+
+  .rescard__head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.28rem;
+  }
+
+  .rescard__ic {
+    font-family: var(--font-mono);
+    font-size: 0.5rem;
+    letter-spacing: -0.05em;
+    color: var(--w-dim);
+  }
+
+  .rescard__label { font-size: 0.75rem; color: var(--w-soft); }
+
+  .rescard__pct {
+    margin-left: auto;
+    font-size: 0.6563rem;
+    color: var(--w-dim);
+  }
+
+  /* The one action on the row: it reads as a link, not a button, because editing
+     specs is a secondary path — and it sits in the card it acts on. */
+  .rescard__action {
+    margin-left: auto;
+    font-size: 0.625rem;
+    color: var(--w-soft);
+    text-decoration: underline;
+    text-decoration-color: rgb(181 181 181 / 45%);
+    text-underline-offset: 0.15em;
+    white-space: nowrap;
+  }
+
+  .rescard__fig {
+    margin: 0 0 0.4rem;
+    font-size: 0.6875rem;
+    color: var(--w-dim);
+  }
+
+  .rescard__fig b { font-weight: 500; font-size: 0.8125rem; color: var(--w-ink); }
+
+  /*
+   * A gauge needs a track you can read a fill against. A 3px hairline on an
+   * invisible track reads as decoration rather than as a measurement.
+   */
+  .gauge {
+    height: 5px;
+    border-radius: 3px;
+    background: #2c2c2c;
+    box-shadow: 0 0 0 1px #363636 inset;
+    overflow: hidden;
+  }
+
+  .gauge__fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #2f8f66, var(--w-live));
+    transform-origin: left center;
+    animation: fill 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* Same 1.1rem plot box as the bar, so a sparkline card and a gauge card are the
+     same height to the pixel. */
+  .spark {
+    display: block;
+    width: 100%;
+    height: 1.1rem;
+    /* Pinned to the card's baseline so a sparkline and a gauge sit on the same
+       line, whatever the content above them. */
+    margin-top: auto;
+    color: var(--w-live);
+  }
+
+  .spark polyline {
+    stroke-dasharray: 420;
+    animation: draw 1.1s ease-out both;
+  }
+
+  @keyframes draw {
+    from { stroke-dashoffset: 420; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* ── terminal ───────────────────────────────────────────────────── */
+  .termcard { display: flex; flex-direction: column; }
+
+  .term {
+    padding: 0.5rem 0.7rem 0.55rem;
+    font-size: 0.6563rem;
+    line-height: 1.6;
+    color: var(--w-soft);
+    overflow: hidden;
+  }
+
+  .term__l {
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tag {
+    padding: 0.04rem 0.3rem;
+    border: 1px solid var(--w-line);
+    border-radius: 3px;
+    font-size: 0.5938rem;
+    color: var(--w-dim);
+    white-space: nowrap;
+  }
+
+  .term__p { color: var(--w-dim); }
+  .term__l--cmd { color: var(--w-ink); }
+  .term__l--ask { color: #d8d8d8; }
+  .term__g { color: var(--w-dim); }
+  .term__g--do, .term__g--ok { color: var(--w-live); }
+  .term__g--dim { color: transparent; }
+  .term__l--diff, .term__l--ok { color: #8fbc9f; }
+
+  /* ── backup ─────────────────────────────────────────────────────── */
+  .backup { padding-bottom: 0.55rem; }
+
+  .backup__row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.65rem 0.35rem;
+  }
+
+  .select {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: 1.6rem;
+    padding-inline: 0.45rem;
+    border: 1px solid var(--w-line);
+    border-radius: 5px;
+    background: #202020;
+    font-size: 0.6875rem;
+    color: var(--w-soft);
+  }
+
+  .select__caret { margin-left: auto; color: var(--w-dim); font-size: 0.5625rem; }
+
+  .backup__note {
+    margin: 0;
+    padding-inline: 0.65rem;
+    font-size: 0.625rem;
+    line-height: 1.5;
+    color: var(--w-dim);
+  }
+
+  /* ── usage ──────────────────────────────────────────────────────── */
+  .spend { padding-bottom: 0.45rem; }
+
+  .spend__plot {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.4rem;
+    height: 3.1rem;
+    padding: 0.5rem 0.65rem 0;
+  }
+
+  .spend__col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.2rem;
+    height: 100%;
+  }
+
+  .spend__bar {
+    display: block;
+    width: 100%;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(to top, #2f8f66, var(--w-live));
+    opacity: 0.8;
+  }
+
+  .spend__day {
+    font-size: 0.5313rem;
+    color: var(--w-dim);
+  }
+
+  .spend__note {
+    margin: 0.2rem 0 0;
+    padding-inline: 0.65rem;
+    font-size: 0.5938rem;
+    color: var(--w-dim);
+  }
+
+  /* ── side column ────────────────────────────────────────────────── */
+  .side {
+    display: flex;
+    flex-direction: column;
+    /* 0.6rem between cards. Eight provider cards in a 0.45rem stack read as one
+       dense block; the extra air is what makes each card a separate object, which is
+       the rhythm we want. */
+    gap: 0.6rem;
+    padding: 0.75rem 0.7rem;
+    border-left: 1px solid var(--w-line);
+    background: var(--w-rail);
+    min-width: 0;
+  }
+
+  /* ── SSH ────────────────────────────────────────────────────────── */
+  .toggle {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    width: 1.45rem;
+    height: 0.8rem;
+    padding: 0.08rem;
+    border-radius: 999px;
+    background: #2f7d55;
+  }
+
+  .toggle i {
+    margin-left: auto;
+    width: 0.64rem;
+    height: 0.64rem;
+    border-radius: 50%;
+    background: #ededed;
+  }
+
+  .ssh__hint {
+    margin: 0.4rem 0.65rem 0.25rem;
+    font-size: 0.625rem;
+    color: var(--w-dim);
+  }
+
+  .ssh__rows { padding: 0 0.3rem 0.35rem; }
+
+  .ssh__row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.16rem 0.3rem;
+    min-width: 0;
+  }
+
+  .ssh__k {
+    flex: none;
+    width: 4.9rem;
+    font-size: 0.625rem;
+    color: var(--w-dim);
+  }
+
+  .ssh__v {
+    flex: 1;
+    font-size: 0.625rem;
+    color: var(--w-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ssh__v :global(em) { color: var(--w-dim); font-style: normal; }
+
+  .ssh__copy { flex: none; font-size: 0.5938rem; color: var(--w-dim); }
+
+  /* ── provider cards ─────────────────────────────────────────────── */
+  .prov { padding: 0.6rem 0.65rem 0.65rem; }
+
+  .prov--off { background: #151515; }
+
+  .prov__head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .prov__title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--w-ink);
+    letter-spacing: -0.005em;
+  }
+
+  /*
+   * Marks sit on the card, never inside the light button: on this surface every
+   * official colour clears the 3:1 non-text floor, and the alternative — putting
+   * Claude's orange on a light pill — measured 2.71:1 and could only be fixed by
+   * recolouring a brand, which is not allowed.
+   */
+  /* 1.25rem on a card 22rem wide: big enough to identify, small enough that the
+     title beside it still leads. Both marks are one box, so neither provider gets
+     optical special treatment. */
+  .prov__mark { flex: none; width: 1.25rem; height: 1.25rem; }
+
+  /* A short list is read in one glance where a sentence is read in order. Two
+     rows, ticking, because the question is "what do I get" and the answer is a
+     list — not prose that has to be finished to be understood. */
+  .prov__facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0 0 0.55rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .prov__fact {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    color: var(--w-soft);
+  }
+
+  /* A tick, drawn rather than typed: at 10px the ✓ glyph renders differently in
+     every font stack, and this column is looked at, not read. */
+  .prov__tick {
+    position: relative;
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    transform: translateY(-0.02em);
+  }
+
+  .prov__tick::before {
+    content: "";
+    position: absolute;
+    left: 0.14rem;
+    top: 0;
+    width: 0.22rem;
+    height: 0.42rem;
+    border: solid var(--w-live);
+    border-width: 0 1.2px 1.2px 0;
+    transform: rotate(42deg);
+  }
+
+  .provbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.55rem;
+    border: 1px solid #d8d8d5;
+    border-radius: 5px;
+    background: #ededeb;
+    color: #141414;
+    font-size: 0.6563rem;
+    font-weight: 500;
+  }
+
+  /* Quieter, because the agent behind it is not installed: dressing it like the
+     other two would promise a sign-in that does not exist. */
+  .provbtn--quiet {
+    border-color: var(--w-line);
+    background: #202020;
+    color: var(--w-soft);
+  }
+
+  /* ── files ──────────────────────────────────────────────────────── */
+  .files { padding-bottom: 0.4rem; }
+
+  .files__caret { margin-left: auto; color: var(--w-dim); font-size: 0.8125rem; }
+
+  .flist {
+    margin: 0;
+    padding: 0.35rem 0.35rem 0;
+    list-style: none;
+  }
+
+  .flist li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.14rem 0.3rem;
+    font-size: 0.5938rem;
+    color: var(--w-soft);
+  }
+
+  .flist__path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .flist__n {
+    margin-left: auto;
+    color: #8fbc9f;
+    white-space: nowrap;
+  }
+
+  /* ── the bill ───────────────────────────────────────────────────── */
+  /*
+   * `margin-top: auto` rather than a fixed spacer: the card sits at the foot of
+   * the column whatever the cards above it do, so the column never ends mid-air
+   * when a card gains a row.
+   */
+  .bill {
+    margin-top: auto;
+    padding-bottom: 0.5rem;
+  }
+
+  .bill__row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.16rem 0.65rem;
+    font-size: 0.6563rem;
+  }
+
+  .bill__k { color: var(--w-dim); }
+  .bill__v { margin-left: auto; color: var(--w-soft); }
+  .bill__v--on { color: var(--w-live); }
+
+  .bill__bar {
+    height: 4px;
+    margin: 0.4rem 0.65rem 0;
+    border-radius: 2px;
+    background: #2c2c2c;
+    overflow: hidden;
+  }
+
+  .bill__barfill {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--w-live);
+    opacity: 0.85;
+  }
+
+  .bill__note {
+    margin: 0.4rem 0 0;
+    padding-inline: 0.65rem;
+    font-size: 0.5938rem;
+    line-height: 1.5;
+    color: var(--w-dim);
+  }
+
+  /*
+   * The disclosure stays, but as a quiet centred footnote rather than a
+   * left-aligned paragraph: it is an honesty line, not a section of the page, and
+   * left-aligning it under a centred composition made it look like a stray note.
+   * Removing it would claim a running machine that does not exist.
+   */
+  .wp__note {
+    /* The same 1.75rem the line has above the window, so the window floats in a
+       symmetrical frame instead of sitting on top of its own footnote. */
+    margin: 1.75rem auto 0;
+    max-width: 62ch;
+    color: var(--color-ink-faint);
+    font-size: var(--text-small);
+    line-height: 1.55;
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  /* ── responsive ─────────────────────────────────────────────────── */
+  @media (max-width: 1180px) {
+    .body { grid-template-columns: 14rem minmax(0, 1fr) 20rem; }
+  }
+
+  @media (max-width: 1020px) {
+    /*
+     * Two columns: the way in moves under the machine as a card band rather than
+     * shrinking to nothing. Explicit columns keep the card edges aligned with the
+     * machine column above — a wrapping flex row sized each card by its content
+     * and the band read as a gap.
+     */
+    .body { grid-template-columns: 13.5rem minmax(0, 1fr); }
+
+    .side {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+      border-left: 0;
+      border-top: 1px solid var(--w-line);
+      align-items: start;
+    }
+
+    .ssh, .files { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 720px) {
+    .body { grid-template-columns: minmax(0, 1fr); }
+
+    .rail {
+      border-right: 0;
+      border-bottom: 1px solid var(--w-line);
+      padding-bottom: 0.65rem;
+    }
+
+    /* The rail keeps the computer and one repo: the rest is navigation a phone does
+       not need in order to prove the product works. */
+    .rail__nav,
+    .rail__repos .repo:nth-of-type(2),
+    .rail__foot { display: none; }
+
+    .main, .side { padding: 0.65rem; }
+
+    .side { display: flex; }
+
+    .bar__crumb, .txtab:not(.is-on), .bar__rate { display: none; }
+
+    .term { font-size: 0.625rem; }
+
+    .term__l--ask { white-space: normal; }
+
+    /* Label above value: an SSH key path plus a copy glyph does not fit one row at
+       390px, and shrinking the type to make it fit is the worse trade. */
+    .ssh__row { flex-wrap: wrap; row-gap: 0.05rem; }
+
+    .ssh__v {
+      flex: 1 1 100%;
+      margin-left: 0;
+      text-align: left;
+    }
+
+    .ssh__copy { margin-left: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gauge__fill, .spark polyline { animation: none; }
+  }
+
+  /*
+   * At phone width the one line is the page's only headline, so it must stay one
+   * line: the size comes down with the viewport, and the measure is released so
+   * the shorter line is not forced to break by a desktop-shaped 40ch box.
+   */
+  @media (max-width: 420px) {
+    .wp__line {
+      max-width: none;
+      font-size: 1.375rem;
+      letter-spacing: -0.02em;
+    }
+  }
+</style>

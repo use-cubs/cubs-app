@@ -1,0 +1,74 @@
+---
+/**
+ * Docs — Find your way around. A tour of the app window, with the shared product
+ * preview so the words point at something: the same capture of the app as the Overview
+ * and the home page.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Shot from "../../components/Shot.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "The window", href: "#window" },
+  { label: "Inside a computer", href: "#inside" },
+  { label: "The agent", href: "#agent" },
+  { label: "The preview", href: "#preview" },
+];
+
+const inside = [
+  { row: "Machine", does: "Size, status, and the resume/pause control." },
+  { row: "Agents & Tools", does: "The agents signed in on this machine and what they can reach." },
+  { row: "Create terminal", does: "A new shell in the current repo." },
+  { row: "Browse files", does: "The machine's disk, from the app." },
+  { row: "Add Repo", does: "Clone another repository onto the machine." },
+];
+---
+
+<DocsLayout
+  heading="Find your way around"
+  path="/docs/tour/"
+  description={`A tour of the ${brand.name} app: the sidebar, the agent, and the preview.`}
+  lead="One window holds the whole machine. Here is what each part of it does."
+  toc={toc}
+  next={{ title: "Repos and worktrees", note: "How code is laid out on the machine.", href: "/docs/repos/" }}
+  related={{ title: "The main tab", note: "The one screen a computer opens into.", href: "/docs/screens/" }}
+>
+  <div class="docs__preview">
+    <Shot src="/shots/workspace.webp" width={1280} height={853} alt="The Cubs app: a computer's files, Claude Code and the dev server side by side, with its repos and terminals down the left." caption="The sidebar on the left; the files, the agent and the dev server open side by side on the right." />
+  </div>
+
+  <h2 id="window" class="docs__h2">The window</h2>
+  <p class="docs__p">
+    The title bar names the machine and shows whether it is running or paused. Everything below it is one
+    computer: open a second machine and it gets its own window. You never leave for a separate terminal
+    app or a separate browser, they are panels here.
+  </p>
+
+  <h2 id="inside" class="docs__h2">Inside a computer</h2>
+  <p class="docs__p">
+    Down the left are the machine's controls and its repos. The controls at the top do this:
+  </p>
+  <table class="docs__table">
+    <thead><tr><th style="width: 12rem">Row</th><th>What it does</th></tr></thead>
+    <tbody>
+      {inside.map((r) => (<tr><td>{r.row}</td><td>{r.does}</td></tr>))}
+    </tbody>
+  </table>
+  <p class="docs__p">
+    Below them, each repo expands to the terminals and agents started inside it, by the names you gave them, so
+    you can jump straight to any of them. Terminals that belong to no repo are listed under the folder they run in.
+  </p>
+
+  <h2 id="agent" class="docs__h2">The agent</h2>
+  <p class="docs__p">
+    The middle column is the agent's terminal: a real shell on the computer, shown in the app.
+    You read what it is doing, step in to type, and it keeps running whether the panel is open or not.
+  </p>
+
+  <h2 id="preview" class="docs__h2">The preview</h2>
+  <p class="docs__p">
+    Beside the agent you can keep the dev server's terminal and any file open as a pane, and an HTML file can be
+    shown as a page. Opening a running server's port in your browser is not available yet; the details are in
+    <a href="/docs/previews/">Previews</a>.
+  </p>
+</DocsLayout>

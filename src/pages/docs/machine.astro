@@ -1,0 +1,68 @@
+---
+/**
+ * Docs — Machine. The hardware: sizes, memory, disk. Numbers come from
+ * brand.config and priceFor, never typed in.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Shot from "../../components/Shot.astro";
+import { brand, sizes as catalog } from "../../../brand.config";
+
+const p = brand.pricing;
+const money = (n: number) => `$${n.toFixed(2)}`;
+const sizes = catalog();
+
+const toc = [
+  { label: "What a size gives you", href: "#core" },
+  { label: "Sizes", href: "#sizes" },
+  { label: "Memory", href: "#memory" },
+];
+---
+
+<DocsLayout
+  heading="Machine"
+  path="/docs/machine/"
+  description="Machine sizes, memory, disk, and pricing on Cubs."
+  lead={`A machine is ${p.vcpuMin} to ${p.vcpuMax} vCPUs, in one of ${sizes.length} sizes. Each size comes with its own RAM and SSD. The size is chosen when you create the machine.`}
+  toc={toc}
+  next={{ title: "Credit and billing", note: "How the per-second meter and credit work.", href: "/docs/billing/" }}
+  related={{ title: "Pricing", note: "The calculator, for any size.", href: "/pricing/" }}
+>
+  <div class="docs__preview">
+    <Shot kind="window" src="/shots/docs-create.webp" width={624} height={686} alt="The Create computer window: a name, the size slider set to 4 vCPU with 8 GB RAM and 80 GB storage, and the hourly and monthly price." caption="Choosing a size when you create a machine, each size has its own RAM and disk." />
+  </div>
+
+  <h2 id="core" class="docs__h2">What a size gives you</h2>
+  <ul class="docs__points">
+    <li><strong>RAM and disk that are yours alone.</strong> The table below lists both for every size.</li>
+    <li><strong>Local SSD.</strong> Fast disk for repos, builds, and caches.</li>
+    <li><strong>Fixed after creation.</strong> A machine keeps its size and its price. To change size, create a new machine and move your repos across.</li>
+  </ul>
+
+  <h2 id="sizes" class="docs__h2">Sizes</h2>
+  <table class="docs__table">
+    <thead>
+      <tr><th>vCPU</th><th>RAM</th><th>SSD</th><th>Per month</th></tr>
+    </thead>
+    <tbody>
+      {sizes.map((s) => (
+        <tr>
+          <td>{s.vcpus}</td>
+          <td>{s.ramGb} GB</td>
+          <td>{s.ssdGb} GB</td>
+          <td>{money(s.runningMonth)}/mo</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="docs__p">
+    Monthly figures assume a machine kept the whole month ({p.hoursPerMonth} hours), running or paused, at the rate for that state.
+    You are billed by the second, so a machine you delete after a week costs a week. See
+    <a href="/pricing/">Pricing</a> for the calculator.
+  </p>
+
+  <h2 id="memory" class="docs__h2">Memory</h2>
+  <p class="docs__p">
+    The RAM in the table is the whole of the machine's memory and is not shared with anyone else's machine.
+    A heavy build or a hungry test suite is the reason to pick the next size up when you create the machine.
+  </p>
+</DocsLayout>

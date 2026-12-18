@@ -1,0 +1,47 @@
+---
+/**
+ * Docs — Recipe: run agents in parallel.
+ */
+import DocsLayout from "../../../layouts/DocsLayout.astro";
+import { brand } from "../../../../brand.config";
+
+const toc = [
+  { label: "One repo, many tasks", href: "#idea" },
+  { label: "A worktree each", href: "#worktrees" },
+  { label: "Keep them apart", href: "#apart" },
+];
+---
+
+<DocsLayout
+  heading="Run agents in parallel"
+  path="/docs/recipes/parallel/"
+  description="Run several coding agents on one Cubs computer at the same time."
+  lead="Point a few agents at the same repo at once, each on its own branch, without them colliding."
+  toc={toc}
+  next={{ title: "Run an agent on a schedule", note: "Start a job at a set time.", href: "/docs/recipes/schedule/" }}
+  related={{ title: "Repos and worktrees", note: "The worktree rule this relies on.", href: "/docs/repos/" }}
+>
+  <h2 id="idea" class="docs__h2">One repo, many tasks</h2>
+  <p class="docs__p">
+    Three independent tickets do not need three machines. One machine with enough cores runs three agents,
+    each in its own terminal, each on its own task. You watch all of them from the sidebar.
+  </p>
+
+  <h2 id="worktrees" class="docs__h2">A worktree each</h2>
+  <p class="docs__p">
+    The one rule that keeps them from fighting is a worktree per agent. Each gets its own directory and
+    branch, so a file one is editing is never the file another is editing.
+  </p>
+  <pre tabindex="0"><code>git worktree add ../web-search   feat/search
+git worktree add ../web-export   feat/export
+git worktree add ../web-a11y     fix/a11y
+
+# start an agent in each, in its own terminal</code></pre>
+
+  <h2 id="apart" class="docs__h2">Keep them apart</h2>
+  <p class="docs__p">
+    Give each a port of its own if they run dev servers, so two previews do not land on the same address.
+    When they are done, review and merge the branches one at a time. If several builds run at once
+    they share the machine's RAM, so a bigger size helps if you do this a lot.
+  </p>
+</DocsLayout>

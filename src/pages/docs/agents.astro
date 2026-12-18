@@ -1,0 +1,115 @@
+---
+/**
+ * Docs — Agents and tools. Bring-your-own-agent model: they bill you, we bill for
+ * the machine. Names agents by example (Claude Code, Codex) — those are not the
+ * competitor and are not banned.
+ */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
+
+const toc = [
+  { label: "Bring your own", href: "#byo" },
+  { label: "Install and run", href: "#install" },
+  { label: "If an install does not finish", href: "#failed" },
+  { label: "Accounts and terminals", href: "#accounts" },
+  { label: "Who bills for what", href: "#billing" },
+  { label: "Your usual tools", href: "#tools" },
+];
+---
+
+<DocsLayout
+  heading="Agents and tools"
+  path="/docs/agents/"
+  description="Run your own coding agents on a Cubs computer; they bill you, we bill for the machine."
+  lead="Run the coding agents you already pay for. The machine is a place for them to work, not a reseller of their usage."
+  toc={toc}
+  next={{ title: "SSH", note: "Connect your own terminal, VS Code or Cursor.", href: "/docs/ssh/" }}
+  related={{ title: "Connect your agent accounts", note: "Sign the agents in once.", href: "/docs/recipes/connect/" }}
+>
+  <h2 id="byo" class="docs__h2">Bring your own</h2>
+  <p class="docs__p">
+    Install the agent you use, a terminal coding agent like Claude Code or Codex, or anything else that
+    runs in a shell, and sign in with your own account. It runs in a terminal on the machine, so it keeps
+    going after you close the app. Nothing here is tied to one agent; if you switch tools, the machine does
+    not care.
+  </p>
+
+  <h2 id="install" class="docs__h2">Install and run</h2>
+  <p class="docs__p">
+    Open a computer and choose <strong>Agents &amp; Tools</strong>. Each agent shows what is true on that computer:
+    <strong>Not installed</strong> with an <strong>Install</strong> button, or <strong>Installed</strong> with a
+    <strong>Run</strong> button. {brand.name} asks the computer itself, so an agent you installed by hand in a terminal shows as
+    installed too.
+  </p>
+  <p class="docs__p">
+    A new computer installs Claude Code and Codex by itself on its first start, in the background, with the same vendor
+    commands. They turn to <strong>Installed</strong> within a few minutes; sign in to the one you use from its row. If
+    one does not appear, its row still has <strong>Install</strong>, and what happened is in
+    <code>~/.local/state/cubs/first-boot-agents.log</code>.
+  </p>
+  <ul class="docs__points">
+    <li><strong>Install</strong> asks how you will use the agent (your subscription, or an API key), then opens a terminal on the computer and runs the vendor's own install command. The row reads <em>Installing in the terminal…</em> and turns to <em>Installed</em> by itself when the program appears.</li>
+    <li><strong>Run</strong> opens a new terminal on the screen you are on and starts the agent. Pick a repo in <em>Run agents in</em> to start it inside that repo, or leave it on the home folder.</li>
+    <li>An agent's row opens to show the exact command, a link to the vendor's instructions and how that agent signs in.</li>
+  </ul>
+  <p class="docs__p">
+    Agents &amp; Tools works on a running computer. If it is paused, the page says so and offers <strong>Start computer</strong>.
+    A computer made before the check existed cannot say what is installed; its rows keep Install and Run, and the page says why.
+  </p>
+
+  <h2 id="failed" class="docs__h2">If an install does not finish</h2>
+  <p class="docs__p">
+    If the agent has not appeared two minutes after you pressed Install, its row says <strong>Not finished yet</strong>, opens
+    itself and lists where to look. The install runs in a terminal you can read, so the error is in that terminal.
+  </p>
+  <ul class="docs__points">
+    <li><strong>No internet from the computer.</strong> In a terminal, <code>curl -sI https://example.com</code> should print a status line.</li>
+    <li><strong>The disk is full.</strong> <code>df -h ~</code> shows the free space.</li>
+    <li><strong>The installer is waiting for you.</strong> It may have asked something in the terminal.</li>
+  </ul>
+  <p class="docs__p">Fix that and press <strong>Install again</strong>. Running an installer twice does no harm.</p>
+
+  <h2 id="accounts" class="docs__h2">Accounts and terminals</h2>
+  <p class="docs__p">
+    Every terminal on a computer is the same user in the same home folder, whichever screen it is on. Sign an agent in once and
+    every terminal, on every screen, uses that account. The row shows <em>Signed in</em> for Claude Code and Codex, whose vendors
+    name the file the sign-in lives in; for an agent you gave an API key through the Install window it shows
+    <em>API key saved</em> with the variable's name, never the key. For the other agents the page does not claim to know.
+  </p>
+  <p class="docs__p">
+    To use a different account in one terminal, point that terminal at its own folder. Claude Code reads <code>CLAUDE_CONFIG_DIR</code>
+    and Codex reads <code>CODEX_HOME</code>; each row has the line and a button that opens a terminal with it:
+  </p>
+  <pre tabindex="0"><code>export CLAUDE_CONFIG_DIR=~/.claude-second &amp;&amp; claude
+export CODEX_HOME=~/.codex-second &amp;&amp; codex login &amp;&amp; codex</code></pre>
+  <p class="docs__p">
+    Only that terminal uses the second account; the others keep the first. Claude's page adds that separate folders do not keep two
+    Claude Console sign-ins apart unless each uses an API key. Codex's page says it may keep a sign-in in the operating system's
+    credential store instead of a file; a computer here has none, so the file is used.
+  </p>
+
+  <h2 id="uninstall" class="docs__h2">Removing an agent</h2>
+  <p class="docs__p">
+    An installed agent's row has an <em>Uninstall</em> button when its vendor's own page gives a removal command: Claude Code,
+    OpenCode, Gemini CLI and Oh My Pi. It asks first, shows the exact line, and only types it into a terminal when you say so.
+    Your sign-ins, settings and projects are not touched; the row says what each vendor's command leaves behind. For the other
+    agents the vendor's page names no removal, so the row says that and links the official instructions instead of guessing a line.
+  </p>
+
+  <h2 id="billing" class="docs__h2">Who bills for what</h2>
+  <ul class="docs__points">
+    <li><strong>The agent bills you for its usage.</strong> Tokens, requests, whatever its own pricing is, on your own account with it.</li>
+    <li><strong>{brand.name} bills for the machine.</strong> Per second, by size. There is no markup on top of what the agent charges and no per-message fee.</li>
+  </ul>
+
+  <h2 id="tools" class="docs__h2">Your usual tools</h2>
+  <p class="docs__p">
+    It is a normal Linux machine, so your usual setup works: a package manager, language runtimes,
+    <code>git</code>, a database running locally for tests. Install what a project needs the same way you
+    would on any server. What the agent builds, you can run right there, in a terminal of its own.
+  </p>
+  <div class="docs__note">
+    <strong>No markup on agent usage.</strong> {brand.name} never sits between you and the agent's bill.
+    Your account with the agent is charged by the agent; this bill is only for the machine's seconds.
+  </div>
+</DocsLayout>

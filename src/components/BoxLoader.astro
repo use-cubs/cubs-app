@@ -1,0 +1,180 @@
+---
+/**
+ * Box loader.
+ *
+ * Four boxes travel around a 2x2 path on a 3D plane: each box slides one cell at
+ * a time, half the cycle out, half the cycle across, so the group reads as a
+ * machine shuffling work rather than a spinner. The motion is the original
+ * mechanism (box1..box4 keyframes) rebuilt as an Astro component because Cubs is
+ * Astro + Tailwind, not React: adding React and shadcn for one loader would put a
+ * second render runtime on a page that hydrates nothing else.
+ *
+ * No image assets and no icon set are involved, so Unsplash and lucide-react are
+ * not dependencies here.
+ */
+interface Props {
+  /** Cube edge length. Any CSS length. */
+  size?: string;
+  /** Full cycle duration. Slows automatically under prefers-reduced-motion. */
+  duration?: string;
+  class?: string;
+}
+
+const { size = "clamp(26px, 3.2vw, 40px)", duration = "1.9s", class: className } = Astro.props;
+const cells = [1, 2, 3, 4];
+---
+
+<div
+  class:list={["box-loader", className]}
+  style={`--box-size: ${size}; --box-duration: ${duration};`}
+  aria-hidden="true"
+>
+  <div class="boxes">
+    {cells.map((cell) => (
+      <div class={`box box-${cell}`}>
+        <div class="face face-front"></div>
+        <div class="face face-right"></div>
+        <div class="face face-top"></div>
+        <div class="face face-back"></div>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .box-loader {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    perspective: 1400px;
+  }
+
+  .boxes {
+    --gap: 0px;
+    position: relative;
+    width: calc(var(--box-size) * 2);
+    height: calc(var(--box-size) * 2);
+    /*
+     * The path spans three cells (box-4 starts at 200%) inside a two-cell box and
+     * the plane is rotated, so the drawn ink is not centred on the element box.
+     * Measured from ten frozen animation frames: the ink centre sits ~17px right
+     * of the axis. Under `place-items: center` a margin only halves into real
+     * movement, so the correction is roughly double the measured offset.
+     */
+    margin-left: calc(var(--box-size) * -0.6);
+    transform-style: preserve-3d;
+    transform: rotateX(56deg) rotateZ(45deg) rotateY(-8deg);
+  }
+
+  .box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--box-size);
+    height: var(--box-size);
+    transform-style: preserve-3d;
+  }
+
+  .box-1 {
+    transform: translate(100%, 0);
+    animation: box-1 var(--box-duration) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .box-2 {
+    transform: translate(0, 100%);
+    animation: box-2 var(--box-duration) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .box-3 {
+    transform: translate(100%, 100%);
+    animation: box-3 var(--box-duration) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .box-4 {
+    transform: translate(200%, 0);
+    animation: box-4 var(--box-duration) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  .face {
+    --half: calc(var(--box-size) / 2);
+    position: absolute;
+    inset: 0;
+    background: #2f2f2f;
+    border: 1px solid rgb(255 255 255 / 9%);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 22%);
+  }
+
+  .face-front {
+    transform: translateZ(var(--half));
+    background: linear-gradient(150deg, #454545, #2b2b2b 62%, #232323);
+  }
+
+  .face-right {
+    transform: rotateY(90deg) translateZ(var(--half));
+    background: linear-gradient(120deg, #353535, #1f1f1f);
+  }
+
+  .face-top {
+    transform: rotateX(-90deg) translateZ(var(--half));
+    background: linear-gradient(155deg, #6a6a6a, #3d3d3d 70%, #303030);
+  }
+
+  .face-back {
+    transform: rotateY(180deg) translateZ(var(--half));
+    background: #1b1b1b;
+  }
+
+  @keyframes box-1 {
+    0%,
+    50% {
+      transform: translate(100%, 0);
+    }
+    100% {
+      transform: translate(200%, 0);
+    }
+  }
+
+  @keyframes box-2 {
+    0% {
+      transform: translate(0, 100%);
+    }
+    50% {
+      transform: translate(0, 0);
+    }
+    100% {
+      transform: translate(100%, 0);
+    }
+  }
+
+  @keyframes box-3 {
+    0%,
+    50% {
+      transform: translate(100%, 100%);
+    }
+    100% {
+      transform: translate(0, 100%);
+    }
+  }
+
+  @keyframes box-4 {
+    0% {
+      transform: translate(200%, 0);
+    }
+    50% {
+      transform: translate(200%, 100%);
+    }
+    100% {
+      transform: translate(100%, 100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .box-1,
+    .box-2,
+    .box-3,
+    .box-4 {
+      animation: none;
+    }
+  }
+</style>

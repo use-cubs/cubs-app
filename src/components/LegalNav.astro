@@ -1,0 +1,77 @@
+---
+/**
+ * The four legal documents as one set: a row of links under the page header, with
+ * the current one marked. Legal notice, Privacy, Terms and Licences are separate
+ * pages, but a reader looking for one of them is usually looking for the others,
+ * so each page carries the same row.
+ */
+export interface Props {
+  current: "/legal/" | "/privacy/" | "/terms/" | "/licenses/";
+}
+
+const { current } = Astro.props;
+
+const items = [
+  { href: "/legal/", label: "Legal notice" },
+  { href: "/privacy/", label: "Privacy" },
+  { href: "/terms/", label: "Terms" },
+  { href: "/licenses/", label: "Licenses" },
+];
+---
+
+<nav class="ln" aria-label="Legal documents">
+  <ul class="ln-list">
+    {
+      items.map((item) => (
+        <li>
+          <a
+            class={item.href === current ? "ln-link is-current" : "ln-link"}
+            href={item.href}
+            aria-current={item.href === current ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .ln {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .ln-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    padding-block: 0.9rem;
+  }
+
+  .ln-link {
+    display: inline-block;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+    text-decoration: none;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+
+  .ln-link:hover {
+    color: var(--color-ink);
+  }
+
+  .ln-link.is-current {
+    color: var(--color-ink);
+    border-color: var(--color-rule-strong);
+    background: var(--color-raised);
+  }
+</style>

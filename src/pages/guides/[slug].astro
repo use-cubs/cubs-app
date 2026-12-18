@@ -1,0 +1,459 @@
+---
+/**
+ * Guide template.
+ *
+ * Template: breadcrumb "Guides"; H1; one-sentence lead; published date; body with
+ * numbered sections; a "how this product does it" section near the end;
+ * Questions; optional Sources; Read next; CTA.
+ *
+ * Body prose lives in the markdown file. This file owns the chrome, so the guides
+ * cannot drift into different page skeletons.
+ *
+ * The reading layout is a sticky contents list in the left column and one comfortable
+ * reading column on the right. Section numbers are drawn by CSS counters, so the
+ * markdown stays plain `##` headings and the numbering cannot go out of step with
+ * the contents list.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import EditorialFoot from "../../components/EditorialFoot.astro";
+import { brand } from "../../../brand.config";
+import { shortDate, isoDate } from "../../lib/date";
+
+export async function getStaticPaths() {
+  const { getCollection } = await import("astro:content");
+  const guides = await getCollection("guides");
+  const bySlug = new Map(guides.map((entry) => [entry.id, entry]));
+
+  return guides.map((entry) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      /* Resolve "read next" slugs to titles here, where the collection is already
+         loaded, so the template does not need to fetch again. */
+      next: entry.data.readNext.map((slug) => {
+        const target = bySlug.get(slug);
+        return target
+          ? { href: `/guides/${target.id}/`, title: target.data.title }
+          : { href: `/guides/${slug}/`, title: slug };
+      }),
+    },
+  }));
+}
+
+const { entry, next } = Astro.props;
+const { title, description, published, lead, faq, sources, order } = entry.data;
+const { Content, headings } = await import("astro:content").then((m) => m.render(entry));
+const sections = headings.filter((h) => h.depth === 2);
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+
+const articleJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  headline: title,
+  description,
+  datePublished: isoDate(published),
+  dateModified: isoDate(published),
+  author: { "@type": "Organization", name: brand.name },
+  publisher: { "@type": "Organization", name: brand.name },
+};
+---
+
+<Layout
+  title={`${title} — ${brand.name} guides`}
+  description={description}
+  path={`/guides/${entry.id}/`}
+  jsonLd={[articleJsonLd, faqJsonLd]}
+  header="dark"
+>
+  <EditorialHead
+    crumbs={[
+      { label: "Guides", href: "/guides/" },
+      { label: title, href: `/guides/${entry.id}/` },
+    ]}
+    kicker={`Guide ${String(order).padStart(2, "0")}`}
+    title={title}
+    lead={lead}
+    meta={[`Published ${shortDate(published)}`]}
+  />
+
+  <div class="gd">
+    <div class="gd-grid">
+      {
+        sections.length > 1 && (
+          <aside class="gd-toc" aria-label="On this page">
+            <p class="gd-toc__title">On this page</p>
+            <ol class="gd-toc__list">
+              {sections.map((h) => (
+                <li>
+                  <a class="gd-toc__link" href={`#${h.slug}`} data-toc-link>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </aside>
+        )
+      }
+
+      <article class="prose">
+        <Content />
+      </article>
+    </div>
+  </div>
+
+  {
+    sources.length > 0 && (
+      <section class="gd-sources" aria-labelledby="gd-sources-title">
+        <div class="gd-sources__row">
+          <h2 id="gd-sources-title" class="gd-sources__label">Sources</h2>
+          <div>
+            <ul class="gd-sources__list">
+              {sources.map((source) => (
+                <li>
+                  <a href={source.url} rel="nofollow noopener" target="_blank">
+                    {source.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="gd-sources__note">
+              Third-party documentation, read on the date above. Vendor pages change; check them
+              before quoting anything, including this page.
+            </p>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <EditorialFoot questions={faq} next={next} />
+</Layout>
+
+<script>
+  /* Marks the contents entry for the section being read. */
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")];
+  const byId = new Map(links.map((link) => [decodeURIComponent(link.hash.slice(1)), link]));
+  const targets = [...byId.keys()]
+    .map((id) => document.getElementById(id))
+    .filter((el): el is HTMLElement => el !== null);
+
+  if (targets.length > 0 && "IntersectionObserver" in window) {
+    const seen = new Set<string>();
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) seen.add(entry.target.id);
+          else seen.delete(entry.target.id);
+        }
+        const first = targets.find((t) => seen.has(t.id));
+        for (const [id, link] of byId) link.classList.toggle("is-active", first?.id === id);
+      },
+      { rootMargin: "-12% 0px -70% 0px" },
+    );
+    for (const target of targets) spy.observe(target);
+  }
+</script>
+
+<style>
+  .gd {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .gd-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  /* ── contents ─────────────────────────────────────────────────── */
+  .gd-toc {
+    position: sticky;
+    top: 6.5rem;
+    font-size: var(--text-small);
+  }
+
+  .gd-toc__title {
+    margin: 0 0 0.9rem;
+    font-size: var(--text-micro);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .gd-toc__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: toc;
+    display: grid;
+    gap: 0.15rem;
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .gd-toc__list li {
+    counter-increment: toc;
+  }
+
+  .gd-toc__link {
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.4rem 0.4rem 0.4rem 0.9rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    color: var(--color-ink-faint);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+
+  .gd-toc__link::before {
+    content: counter(toc, decimal-leading-zero);
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    padding-top: 0.12rem;
+    color: var(--color-rule-strong);
+  }
+
+  .gd-toc__link:hover {
+    color: var(--color-ink);
+  }
+
+  .gd-toc__link.is-active {
+    color: var(--color-ink);
+    border-left-color: var(--color-rose);
+  }
+
+  .gd-toc__link.is-active::before {
+    color: var(--color-rose);
+  }
+
+  /* ── reading column ───────────────────────────────────────────── */
+  .prose {
+    max-width: 44rem;
+    min-width: 0;
+    counter-reset: sec;
+    font-size: 1.0625rem;
+  }
+
+  .prose :global(h2) {
+    counter-increment: sec;
+    margin: 3.25rem 0 0;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--color-rule);
+    font-size: var(--text-h2);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    scroll-margin-top: 6rem;
+  }
+
+  .prose :global(h2:first-child) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .prose :global(h2)::before {
+    content: counter(sec, decimal-leading-zero);
+    display: block;
+    margin-bottom: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: var(--color-rose);
+  }
+
+  .prose :global(h3) {
+    margin: 2rem 0 0;
+    font-size: var(--text-h3);
+    font-weight: 500;
+    letter-spacing: -0.018em;
+  }
+
+  .prose :global(p),
+  .prose :global(li) {
+    margin-top: 1rem;
+    color: var(--color-ink-soft);
+    line-height: 1.75;
+  }
+
+  /* the first paragraph under a section reads a little brighter */
+  .prose :global(h2 + p) {
+    color: var(--color-ink);
+  }
+
+  .prose :global(strong) {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .prose :global(ul),
+  .prose :global(ol) {
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .prose :global(li::marker) {
+    color: var(--color-rose);
+  }
+
+  .prose :global(a) {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+    transition: text-decoration-color 120ms ease;
+  }
+
+  .prose :global(a:hover) {
+    text-decoration-color: var(--color-rose);
+  }
+
+  .prose :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--color-raised);
+    border: 1px solid var(--color-rule);
+    border-radius: 4px;
+    padding: 0.1em 0.38em;
+  }
+
+  .prose :global(pre) {
+    margin: 1.4rem 0 0;
+    padding: 1.1rem 1.25rem;
+    background: var(--color-void);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    overflow-x: auto;
+    font-size: var(--text-small);
+    line-height: 1.65;
+  }
+
+  .prose :global(pre code) {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+    color: var(--color-ink);
+  }
+
+  .prose :global(blockquote) {
+    margin: 1.5rem 0 0;
+    padding: 0.2rem 0 0.2rem 1.25rem;
+    border-left: 2px solid var(--color-rose);
+  }
+
+  .prose :global(blockquote p) {
+    color: var(--color-ink);
+    font-size: 1.1875rem;
+    line-height: 1.6;
+  }
+
+  /* A markdown table cannot be wrapped in a scroll region, so it is made to fit
+     instead: full width, with long cell text allowed to break. */
+  .prose :global(table) {
+    width: 100%;
+    margin-top: 1.5rem;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 0.7rem 0.9rem 0.7rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.55;
+  }
+
+  .prose :global(thead th) {
+    border-bottom-color: var(--color-ink-faint);
+    font-weight: 400;
+    color: var(--color-ink-faint);
+  }
+
+  .prose :global(td) {
+    color: var(--color-ink-soft);
+  }
+
+  .prose :global(td:first-child),
+  .prose :global(th:first-child) {
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+
+  /* ── sources ──────────────────────────────────────────────────── */
+  .gd-sources {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .gd-sources__row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(2rem, 4vw, 3rem);
+  }
+
+  .gd-sources__label {
+    margin: 0.25rem 0 0;
+    font-size: var(--text-body);
+    font-weight: 400;
+    color: var(--color-rose);
+  }
+
+  .gd-sources__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    font-size: var(--text-small);
+  }
+
+  .gd-sources__list a {
+    color: var(--color-ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  .gd-sources__list a:hover {
+    color: var(--color-ink);
+  }
+
+  .gd-sources__note {
+    margin: 1rem 0 0;
+    max-width: 62ch;
+    font-size: var(--text-micro);
+    line-height: 1.6;
+    color: var(--color-ink-faint);
+  }
+
+  @media (max-width: 860px) {
+    .gd-grid,
+    .gd-sources__row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1rem;
+    }
+    .gd-toc { display: none; }
+    .gd-sources__label { margin: 0; }
+  }
+</style>
