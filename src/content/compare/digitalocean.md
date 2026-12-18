@@ -83,7 +83,7 @@ The concrete requirements are unglamorous. Enough disk for a monorepo and a `nod
 
 A Droplet of the same shape costs less than a Cubs machine, and that is the whole argument for a Droplet. Agent Droplets start higher: $50 a month buys a lot of managed runtime, and if you need inference and tool governance it is good value. Cubs at $67 for a 4 vCPU machine costs more than either, and is not the cheapest of them.
 
-Against a Droplet, the honest ledger has three lines. A Droplet bills its monthly price whether or not you use it, and so does a paused Cubs machine, so neither has a cheap idle state. Disk comes with the plan on both. And an IPv4 address plus backups are extra lines. Against an Agent Droplet, the ledger is simpler: they include a model account and you do not.
+Against a Droplet, the honest ledger has three lines. A Droplet bills its monthly price whether or not you use it, while a paused Cubs machine drops to its disk price, $13 a month at 4 vCPU. Disk comes with the plan on both. And an IPv4 address plus backups are extra lines. Against an Agent Droplet, the ledger is simpler: they include a model account and you do not.
 
 ## Choosing, in one pass
 

@@ -12,6 +12,7 @@ import "../styles/global.css";
 import { brand, launch } from "../../brand.config";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import { LANGUAGES, DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY } from "../i18n/languages";
 
 export interface Props {
   title: string;
@@ -27,6 +28,8 @@ export interface Props {
   ogImage?: "og" | "og-mini";
   /** App surfaces render their own chrome: no marketing header or footer. */
   bare?: boolean;
+  /** Load the saved language before paint on a bare page that carries its own language picker. */
+  translatable?: boolean;
 }
 
 const {
@@ -38,6 +41,7 @@ const {
   header = "dark",
   ogImage = "og",
   bare = false,
+  translatable = false,
 } = Astro.props;
 
 const site = brand.domains.marketing;
@@ -52,6 +56,9 @@ const OG_VERSION = "20261215b";
 const ogUrl = site ? `https://${site}${ogPath}?v=${OG_VERSION}` : "";
 
 const fullTitle = title.includes(brand.name) ? title : `${title} — ${brand.name}`;
+
+const otherLanguages = LANGUAGES.filter((l) => l.code !== DEFAULT_LANGUAGE).map((l) => l.code);
+const LANG_PREPAINT = `try{var l=localStorage.getItem(${JSON.stringify(LANGUAGE_STORAGE_KEY)});if(${JSON.stringify(otherLanguages)}.indexOf(l)>-1){document.documentElement.lang=l;document.documentElement.classList.add("i18n-wait")}}catch(e){}`;
 
 /* The homepage hero owns y = 0 and the fixed nav is painted over it. Every other
    page has ordinary flow content, so it needs the nav's height as top space or
@@ -91,6 +98,10 @@ const overlayNav = path === "/";
     <link rel="preload" href="/fonts/geist-regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/geist-mono-regular.woff2" as="font" type="font/woff2" crossorigin />
 
+    {/* A reader who picked another language gets it before first paint: the text is held back here and the
+        header's language picker swaps it in (src/components/LangSwitch.astro). */}
+    {(!bare || translatable) && <script is:inline set:html={LANG_PREPAINT} />}
+
     {jsonLd.map((data) => (
       <script type="application/ld+json" set:html={JSON.stringify(data)} />
     ))}
@@ -114,4 +125,12 @@ const overlayNav = path === "/";
 
 <script>
   // Mobile nav: the checkbox pattern is in the component; nothing to hydrate.
+
+  /* A referral link (?ref=<code>) is remembered for 30 days and read once, at sign-in, by /api/auth/callback, which
+     attaches it only to an account made then (src/lib/billing/referrals.ts). The first link opened keeps the credit:
+     a later link does not overwrite it. */
+  const ref = new URLSearchParams(location.search).get("ref")?.toLowerCase() ?? "";
+  if (/^[a-z0-9]{8}$/.test(ref) && !document.cookie.split("; ").some((c) => c.startsWith("cubs_ref="))) {
+    document.cookie = `cubs_ref=${ref}; Path=/; Max-Age=${30 * 24 * 60 * 60}; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+  }
 </script>

@@ -1,0 +1,476 @@
+---
+/**
+ * /referrals/: the public page for the referral program.
+ *
+ * The rules here mirror src/lib/billing/referrals.ts: the reward is brand.pricing.referralSharePercent of every paid
+ * top-up a referred account makes, given as credit to the referrer by the billing ticker. Change the code and this
+ * page together. The calculator is an example and says so; it never shows money the reader has earned.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+const pct = brand.pricing.referralSharePercent;
+const t = brand.token;
+const hasToken = Boolean(t.contract);
+
+const steps = [
+  { title: "Copy your link", text: `Sign in, open Credit in the app and copy the link in the Invite and earn box.` },
+  { title: "Share it", text: `Send it to someone who runs coding agents, or post it. When they make an account from it, they are yours.` },
+  { title: `Get ${pct}% of every top-up`, text: `Each time they pay for credit, ${pct}% of it lands in your account as ${brand.name} credit, about a minute after their payment.` },
+];
+
+const rules = [
+  "The link counts for 30 days in the browser it was opened in.",
+  "Only a new account made from the link is counted. An existing account cannot be added later.",
+  "Only paid top-ups count. Credit someone was given, a referral reward included, earns nothing.",
+  "If a payment is refunded, the reward it earned is taken back.",
+  "It goes one level: if the person you invited invites someone else, that reward is theirs.",
+  `The reward is ${brand.name} credit. It is not cash and not ${t.symbol}.`,
+];
+
+const flows = [
+  { label: "Paid in crypto", sub: "USDT, USDC, ETH, SOL and more", value: `${t.buybackPercent}%`, text: `of it buys ${t.symbol} on the market every week, and all of it is burned.` },
+  { label: `Paid in ${t.symbol}`, sub: "25% off for the payer", value: "25%", text: `of the ${t.symbol} goes to the dead address, through a contract nobody owns.` },
+  { label: "Paid by someone you invited", sub: "Any coin", value: `${pct}%`, text: `of it comes back to you as ${brand.name} credit.` },
+];
+---
+
+<Layout
+  title={`Referrals — ${brand.name}`}
+  description={`Invite people to ${brand.name} and get ${pct}% of every top-up they pay, as credit.`}
+  path="/referrals/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Referrals", href: "/referrals/" }]}
+    kicker="Referrals"
+    title={`Invite builders. Get ${pct}% of every top-up.`}
+    lead={`Share your link. Every time someone who joined from it pays for credit, ${pct}% of the payment comes back to you as ${brand.name} credit.`}
+  />
+
+  <div class="rf">
+    <section class="rf-hero" aria-label="Reward">
+      <p class="rf-hero__big" data-no-i18n>{pct}%</p>
+      <div class="rf-hero__body">
+        <p class="rf-hero__line">of every paid top-up, for as long as they keep topping up.</p>
+        <p class="rf-hero__sub">Paid as {brand.name} credit, about a minute after their payment lands.</p>
+        <div class="rf-hero__cta">
+          <a class="btn btn--lg" href="/app/">Get your link</a>
+          <a class="btn btn--quiet btn--lg" href="#rf-how-h">How it works</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="rf-calc" aria-labelledby="rf-calc-h" data-calc data-pct={pct}>
+      <h2 id="rf-calc-h" class="rf-label">An example</h2>
+      <div class="rf-calc__grid">
+        <label class="rf-calc__field">
+          <span class="rf-calc__name">People who joined from your link</span>
+          <span class="rf-calc__value" data-out="people" data-no-i18n>5</span>
+          <input type="range" min="1" max="50" step="1" value="5" data-in="people" />
+        </label>
+        <label class="rf-calc__field">
+          <span class="rf-calc__name">What each tops up in a month</span>
+          <span class="rf-calc__value" data-out="spend" data-no-i18n>$20</span>
+          <input type="range" min="5" max="200" step="5" value="20" data-in="spend" />
+        </label>
+      </div>
+      <div class="rf-calc__result">
+        <span class="rf-calc__result-label">Your credit each month</span>
+        <span class="rf-calc__result-value" data-out="reward" data-no-i18n>$10.00</span>
+      </div>
+      <p class="rf-note">This only shows the arithmetic. What you get depends on what the people you invite actually pay.</p>
+    </section>
+
+    <section aria-labelledby="rf-how-h">
+      <h2 id="rf-how-h" class="rf-label">How it works</h2>
+      <ol class="rf-steps">
+        {steps.map((step, i) => (
+          <li class="rf-step">
+            <span class="rf-step__n mono" aria-hidden="true">{i + 1}</span>
+            <p class="rf-step__title">{step.title}</p>
+            <p class="rf-step__text">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section aria-labelledby="rf-flow-h">
+      <h2 id="rf-flow-h" class="rf-label">Where every top-up goes</h2>
+      <ul class="rf-flows">
+        {flows.map((flow) => (
+          <li class="rf-flow">
+            <div class="rf-flow__who">
+              <p class="rf-flow__label">{flow.label}</p>
+              <p class="rf-flow__sub">{flow.sub}</p>
+            </div>
+            <p class="rf-flow__value" data-no-i18n>{flow.value}</p>
+            <p class="rf-flow__text">{flow.text}</p>
+          </li>
+        ))}
+      </ul>
+      {hasToken && <p class="rf-note">Every burn and buyback is tracked from the chain on the <a href="/token/">{t.symbol} page</a>.</p>}
+    </section>
+
+    <section aria-labelledby="rf-rules-h">
+      <h2 id="rf-rules-h" class="rf-label">The rules</h2>
+      <ul class="rf-rules">
+        {rules.map((rule) => <li>{rule}</li>)}
+      </ul>
+    </section>
+
+    <section class="rf-end" aria-label="Start">
+      <p class="rf-end__line">Your link is waiting in the app.</p>
+      <a class="btn btn--lg" href="/app/">Get your link</a>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  const calc = document.querySelector<HTMLElement>("[data-calc]");
+  if (calc) {
+    const pct = Number(calc.dataset.pct) || 0;
+    const people = calc.querySelector<HTMLInputElement>('[data-in="people"]');
+    const spend = calc.querySelector<HTMLInputElement>('[data-in="spend"]');
+    const out = (name: string) => calc.querySelector<HTMLElement>(`[data-out="${name}"]`);
+    const update = () => {
+      if (!people || !spend) return;
+      const p = Number(people.value);
+      const s = Number(spend.value);
+      out("people")!.textContent = String(p);
+      out("spend")!.textContent = `$${s}`;
+      out("reward")!.textContent = `$${((p * s * pct) / 100).toFixed(2)}`;
+      for (const input of [people, spend]) {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        input.style.setProperty("--fill", `${((Number(input.value) - min) / (max - min)) * 100}%`);
+      }
+    };
+    people?.addEventListener("input", update);
+    spend?.addEventListener("input", update);
+    update();
+  }
+</script>
+
+<style>
+  .rf {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    gap: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .rf-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.8rem;
+  }
+
+  .rf-note {
+    margin-top: 0.7rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .rf-note a {
+    color: var(--color-ink-soft);
+  }
+
+  /* The one number the page is about, set large on a raised plate. */
+  .rf-hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: clamp(1.25rem, 4vw, 2.75rem);
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .rf-hero__big,
+  .rf-calc__value,
+  .rf-calc__result-value,
+  .rf-flow__value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rf-hero__big {
+    margin: 0;
+    font-size: clamp(4.5rem, 14vw, 8.5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: var(--color-ink);
+  }
+
+  .rf-hero__line {
+    margin: 0;
+    font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+    color: var(--color-ink);
+    letter-spacing: var(--track-heading);
+    line-height: 1.35;
+  }
+
+  .rf-hero__sub {
+    margin: 0.5rem 0 0;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .rf-hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+  }
+
+  .rf-calc__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate) var(--radius-plate) 0 0;
+  }
+
+  .rf-calc__field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.9rem 0.75rem;
+    padding: 1.1rem 1.2rem 1.3rem;
+    cursor: pointer;
+  }
+
+  .rf-calc__field + .rf-calc__field {
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .rf-calc__name {
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .rf-calc__value {
+    font-size: 1.25rem;
+    color: var(--color-ink);
+  }
+
+  .rf-calc__field input {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 1.25rem;
+    margin: 0;
+    background: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  .rf-calc__field input::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--color-ink) var(--fill, 0%), var(--color-rule-strong) var(--fill, 0%));
+  }
+
+  .rf-calc__field input::-moz-range-track {
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--color-ink) var(--fill, 0%), var(--color-rule-strong) var(--fill, 0%));
+  }
+
+  .rf-calc__field input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: calc((3px - 1.1rem) / 2);
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+    transition: transform 120ms ease;
+  }
+
+  .rf-calc__field input::-moz-range-thumb {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+
+  .rf-calc__field input:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+
+  .rf-calc__field input:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .rf-calc__result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--color-rule);
+    border-top: 0;
+    border-radius: 0 0 var(--radius-plate) var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .rf-calc__result-label {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .rf-calc__result-value {
+    font-size: clamp(1.75rem, 5vw, 2.5rem);
+    color: var(--color-ink);
+    letter-spacing: -0.03em;
+  }
+
+  .rf-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rf-step {
+    padding: 1.1rem 1.15rem 1.25rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+  }
+
+  .rf-step__n {
+    display: inline-grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 50%;
+    font-size: var(--text-micro);
+    color: var(--color-ink-soft);
+  }
+
+  .rf-step__title {
+    margin: 0.9rem 0 0;
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+
+  .rf-step__text {
+    margin: 0.35rem 0 0;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.6;
+  }
+
+  .rf-flows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .rf-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) 5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .rf-flow__label {
+    margin: 0;
+    color: var(--color-ink);
+  }
+
+  .rf-flow__sub {
+    margin: 0.2rem 0 0;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .rf-flow__value {
+    margin: 0;
+    font-size: 1.5rem;
+    color: var(--color-ink);
+    letter-spacing: -0.03em;
+  }
+
+  .rf-flow__text {
+    margin: 0;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.6;
+  }
+
+  .rf-rules {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.6;
+  }
+
+  .rf-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.4rem 1.5rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+  }
+
+  .rf-end__line {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 1.1rem;
+  }
+
+  @media (max-width: 720px) {
+    .rf-hero {
+      grid-template-columns: 1fr;
+    }
+
+    .rf-calc__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .rf-calc__field + .rf-calc__field {
+      border-left: 0;
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .rf-steps {
+      grid-template-columns: 1fr;
+    }
+
+    .rf-flow {
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem 1rem;
+    }
+
+    .rf-flow__text {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rf-calc__field input::-webkit-slider-thumb {
+      transition: none;
+    }
+  }
+</style>

@@ -83,7 +83,7 @@ Both products meter by the second, which makes the numbers unusually comparable.
 
 Read the two as different shapes rather than different rates. Four agents on InstaBox, if you want four VMs at the default size, is four machines to pay for and four to keep in sync. Four agents on Cubs is one 4 vCPU machine at $67 a month, or an 8 vCPU machine at $134 if they are all busy at once.
 
-The shapes diverge in the gaps. A paused InstaBox machine costs only its disk, so a project that runs hard for two weeks and then sits for three is cheap there. On Cubs a machine bills the same whether it works or waits, so a gap is paid for in full, or you delete the machine and keep nothing.
+The shapes diverge in the gaps. A paused InstaBox machine costs only its disk, so a project that runs hard for two weeks and then sits for three is cheap there. On Cubs a paused machine also drops to its disk price, $7 or $13 a month, so the gap is cheap on both.
 
 ## Picking between two good products
 

@@ -14,9 +14,10 @@ export type AgentKind = "terminal" | "general" | "harness";
 
 export interface AgentInstall {
   /**
-   * The command, as the vendor's page shows it. Either one download piped to a shell, or `sudo npm install -g <package>`:
-   * the vendor's npm line with `sudo` in front, because every Cubs computer's user is not root and a global install
-   * writes under /usr.
+   * The command, as the vendor's page shows it. Either one download piped to a shell, or
+   * `npm install -g --prefix ~/.local <package>`: the vendor's npm line with the prefix added. Only the home folder is kept
+   * when a computer is paused or restarted, and a plain global install writes under /usr, so it would be gone after a
+   * pause. With the prefix the program lands in ~/.local/bin, which a login shell has on its PATH, with no sudo.
    */
   command: string;
   /** A step the vendor's page says may be needed first, run before the command. Exactly as the page words it. */
@@ -70,6 +71,8 @@ export const AGENT_GROUPS: AgentGroup[] = [
 ];
 
 const DAY = "2026-12-07";
+/** The day the agents added after the first 21 were read against their pages. */
+const DAY2 = "2026-12-18";
 
 export const AGENTS: Agent[] = [
   {
@@ -147,6 +150,49 @@ export const AGENTS: Agent[] = [
     },
   },
   {
+    id: "antigravity-cli",
+    name: "Antigravity CLI",
+    kind: "terminal",
+    install: {
+      /* Google's download page; the script puts agy in ~/.local/bin. The Gemini CLI README says free and Google AI plan
+         access moved here on June 18, 2026. */
+      command: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+      source: "https://antigravity.google/download",
+      verifiedOn: DAY2,
+      start: "agy",
+      signIn: "Run agy and sign in with your Google account, as the getting-started page says.",
+    },
+  },
+  {
+    id: "auggie",
+    name: "Auggie",
+    kind: "terminal",
+    install: {
+      /* Augment's README npm line, installed into the home folder: see the note on `command`. The README asks for Node 22,
+         which every computer has. */
+      command: "npm install -g --prefix ~/.local @augmentcode/auggie@latest",
+      source: "https://github.com/augmentcode/auggie",
+      checkUrl: "https://raw.githubusercontent.com/augmentcode/auggie/main/README.md",
+      verifiedOn: DAY2,
+      start: "auggie",
+      signIn: "Run auggie login and sign in to your Augment account, as the README's quick start says.",
+    },
+  },
+  {
+    id: "cline",
+    name: "Cline",
+    kind: "terminal",
+    install: {
+      /* The CLI README's npm line, installed into the home folder: see the note on `command`. */
+      command: "npm install -g --prefix ~/.local cline",
+      source: "https://github.com/cline/cline/tree/main/apps/cli",
+      checkUrl: "https://raw.githubusercontent.com/cline/cline/main/apps/cli/README.md",
+      verifiedOn: DAY2,
+      start: "cline",
+      signIn: "Run cline auth: sign in with Cline, with a ChatGPT subscription, or use your own API key.",
+    },
+  },
+  {
     id: "continue-cli",
     name: "Continue CLI",
     kind: "terminal",
@@ -164,8 +210,8 @@ export const AGENTS: Agent[] = [
     name: "Crush",
     kind: "terminal",
     install: {
-      /* The README's npm line, with sudo: see the note on `command`. */
-      command: "sudo npm install -g @charmland/crush",
+      /* The README's npm line, installed into the home folder: see the note on `command`. */
+      command: "npm install -g --prefix ~/.local @charmland/crush",
       source: "https://github.com/charmbracelet/crush",
       checkUrl: "https://raw.githubusercontent.com/charmbracelet/crush/main/README.md",
       verifiedOn: DAY,
@@ -208,18 +254,18 @@ export const AGENTS: Agent[] = [
     name: "Gemini CLI",
     kind: "terminal",
     install: {
-      /* The README's npm line, with sudo: see the note on `command`. */
-      command: "sudo npm install -g @google/gemini-cli",
+      /* The README's npm line, installed into the home folder: see the note on `command`. */
+      command: "npm install -g --prefix ~/.local @google/gemini-cli",
       source: "https://github.com/google-gemini/gemini-cli",
       checkUrl: "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/README.md",
       verifiedOn: DAY,
       start: "gemini",
       uninstall: {
-        command: "sudo npm uninstall -g @google/gemini-cli",
+        command: "npm uninstall -g --prefix ~/.local @google/gemini-cli",
         expect: "npm uninstall -g @google/gemini-cli",
         source: "https://geminicli.com/docs/resources/uninstall",
         verifiedOn: "2026-12-10",
-        note: "The vendor's npm line with sudo in front, as for the install.",
+        note: "The vendor's npm line with the same home-folder prefix as the install.",
       },
       signIn: "Run gemini and sign in with Google, or set a Gemini API key. The README says this project is now for Gemini Code Assist Standard or Enterprise (and older paid API or Vertex keys), and that free access and Google AI plans moved to Antigravity CLI on June 18, 2026.",
     },
@@ -251,6 +297,20 @@ export const AGENTS: Agent[] = [
     },
   },
   {
+    id: "kilo-cli",
+    name: "Kilo CLI",
+    kind: "terminal",
+    install: {
+      /* The README's script; it puts kilo in ~/.kilo/bin and adds that folder to the PATH in the shell's config file. */
+      command: "curl -fsSL https://kilo.ai/cli/install | bash",
+      source: "https://github.com/Kilo-Org/kilocode",
+      checkUrl: "https://raw.githubusercontent.com/Kilo-Org/kilocode/main/README.md",
+      verifiedOn: DAY2,
+      start: "kilo",
+      signIn: "Run kilo and create a Kilo account or connect a provider. The README says no API key is needed to start.",
+    },
+  },
+  {
     id: "kiro-cli",
     name: "Kiro CLI",
     kind: "terminal",
@@ -260,6 +320,21 @@ export const AGENTS: Agent[] = [
       verifiedOn: DAY,
       start: "kiro-cli",
       signIn: "Run kiro-cli in a project folder, as the page shows; open the official instructions for sign-in.",
+    },
+  },
+  {
+    id: "letta-code",
+    name: "Letta Code",
+    kind: "terminal",
+    install: {
+      /* The README's npm line, installed into the home folder: see the note on `command`. The README itself says to use a
+         user-owned npm prefix rather than sudo. */
+      command: "npm install -g --prefix ~/.local @letta-ai/letta-code",
+      source: "https://github.com/letta-ai/letta-code",
+      checkUrl: "https://raw.githubusercontent.com/letta-ai/letta-code/main/README.md",
+      verifiedOn: DAY2,
+      start: "letta",
+      signIn: "On first launch choose to sign in with Letta or proceed locally, then run /connect to add your own model keys.",
     },
   },
   {
@@ -286,6 +361,20 @@ export const AGENTS: Agent[] = [
       verifiedOn: DAY,
       start: "qwen",
       signIn: "Inside the program run /auth, then sign in with a Qwen account or set up a provider with an API key.",
+    },
+  },
+  {
+    id: "zero",
+    name: "Zero",
+    kind: "terminal",
+    install: {
+      /* The README's script; it puts zero in ~/.local/bin. */
+      command: "curl -fsSL https://raw.githubusercontent.com/Twigpine/zero/main/scripts/install.sh | bash",
+      source: "https://github.com/Twigpine/zero",
+      checkUrl: "https://raw.githubusercontent.com/Twigpine/zero/main/README.md",
+      verifiedOn: DAY2,
+      start: "zero",
+      signIn: "Run zero and choose a model and provider in its pickers, or connect an OpenAI- or Anthropic-compatible endpoint.",
     },
   },
   {

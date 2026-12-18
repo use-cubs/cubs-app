@@ -12,7 +12,7 @@ const money = (n: number) => `$${n.toFixed(2)}`;
 
 const faq = [
   { q: "Do my agents stop when I close the app?", a: "No. The machine runs in the cloud. Closing the tab, the app, or your laptop does not stop it. It runs until the credit runs out or you pause it." },
-  { q: "Where are my files?", a: "On the machine's disk. Repos, worktrees, and uncommitted changes stay between sessions and while paused. Deleting the machine removes them." },
+  { q: "Where are my files?", a: "In your home folder, /home/ubuntu. Repos, worktrees, uncommitted changes and anything else in it stay between sessions and while paused. Files outside it, such as system-wide packages, are reset after a pause or restart, so install your tools into your home folder. Deleting the machine removes everything." },
   { q: "Which agents can I use?", a: "Any agent you have an account for. You sign in and it bills you for usage. The machine is the only thing charged here." },
   { q: "What does it cost?", a: `A ${base.vcpus} vCPU machine is ${money(base.runningMonth)} a month while it runs and ${money(base.pausedMonth)} while it is paused, metered per second from prepaid credit. The smallest top-up is ${money(p.minTopupUsd)}, paid in crypto, with no card.` },
   { q: "Can I resize a machine?", a: `Not in this version. You pick one of the sizes from ${p.vcpuMin} to ${p.vcpuMax} vCPUs when you create it, and it keeps that size and price. To change size, create a new machine and move your repos across.` },

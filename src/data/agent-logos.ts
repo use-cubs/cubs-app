@@ -102,10 +102,18 @@ export const AGENT_LOGOS: Record<string, AgentLogo> = {
     path:
       "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81",
   },
+  cline: {
+    slug: "cline",
+    version: "16.41.0",
+    title: "Cline",
+    hex: "#18181B",
+    path:
+      "m23.365 13.556-1.442-2.895V8.994c0-2.764-2.218-5.002-4.954-5.002h-2.464c.178-.367.276-.779.276-1.213A2.77 2.77 0 0 0 12.018 0a2.77 2.77 0 0 0-2.763 2.779c0 .434.098.846.276 1.213H7.067c-2.736 0-4.954 2.238-4.954 5.002v1.667L.64 13.549c-.149.29-.149.636 0 .927l1.472 2.855v1.667C2.113 21.762 4.33 24 7.067 24h9.902c2.736 0 4.954-2.238 4.954-5.002V17.33l1.44-2.865c.143-.286.143-.622.002-.91m-12.854 2.36a2.27 2.27 0 0 1-2.261 2.273 2.27 2.27 0 0 1-2.261-2.273v-4.042A2.27 2.27 0 0 1 8.249 9.6a2.267 2.267 0 0 1 2.262 2.274zm7.285 0a2.27 2.27 0 0 1-2.26 2.273 2.27 2.27 0 0 1-2.262-2.273v-4.042A2.267 2.267 0 0 1 15.535 9.6a2.267 2.267 0 0 1 2.261 2.274z",
+  },
 };
 
 /**
- * The twelve agents simple-icons has no official mark for (or whose entry is a different company's, like "AMP" and
+ * The agents simple-icons has no official mark for (or whose entry is a different company's, like "AMP" and
  * "Hermes"). Each shows the icon file the vendor's own site serves, saved unchanged under public/agents/. The page the
  * file was taken from is in `source`. Nothing is redrawn and nothing is a lookalike.
  */
@@ -129,4 +137,9 @@ export const AGENT_FILE_LOGOS: Record<string, AgentFileLogo> = {
   "kiro-cli": { file: "kiro-cli.svg", source: "https://kiro.dev/icon.svg", title: "Kiro" },
   omp: { file: "omp.svg", source: "https://omp.sh/favicon.svg", title: "omp" },
   openclaw: { file: "openclaw.svg", source: "https://openclaw.ai/favicon.svg", title: "OpenClaw" },
+  "antigravity-cli": { file: "antigravity-cli.png", source: "https://antigravity.google/assets/image/antigravity-logo.png", title: "Google Antigravity" },
+  auggie: { file: "auggie.svg", source: "https://www.augmentcode.com/favicon.svg", title: "Augment Code" },
+  "kilo-cli": { file: "kilo-cli.svg", source: "https://kilo.ai/favicon/favicon.svg", title: "Kilo Code" },
+  "letta-code": { file: "letta-code.svg", source: "https://docs.letta.com/favicon.svg", title: "Letta" },
+  zero: { file: "zero.png", source: "https://raw.githubusercontent.com/Twigpine/zero/main/docs/assets/zero-logo.png", title: "Zero" },
 };

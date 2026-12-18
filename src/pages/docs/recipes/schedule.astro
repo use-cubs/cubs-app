@@ -38,8 +38,8 @@ const toc = [
 
   <h2 id="awake" class="docs__h2">Keep it awake</h2>
   <div class="docs__note">
-    Cron only fires while the machine is running. A paused machine costs the same as a running one, so for a
-    job that must run at a fixed time there is nothing to save by pausing: leave the machine running. A scheduler that resumes a paused machine for a job is planned, not
+    Cron only fires while the machine is running. A paused machine costs less, but nothing runs on it, so a
+    job that must run at a fixed time needs the machine left running. A scheduler that resumes a paused machine for a job is planned, not
     shipped; until then the machine has to be up for the clock to tick.
   </div>
 </DocsLayout>

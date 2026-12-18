@@ -99,7 +99,7 @@ They are not invisible if your agents restart a lot. A workflow that creates and
 
 ## Where the two agree
 
-Both products assume you will keep something. Boat keeps a stopped sandbox's disk for at least 14 days and offers saved snapshots beyond that. Cubs keeps the disk for as long as the machine exists. Neither forces you to rebuild a toolchain every morning, which is the property that separates both of them from the per-task sandbox products.
+Both products assume you will keep something. Boat keeps a stopped sandbox's disk for at least 14 days and offers saved snapshots beyond that. Cubs keeps the home folder for as long as the machine exists, so tools installed there are still in place after a pause. Neither starts you from an empty workspace every morning, which is the property that separates both of them from the per-task sandbox products.
 
 Both also assume you bring the agent. Neither includes a model, neither bills tokens, and neither cares whether you run Claude Code, Codex or something you wrote yourself. That is a more meaningful similarity than the price difference, because it means a switch between them is a migration of a machine rather than a migration of a workflow.
 

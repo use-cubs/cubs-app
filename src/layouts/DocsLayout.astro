@@ -14,6 +14,7 @@
  * selector is namespaced under `docs__`, so global is safe.
  */
 import Layout from "./Layout.astro";
+import LangSwitch from "../components/LangSwitch.astro";
 import { brand } from "../../brand.config";
 import { MARK_PATHS, MARK_VIEWBOX } from "../components/mark-paths";
 import { docsNav } from "../data/docs-nav";
@@ -60,7 +61,7 @@ const icons: Record<string, string> = {
 };
 ---
 
-<Layout title={pageTitle} description={pageDesc} path={path} jsonLd={jsonLd} bare>
+<Layout title={pageTitle} description={pageDesc} path={path} jsonLd={jsonLd} bare translatable>
   <div class="docs" data-docs>
     <aside class="docs__side" aria-label="Documentation">
       <div class="docs__brandrow">
@@ -129,10 +130,13 @@ const icons: Record<string, string> = {
       <h1 class="docs__h1">{heading}</h1>
       {lead && <p class="docs__lead">{lead}</p>}
 
-      <button class="docs__copy" type="button" data-copy-md>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3a1.5 1.5 0 0 1 1.5-1.5H10"/></svg>
-        <span data-copy-label>Copy Markdown</span>
-      </button>
+      <div class="docs__actions">
+        <button class="docs__copy" type="button" data-copy-md>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5"/><path d="M3 11V3a1.5 1.5 0 0 1 1.5-1.5H10"/></svg>
+          <span data-copy-label>Copy Markdown</span>
+        </button>
+        <LangSwitch />
+      </div>
 
       <hr class="docs__rule" />
 
@@ -361,11 +365,18 @@ const icons: Record<string, string> = {
     color: var(--color-ink-soft);
   }
 
+  .docs__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+  }
+
   .docs__copy {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 1.4rem;
     padding: 0.5rem 0.85rem;
     border: 1px solid var(--color-rule-strong);
     border-radius: var(--radius-control);

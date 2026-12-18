@@ -1,12 +1,14 @@
 ---
 title: "Coming next: pay for Cubs with $CUBS, at a discount"
-description: "Paying for Cubs credit with $CUBS at 25% off, and where every payment goes: 25% burned, 75% to the Cubs wallet for marketing and running Cubs. Not live yet."
+description: "Paying for Cubs credit with $CUBS at 25% off, and where every payment goes: 25% burned, 75% to the Cubs wallet for marketing and running Cubs. Now live."
 published: 2026-12-17
 order: -1
-summary: "Next: pay for Cubs credit with $CUBS at 25% off. A quarter of every payment is burned. Not live yet; this post says how it will work."
+summary: "The plan for paying for Cubs credit with $CUBS at 25% off. It went live on 18 December; this post is the plan as we wrote it."
 ---
 
-This one is a plan, not a release. Paying with $CUBS does not work yet. We are writing it down so you know what is coming and where to look when it ships.
+**Update, 18 December:** paying with $CUBS is live. See [Pay for Cubs with $CUBS, 25% off](/news/pay-with-cubs-live/) for how it works now. Two steps went differently from the plan below: the contract source is verified on Sourcify rather than RobinScan, and before it took payments we tested it with 100 real $CUBS instead of an outside review.
+
+This one is a plan, not a release. Paying with $CUBS did not work yet when we wrote it. We are writing it down so you know what is coming and where to look when it ships.
 
 ## What we are building
 

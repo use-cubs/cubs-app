@@ -12,12 +12,13 @@
  * exactly what happened the first time a section was added below the hero. So a
  * scroll state swaps in a page-coloured bar once the hero leaves the viewport.
  *
- * Docs, News, the token page (only once its contract address is set) and Get started. Pricing, Guides and Compare still exist as
+ * Docs, News, the token page (only once its contract address is set), Stake (once the staking contract is), Referrals and Get started. Pricing, Guides and Compare still exist as
  * routes; they are simply not in the nav, which is a navigation decision, not a
  * deletion.
  */
 import { brand } from "../../brand.config";
 import { MARK_PATHS } from "./mark-paths";
+import LangSwitch from "./LangSwitch.astro";
 
 export interface Props {
   variant?: "dark" | "light";
@@ -29,6 +30,7 @@ const domain = Astro.props.domain ?? brand.domains.marketing;
 
 const current = Astro.url.pathname;
 const hasToken = Boolean(brand.token.contract);
+const hasStake = Boolean(brand.token.stakeContract);
 const isCurrent = (href: string) => current === href || (href !== "/" && current.startsWith(href));
 ---
 
@@ -64,6 +66,21 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
             </a>
           </li>
         )}
+        {hasStake && (
+          <li class="site-nav__item--ref">
+            <a class="site-nav__link" href="/stake/" aria-current={isCurrent("/stake/") ? "page" : undefined}>
+              Stake
+            </a>
+          </li>
+        )}
+        <li class="site-nav__item--ref">
+          <a class="site-nav__link" href="/referrals/" aria-current={isCurrent("/referrals/") ? "page" : undefined}>
+            Referrals
+          </a>
+        </li>
+        <li>
+          <LangSwitch />
+        </li>
         <li>
           <a
             class="site-nav__link site-nav__link--fill"
@@ -216,6 +233,13 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
 
   /* With the token link the row has four items, which does not fit a phone. Docs gives way: it is
      still one tap away in the footer, and the token link is the one people arrive looking for. */
+  /* Stake and Referrals are the first links to go on a phone; both stay in the footer. */
+  @media (max-width: 640px) {
+    .site-nav__item--ref {
+      display: none;
+    }
+  }
+
   @media (max-width: 480px) {
     .site-nav__item--docs {
       display: none;

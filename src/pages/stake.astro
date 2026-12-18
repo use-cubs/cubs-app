@@ -1,0 +1,708 @@
+---
+/**
+ * /stake/: stake $CUBS in the staking contract and earn Cubs credit.
+ *
+ * The rules here mirror src/lib/token/staking.ts and contracts/src/CubsStaking.sol: a fixed pool of credit each UTC day
+ * (brand.token.stakeDailyPoolMicro), split by the smallest stake each linked wallet held for the whole day. Change the
+ * code and this page together. The page talks to the wallet the browser injects (EIP-1193) and needs no library: the
+ * three calls it makes are encoded by hand below, and every amount is a BigInt in the token's smallest unit.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+const t = brand.token;
+const live = Boolean(t.stakeContract);
+const pool = (t.stakeDailyPoolMicro / 1_000_000).toFixed(2);
+
+const steps = [
+  { title: "Stake", text: `Connect your wallet, sign in to ${brand.name}, and stake any amount of ${t.symbol}. The stake is linked to your account.` },
+  { title: "It counts from tomorrow", text: "A day counts when your stake was in for all of it, 00:00 to 24:00 UTC." },
+  { title: "Credit every day", text: `Each day $${pool} of ${brand.name} credit is split between staked wallets by size, and lands in your account a few minutes after 00:00 UTC.` },
+];
+
+const rules = [
+  "Unstake whenever you want. There is no lock and no fee from Cubs, only the network's gas.",
+  "A stake made today counts from tomorrow. If you unstake during a day, that day counts only what stayed in the whole time.",
+  `The pool is $${pool} a day in total, not per wallet. The more people stake, the smaller each share.`,
+  `The reward is ${brand.name} credit for your computers. It is not ${t.symbol} and not cash.`,
+  "Only a wallet linked to a Cubs account earns. Staking from this page links it to the account you are signed in to.",
+  "The contract has no owner. Nobody, Cubs included, can move, freeze or take staked tokens. It is tested, but not audited by an outside firm.",
+  "If the pool changes, it is announced on News before it does.",
+  `Only stake with the Stake button on this page. ${t.symbol} sent straight to the contract address is not a stake: it earns nothing and can never be taken out, because nobody controls the contract.`,
+];
+---
+
+<Layout
+  title={`Stake ${t.symbol} — ${brand.name}`}
+  description={`Stake ${t.symbol} and get a share of $${pool} of ${brand.name} credit every day. Unstake any time.`}
+  path="/stake/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Stake", href: "/stake/" }]}
+    kicker="Stake"
+    title={`Stake ${t.symbol}. Get credit every day.`}
+    lead={`Every day, $${pool} of ${brand.name} credit is shared between everyone who stakes. Unstake whenever you want.`}
+  />
+
+  <div class="sk">
+    {live ? (
+      <>
+        <section class="sk-stats" aria-label="Staking now" data-stats>
+          <div class="sk-stat">
+            <p class="sk-stat__label">Staked</p>
+            <p class="sk-stat__value" data-no-i18n data-stat="total">—</p>
+          </div>
+          <div class="sk-stat">
+            <p class="sk-stat__label">Wallets</p>
+            <p class="sk-stat__value" data-no-i18n data-stat="stakers">—</p>
+          </div>
+          <div class="sk-stat">
+            <p class="sk-stat__label">Credit each day</p>
+            <p class="sk-stat__value" data-no-i18n>${pool}</p>
+          </div>
+          <div class="sk-stat">
+            <p class="sk-stat__label">Paid so far</p>
+            <p class="sk-stat__value" data-no-i18n data-stat="paid">—</p>
+          </div>
+        </section>
+
+        <section
+          class="sk-panel"
+          aria-labelledby="sk-panel-h"
+          data-stake
+          data-contract={t.stakeContract}
+          data-token={t.contract}
+          data-decimals={t.decimals}
+          data-rpc={t.rpc}
+          data-explorer={t.explorer}
+          data-pool={t.stakeDailyPoolMicro}
+        >
+          <h2 id="sk-panel-h" class="sk-label">Your stake</h2>
+
+          <div class="sk-gate" data-view="nowallet" hidden>
+            <p class="sk-gate__line">No wallet found in this browser.</p>
+            <p class="sk-gate__sub">Open this page in a browser with a wallet such as MetaMask, Rabby or Coinbase Wallet, or in your wallet app's own browser.</p>
+          </div>
+
+          <div class="sk-gate" data-view="signin" hidden>
+            <p class="sk-gate__line">Sign in first, so the credit goes to your account.</p>
+            <p class="sk-gate__sub">Then come back to this page.</p>
+            <a class="btn btn--lg" href="/signin/">Sign in</a>
+          </div>
+
+          <div class="sk-gate" data-view="connect" hidden>
+            <p class="sk-gate__line">Connect the wallet that holds your {t.symbol}.</p>
+            <button class="btn btn--lg" type="button" data-act="connect">Connect wallet</button>
+          </div>
+
+          <div class="sk-work" data-view="ready" hidden>
+            <dl class="sk-wallet">
+              <div><dt>Wallet</dt><dd class="mono" data-no-i18n data-out="wallet">—</dd></div>
+              <div><dt>In your wallet</dt><dd data-no-i18n data-out="balance">—</dd></div>
+              <div><dt>Staked</dt><dd data-no-i18n data-out="staked">—</dd></div>
+              <div><dt>Credit earned</dt><dd data-no-i18n data-out="earned">—</dd></div>
+            </dl>
+            <p class="sk-link-warn" data-out="linkwarn" hidden>
+              This wallet's stake is not linked to your account, so it earns nothing.
+              <button class="btn btn--quiet" type="button" data-act="link">Link it to my account</button>
+            </p>
+
+            <div class="sk-forms">
+              <form class="sk-form" data-form="stake">
+                <label class="sk-form__label" for="sk-stake-in">Stake</label>
+                <div class="sk-form__row">
+                  <input id="sk-stake-in" class="sk-input" inputmode="decimal" autocomplete="off" placeholder="0" data-in="stake" />
+                  <button class="sk-max" type="button" data-max="stake">Max</button>
+                </div>
+                <button class="btn btn--lg" type="submit">Stake</button>
+                <p class="sk-hint">Two steps in your wallet the first time: allow, then stake.</p>
+              </form>
+              <form class="sk-form" data-form="unstake">
+                <label class="sk-form__label" for="sk-unstake-in">Unstake</label>
+                <div class="sk-form__row">
+                  <input id="sk-unstake-in" class="sk-input" inputmode="decimal" autocomplete="off" placeholder="0" data-in="unstake" />
+                  <button class="sk-max" type="button" data-max="unstake">Max</button>
+                </div>
+                <button class="btn btn--quiet btn--lg" type="submit">Unstake</button>
+                <p class="sk-hint">Goes straight back to this wallet.</p>
+              </form>
+            </div>
+
+            <p class="sk-estimate" data-out="estimate" hidden>
+              <span>At today's total, this stake earns about</span>
+              <strong data-no-i18n data-out="estval"></strong>
+              <span>of credit a day.</span>
+            </p>
+          </div>
+
+          <p class="sk-status" role="status" aria-live="polite" data-out="status"></p>
+        </section>
+      </>
+    ) : (
+      <section class="sk-panel sk-soon" aria-label="Coming soon">
+        <p class="sk-soon__badge">Soon</p>
+        <p class="sk-gate__line">The staking contract is not deployed yet. This page opens when it is.</p>
+      </section>
+    )}
+
+    <section aria-labelledby="sk-how-h">
+      <h2 id="sk-how-h" class="sk-label">How it works</h2>
+      <ol class="sk-steps">
+        {steps.map((step, i) => (
+          <li class="sk-step">
+            <span class="sk-step__n mono" aria-hidden="true">{i + 1}</span>
+            <p class="sk-step__title">{step.title}</p>
+            <p class="sk-step__text">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section aria-labelledby="sk-rules-h">
+      <h2 id="sk-rules-h" class="sk-label">The rules</h2>
+      <ul class="sk-rules">
+        {rules.map((rule) => <li>{rule}</li>)}
+      </ul>
+      {live && (
+        <p class="sk-note">
+          Staking contract: <a class="mono" data-no-i18n href={`${t.explorer}/address/${t.stakeContract}`} rel="noopener" target="_blank">{t.stakeContract}</a>
+          <span> · </span><a href="https://github.com/use-cubs/cubs-app/blob/main/contracts/src/CubsStaking.sol" rel="noopener" target="_blank">Source</a>
+        </p>
+      )}
+    </section>
+  </div>
+</Layout>
+
+<script>
+  type Provider = { request(args: { method: string; params?: unknown[] }): Promise<unknown>; on?(event: string, fn: (...a: unknown[]) => void): void };
+  const CHAIN_ID = "0x1237"; // 4663, Robinhood Chain
+  const SEL = { approve: "095ea7b3", stake: "83c592cf", unstake: "2e17de78", link: "91616412", staked: "98807d84", totalStaked: "817b1cd2", balanceOf: "70a08231", allowance: "dd62ed3e" };
+
+  const root = document.querySelector<HTMLElement>("[data-stake]");
+  const stats = document.querySelector<HTMLElement>("[data-stats]");
+
+  const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
+
+  function fmt(amount: bigint, decimals: number): string {
+    const unit = 10n ** BigInt(decimals);
+    const whole = amount / unit;
+    const cents = ((amount % unit) * 100n) / unit;
+    return `${whole.toLocaleString("en-US")}${cents > 0n ? `.${cents.toString().padStart(2, "0")}` : ""}`;
+  }
+
+  /**
+   * "12.5" to 12500000000000000000n. Digits and one dot only: a comma is refused rather than guessed, because "0,5" means
+   * half a token in many countries and 5 tokens in others. Returns null for anything else, zero included.
+   */
+  function parseAmount(text: string, decimals: number): bigint | null {
+    const v = text.trim().replace(/\s+/g, "");
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(v)) return null;
+    const [whole = "", frac = ""] = v.split(".");
+    if (frac.length > decimals) return null;
+    const amount = BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt(frac.padEnd(decimals, "0") || "0");
+    return amount > 0n ? amount : null;
+  }
+
+  const amountError = (text: string, verb: string) =>
+    text.includes(",") ? "Use a dot for decimals and no commas, like 1500.5." : `Enter an amount to ${verb}.`;
+
+  const word = (n: bigint) => n.toString(16).padStart(64, "0");
+  const addr = (a: string) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+
+  async function loadStats() {
+    if (!stats) return;
+    try {
+      const res = await fetch("/api/stake/summary");
+      const body = await res.json();
+      if (!body.ok) return;
+      const decimals = Number(root?.dataset.decimals ?? 18);
+      stats.querySelector('[data-stat="total"]')!.textContent = fmt(BigInt(body.totalStaked), decimals);
+      stats.querySelector('[data-stat="stakers"]')!.textContent = String(body.stakers);
+      stats.querySelector('[data-stat="paid"]')!.textContent = usd(body.paidMicroAllTime);
+      return body as { totalStaked: string; dailyPoolMicro: number };
+    } catch {
+      return undefined;
+    }
+  }
+
+  if (root) {
+    /* A const the nested functions below can use without re-checking for null. */
+    const panel: HTMLElement = root;
+    const d = panel.dataset;
+    const contract = d.contract!.toLowerCase();
+    const token = d.token!.toLowerCase();
+    const decimals = Number(d.decimals);
+    const poolMicro = Number(d.pool);
+    const eth = (window as unknown as { ethereum?: Provider }).ethereum;
+    const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    const show = (view: string) => root.querySelectorAll<HTMLElement>("[data-view]").forEach((el) => (el.hidden = el.dataset.view !== view));
+    const status = (text: string, bad = false) => {
+      const el = out("status");
+      el.textContent = text;
+      el.classList.toggle("is-bad", bad);
+    };
+
+    let code = "";
+    let account = "";
+    let balance = 0n;
+    let staked = 0n;
+    let busy = false;
+    /* Wallets staked or linked from this page: the server reads the chain a few blocks behind, so for a minute it
+       would not list them yet. */
+    const linkedHere = new Set<string>();
+
+    /* "0x" back means the contract is not on the wallet's current network. */
+    const call = async (to: string, data: string) => {
+      const result = (await eth!.request({ method: "eth_call", params: [{ to, data }, "latest"] })) as string;
+      if (!/^0x[0-9a-f]+$/i.test(result ?? "")) throw new Error("Switch your wallet to Robinhood Chain, then try again.");
+      return BigInt(result);
+    };
+
+    async function ensureChain() {
+      const current = (await eth!.request({ method: "eth_chainId" })) as string;
+      if (current.toLowerCase() === CHAIN_ID) return;
+      try {
+        await eth!.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_ID }] });
+      } catch (error) {
+        if ((error as { code?: number }).code !== 4902) throw error;
+        await eth!.request({
+          method: "wallet_addEthereumChain",
+          params: [{ chainId: CHAIN_ID, chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: [d.rpc], blockExplorerUrls: [d.explorer] }],
+        });
+      }
+    }
+
+    /** Sends a transaction from the connected wallet and waits until it is in a block; throws if it reverted. */
+    async function send(to: string, data: string, label: string) {
+      status(`${label}: confirm in your wallet…`);
+      const hash = (await eth!.request({ method: "eth_sendTransaction", params: [{ from: account, to, data }] })) as string;
+      status(`${label}: waiting for the network…`);
+      for (let i = 0; i < 180; i++) {
+        const receipt = (await eth!.request({ method: "eth_getTransactionReceipt", params: [hash] })) as { status?: string } | null;
+        if (receipt) {
+          if (receipt.status !== "0x1") throw new Error(`${label} failed on the chain.`);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      throw new Error(`${label} is still pending. Check your wallet, then reload this page.`);
+    }
+
+    async function refresh() {
+      const [bal, st, summary, mine] = await Promise.all([
+        call(token, `0x${SEL.balanceOf}${addr(account)}`),
+        call(contract, `0x${SEL.staked}${addr(account)}`),
+        loadStats(),
+        fetch("/api/stake/me").then((r) => r.json()).catch(() => null),
+      ]);
+      balance = bal;
+      staked = st;
+      out("wallet").textContent = `${account.slice(0, 6)}…${account.slice(-4)}`;
+      out("balance").textContent = fmt(balance, decimals);
+      out("staked").textContent = fmt(staked, decimals);
+      out("earned").textContent = mine?.ok ? usd(mine.earnedMicro) : "—";
+      const linked = linkedHere.has(account) || Boolean(mine?.ok && mine.wallets.some((w: { wallet: string }) => w.wallet === account));
+      out("linkwarn").hidden = staked === 0n || linked || !mine?.ok;
+      const total = summary ? BigInt(summary.totalStaked) : 0n;
+      const est = out("estimate");
+      if (staked > 0n && total > 0n) {
+        const share = Number((BigInt(poolMicro) * staked) / (total > staked ? total : staked));
+        out("estval").textContent = usd(share);
+        est.hidden = false;
+      } else {
+        est.hidden = true;
+      }
+    }
+
+    async function connect() {
+      try {
+        const accounts = (await eth!.request({ method: "eth_requestAccounts" })) as string[];
+        account = (accounts[0] ?? "").toLowerCase();
+        if (!account) return;
+        await ensureChain();
+        show("ready");
+        status("");
+        await refresh();
+      } catch (error) {
+        const e = error as { code?: number; message?: string };
+        status(e.code === 4001 ? "Cancelled in the wallet." : e.message || "The wallet did not connect.", true);
+      }
+    }
+
+    async function run(work: () => Promise<void>) {
+      if (busy) return;
+      busy = true;
+      panel.classList.add("is-busy");
+      try {
+        await ensureChain();
+        await work();
+      } catch (error) {
+        const e = error as { code?: number; message?: string };
+        status(e.code === 4001 ? "Cancelled in the wallet." : e.message || "Something went wrong.", true);
+      } finally {
+        busy = false;
+        panel.classList.remove("is-busy");
+      }
+      /* Done after the work either way, and a failed read here never hides a stake that went through. */
+      await refresh().catch(() => undefined);
+    }
+
+    root.querySelector('[data-form="stake"]')!.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = root.querySelector<HTMLInputElement>('[data-in="stake"]')!.value;
+      const amount = parseAmount(text, decimals);
+      if (!amount) return status(amountError(text, "stake"), true);
+      if (!/^0x[0-9a-f]{64}$/.test(code)) return status("Sign in again, then reload this page.", true);
+      if (amount > balance) return status("That is more than this wallet holds.", true);
+      void run(async () => {
+        const allowance = await call(token, `0x${SEL.allowance}${addr(account)}${addr(contract)}`);
+        if (allowance < amount) await send(token, `0x${SEL.approve}${addr(contract)}${word(amount)}`, "Allow");
+        await send(contract, `0x${SEL.stake}${word(amount)}${code.slice(2)}`, "Stake");
+        linkedHere.add(account);
+        root.querySelector<HTMLInputElement>('[data-in="stake"]')!.value = "";
+        status("Staked. It counts from 00:00 UTC tomorrow.");
+      });
+    });
+
+    root.querySelector('[data-form="unstake"]')!.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = root.querySelector<HTMLInputElement>('[data-in="unstake"]')!.value;
+      const amount = parseAmount(text, decimals);
+      if (!amount) return status(amountError(text, "unstake"), true);
+      if (amount > staked) return status("That is more than you have staked.", true);
+      void run(async () => {
+        await send(contract, `0x${SEL.unstake}${word(amount)}`, "Unstake");
+        root.querySelector<HTMLInputElement>('[data-in="unstake"]')!.value = "";
+        status("Unstaked. The tokens are back in your wallet.");
+      });
+    });
+
+    root.querySelector('[data-act="link"]')!.addEventListener("click", () => {
+      if (!/^0x[0-9a-f]{64}$/.test(code)) return status("Sign in again, then reload this page.", true);
+      void run(async () => {
+        await send(contract, `0x${SEL.link}${code.slice(2)}`, "Link");
+        linkedHere.add(account);
+        status("Linked. This wallet's stake now earns for your account.");
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-max]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const which = button.dataset.max!;
+        const value = which === "stake" ? balance : staked;
+        const unit = 10n ** BigInt(decimals);
+        const frac = (value % unit).toString().padStart(decimals, "0").replace(/0+$/, "");
+        root.querySelector<HTMLInputElement>(`[data-in="${which}"]`)!.value = `${value / unit}${frac ? `.${frac}` : ""}`;
+      });
+    });
+
+    root.querySelector('[data-act="connect"]')!.addEventListener("click", () => void connect());
+
+    void (async () => {
+      void loadStats();
+      if (!eth) return show("nowallet");
+      const res = await fetch("/api/stake/me").catch(() => null);
+      const body = res ? await res.json().catch(() => null) : null;
+      if (!body?.ok) return show("signin");
+      code = body.code;
+      const accounts = (await eth.request({ method: "eth_accounts" }).catch(() => [])) as string[];
+      if (accounts[0]) return connect();
+      show("connect");
+    })();
+
+    /* Another account picked in the wallet, or the wallet disconnected from the site. */
+    eth?.on?.("accountsChanged", (list) => {
+      if (!account) return;
+      if (!Array.isArray(list) || list.length === 0) {
+        account = "";
+        status("");
+        return show("connect");
+      }
+      void connect();
+    });
+    /* The wallet moved to another network: ask to come back before showing any numbers. */
+    eth?.on?.("chainChanged", () => {
+      if (account && !busy) void connect();
+    });
+  } else {
+    void loadStats();
+  }
+</script>
+
+<style>
+  .sk {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    /* minmax(0, …) so a long number in a child can never push the page wider than a phone. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .sk-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.8rem;
+  }
+
+  .sk-note,
+  .sk-hint {
+    margin-top: 0.7rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .sk-note a {
+    color: var(--color-ink-soft);
+    word-break: break-all;
+  }
+
+  .sk-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .sk-stat {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+  }
+
+  .sk-stat + .sk-stat {
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .sk-stat__label {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .sk-stat__value {
+    margin-top: 0.35rem;
+    font-size: clamp(1.3rem, 3vw, 1.75rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sk-panel {
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    transition: opacity 200ms ease;
+  }
+
+  .sk-panel.is-busy .sk-forms {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .sk-gate {
+    display: grid;
+    gap: 0.9rem;
+    justify-items: start;
+  }
+
+  .sk-gate__line {
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .sk-gate__sub {
+    color: var(--color-ink-soft);
+    max-width: 40rem;
+  }
+
+  .sk-soon__badge {
+    display: inline-block;
+    margin-bottom: 0.8rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 999px;
+    font-size: var(--text-micro);
+    color: var(--color-ink-soft);
+  }
+
+  .sk-wallet {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .sk-wallet dt {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .sk-wallet > div {
+    min-width: 0;
+  }
+
+  .sk-wallet dd {
+    margin-top: 0.25rem;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sk-link-warn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    margin-top: 1rem;
+    color: var(--color-ink-soft);
+  }
+
+  .sk-forms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1.25rem, 4vw, 2.5rem);
+    margin-top: 1.5rem;
+    transition: opacity 200ms ease;
+  }
+
+  .sk-form {
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+  }
+
+  .sk-form__label {
+    font-weight: 500;
+  }
+
+  .sk-form__row {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 0.6rem;
+    background: var(--color-lifted);
+  }
+
+  .sk-form__row:focus-within {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .sk-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.75rem 0.9rem;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    outline: none;
+  }
+
+  .sk-max {
+    padding: 0 0.9rem;
+    border: 0;
+    border-left: 1px solid var(--color-rule);
+    background: transparent;
+    font: inherit;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    cursor: pointer;
+  }
+
+  .sk-max:hover {
+    color: var(--color-ink);
+  }
+
+  .sk-estimate {
+    margin-top: 1.5rem;
+    color: var(--color-ink-soft);
+  }
+
+  .sk-status {
+    margin-top: 1rem;
+    min-height: 1.4em;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .sk-status.is-bad {
+    color: var(--color-rose);
+  }
+
+  .sk-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+  }
+
+  .sk-step {
+    padding: 1.25rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+  }
+
+  .sk-step__n {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 999px;
+    font-size: var(--text-micro);
+  }
+
+  .sk-step__title {
+    margin-top: 0.8rem;
+    font-weight: 600;
+  }
+
+  .sk-step__text {
+    margin-top: 0.35rem;
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .sk-rules {
+    display: grid;
+    gap: 0.6rem;
+    padding-left: 1.1rem;
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 720px) {
+    .sk-stats,
+    .sk-wallet {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .sk-stat:nth-child(3) {
+      border-left: 0;
+    }
+
+    .sk-stat:nth-child(n + 3) {
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .sk-forms,
+    .sk-steps {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sk-panel,
+    .sk-forms {
+      transition: none;
+    }
+  }
+</style>

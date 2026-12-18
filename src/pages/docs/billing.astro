@@ -50,7 +50,7 @@ const toc = [
 
   <h2 id="pause" class="docs__h2">Pausing</h2>
   <p class="docs__p">
-    Pausing stops the processes and keeps the disk. CPU and memory stop billing, so a paused {base.vcpus} vCPU
+    Pausing stops the processes and keeps your home folder, <code>/home/ubuntu</code>. Anything installed outside it, such as system packages, is reset and needs installing again after you resume. CPU and memory stop billing, so a paused {base.vcpus} vCPU
     machine costs {money(base.pausedMonth)} a month, its disk, against {money(base.runningMonth)} running. If the
     balance hits zero the machine pauses itself and records why. The balance stays at zero, so there is no debt,
     but the disk still costs money, so a machine with no credit is deleted, files included, {p.unpaidGraceHours} hours

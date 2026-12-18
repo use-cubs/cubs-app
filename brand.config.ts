@@ -64,7 +64,40 @@ export const brand = {
      * The Cubs payment contract (contracts/src/CubsPaymentSplitter.sol) customers send $CUBS to when they pay for credit.
      * Empty until the owner deploys it: paying with $CUBS stays off, and the token page shows no address, until then.
      */
-    payContract: "",
+    payContract: "0x699812Fb26607478B9c1Ee5A765499c44131ee8f",
+    /** The two addresses fixed in that contract: 25% of each split goes to the first, 75% to the second. Read back from the chain, 18 Dec 2026. */
+    payBurnAddress: "0x000000000000000000000000000000000000dEaD",
+    payWallet: "0xF8Bcb13186e77d568eE94396767B460b5640e4fd",
+    /** The block the payment contract was deployed in. The burn tracker counts from here. */
+    payContractBlock: 141_084_302,
+    /**
+     * Buyback: every week, this share of what customers paid for credit in other coins (not $CUBS, which is burned at
+     * 25% already) buys $CUBS on the market, and all of it goes to the dead address. Chosen by the owner, 18 Dec 2026,
+     * and announced, so it is never lowered without saying so first.
+     */
+    buybackPercent: 10,
+    /**
+     * The public buyback wallet, made for this alone on 18 Dec 2026. The owner funds it with ETH each week;
+     * that ETH is swapped for $CUBS and all of it is sent to the dead address.
+     */
+    buybackWallet: "0xf30c34A402b67df7F40cF18f9A4Db7005b526D88",
+    /**
+     * Staking (contracts/src/CubsStaking.sol, src/lib/token/staking.ts). The contract holds staked $CUBS and has no
+     * owner; the billing ticker reads its events and pays a fixed pool of credit for each finished UTC day, split by
+     * the smallest stake each linked wallet held that day. A fixed pool, not a rate pegged to the token's price, so
+     * the cost to Cubs is known in advance. Empty until the contract is deployed: the page and nav link stay hidden.
+     */
+    stakeContract: "0x3dd9A43a11f302AaaDc1b0E88bfEA82692d0db2d", // deployed 18 Dec 2026 18:20 UTC, verified on Sourcify
+    /** The block the staking contract was deployed in; events are read from here. */
+    stakeContractBlock: 141_327_124,
+    /** The first UTC day paid, YYYY-MM-DD: the day after the contract was deployed. */
+    stakeFirstDay: "2026-12-19",
+    /** Credit paid each day, split between every linked wallet: $5.00, chosen 19 Dec 2026. */
+    stakeDailyPoolMicro: 5_000_000,
+    /** Notes the burn tracker shows beside particular splits, by transaction hash in lower case. */
+    paySplitNotes: {
+      "0xc23a112bb9760c2400d5ceaa6e792495fd1f4b1090f8599dd909563e239579ed": "Launch test: 100 $CUBS sent by the team",
+    } as Record<string, string>,
     /** The chain's own public RPC, which answers eth_getLogs over wide ranges; the holders list is counted from it. */
     rpc: "https://rpc.mainnet.chain.robinhood.com",
     /** The block of the first $CUBS transfer (the mint at launch). Holders are counted from here. */
@@ -136,6 +169,11 @@ export const brand = {
      * credit is our money and abuse of it (any number of accounts) has no ceiling. Raise it only with a plan for that.
      */
     startingCreditUsd: 0,
+    /**
+     * Referrals: the share of every paid top-up by a referred account that its referrer gets, as credit (never money
+     * or tokens). 10%, chosen by the owner, 18 Dec 2026. Credit costs us only the compute it buys.
+     */
+    referralSharePercent: 10,
     /** The range a single top-up may take. The payment route reads these, and so does every page that states them. */
     minTopupUsd: 5,
     maxTopupUsd: 1000,

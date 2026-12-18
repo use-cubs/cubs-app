@@ -42,6 +42,12 @@ const toc = [
     installed too.
   </p>
   <p class="docs__p">
+    The list has 27 agents, from Claude Code and Codex to Cline, Kilo CLI, Letta Code, Auggie, Zero and Google's
+    Antigravity CLI. Every install puts the agent in your home folder, so it is still there after a pause. The agents that
+    install with npm run the vendor's npm line with <code>--prefix ~/.local</code> added, which needs no <code>sudo</code>
+    and puts the program in <code>~/.local/bin</code>.
+  </p>
+  <p class="docs__p">
     A new computer installs Claude Code and Codex by itself on its first start, in the background, with the same vendor
     commands. They turn to <strong>Installed</strong> within a few minutes; sign in to the one you use from its row. If
     one does not appear, its row still has <strong>Install</strong>, and what happened is in
@@ -107,6 +113,10 @@ export CODEX_HOME=~/.codex-second &amp;&amp; codex login &amp;&amp; codex</code>
     It is a normal Linux machine, so your usual setup works: a package manager, language runtimes,
     <code>git</code>, a database running locally for tests. Install what a project needs the same way you
     would on any server. What the agent builds, you can run right there, in a terminal of its own.
+  </p>
+  <p class="docs__p">
+    Only your home folder is kept through a pause or a restart (see <a href="/docs/machine/">Machine</a>), so a package
+    installed system-wide, for example with <code>sudo apt install</code>, has to be installed again after you resume.
   </p>
   <div class="docs__note">
     <strong>No markup on agent usage.</strong> {brand.name} never sits between you and the agent's bill.

@@ -468,4 +468,89 @@ export const AGENT_CONNECT: Record<string, AgentConnect> = {
       },
     ],
   },
+  "antigravity-cli": {
+    source: "https://antigravity.google/docs/cli",
+    methods: [
+      {
+        id: "google",
+        title: "Google account",
+        detail: "agy asks you to sign in when it starts",
+        kind: "account",
+        steps: [START("Antigravity CLI"), "Sign in with your Google account and choose how to set up the workspace."],
+        mention: "Sign in and choose how you want to set up your workspace",
+      },
+    ],
+  },
+  auggie: {
+    source: "https://github.com/augmentcode/auggie",
+    checkUrl: "https://raw.githubusercontent.com/augmentcode/auggie/main/README.md",
+    methods: [
+      {
+        id: "augment",
+        title: "Augment account",
+        detail: "auggie login, as the quick start says",
+        kind: "account",
+        run: "auggie login",
+        steps: ["auggie login starts when the install finishes.", "Follow its prompts to sign in, then run auggie in a project folder."],
+        mention: "auggie login",
+      },
+    ],
+  },
+  cline: {
+    source: "https://github.com/cline/cline/tree/main/apps/cli",
+    checkUrl: "https://raw.githubusercontent.com/cline/cline/main/apps/cli/README.md",
+    methods: [
+      {
+        id: "auth",
+        title: "Cline, ChatGPT or an API key",
+        detail: "cline auth opens its sign-in setup",
+        kind: "account",
+        run: "cline auth",
+        steps: ["cline auth starts when the install finishes.", "Sign in with Cline, with a ChatGPT subscription, or enter your own API key."],
+        mention: "opens the interactive auth setup TUI",
+      },
+    ],
+  },
+  "kilo-cli": {
+    source: "https://github.com/Kilo-Org/kilocode",
+    checkUrl: "https://raw.githubusercontent.com/Kilo-Org/kilocode/main/README.md",
+    methods: [
+      {
+        id: "account",
+        title: "Kilo account or a provider",
+        detail: "No API key needed to start",
+        kind: "account",
+        steps: [START("Kilo CLI"), "Create a Kilo account or connect a provider when it asks."],
+        mention: "No API keys required to start",
+      },
+    ],
+  },
+  "letta-code": {
+    source: "https://github.com/letta-ai/letta-code",
+    checkUrl: "https://raw.githubusercontent.com/letta-ai/letta-code/main/README.md",
+    methods: [
+      {
+        id: "letta",
+        title: "Letta account or your own keys",
+        detail: "Choose on first launch, /connect for keys",
+        kind: "account",
+        steps: [START("Letta Code"), "Sign in with Letta or proceed locally, then run /connect to add your own model keys."],
+        mention: "Run `/connect` to configure your own LLM API keys",
+      },
+    ],
+  },
+  zero: {
+    source: "https://github.com/Twigpine/zero",
+    checkUrl: "https://raw.githubusercontent.com/Twigpine/zero/main/README.md",
+    methods: [
+      {
+        id: "provider",
+        title: "A model provider",
+        detail: "Pick one in Zero's model and provider pickers",
+        kind: "account",
+        steps: [START("Zero"), "Choose a model and a provider in its picker and follow the prompts."],
+        mention: "model/provider pickers",
+      },
+    ],
+  },
 };

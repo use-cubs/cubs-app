@@ -159,7 +159,7 @@ function factsForEmpty(): WorkspaceFact[] {
 function describeEntry(kind: string, note: string | null | undefined): string {
   switch (kind) {
     case "grant":
-      return "Credit added";
+      return note ?? "Credit added";
     case "topup":
       return note ?? "Top-up";
     case "usage":

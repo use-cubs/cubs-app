@@ -44,7 +44,7 @@ const endpoints = [
   {
     method: "POST",
     path: "/api/machines/{id}/pause",
-    purpose: "Stop the processes. Files are kept. While paused it bills the lower paused rate.",
+    purpose: "Stop the processes. The home folder is kept; the rest of the system resets. While paused it bills the lower paused rate.",
     auth: "Session cookie",
     body: null,
     sample: `{
@@ -162,7 +162,7 @@ const codes = [
     <h2 id="rates-heading">How the money works</h2>
     <ul class="api__rules">
       <li>A machine bills per second while running, at ${base.runningHour.toFixed(4)} per hour for 4 vCPU.</li>
-      <li>Paused bills at the lower paused rate, the disk only. Files are kept while paused, and for a grace period after the credit runs out.</li>
+      <li>Paused bills at the lower paused rate, the disk only. The home folder (/home/ubuntu) is kept while paused, and for a grace period after the credit runs out.</li>
       <li>A top-up adds credit and stops there. Starting a machine is always a separate act.</li>
       <li>The balance floors at zero. Nothing is charged that you do not have, so no debt is ever created.</li>
       <li>When credit runs out the machine pauses and its files are kept for {brand.pricing.unpaidGraceHours} hours. If there is still no credit after that, the machine is deleted.</li>
