@@ -10,3 +10,8 @@ optimizer_runs = 200
 
 [fuzz]
 runs = 10000
+
+[invariant]
+runs = 256
+depth = 100
+fail_on_revert = true
