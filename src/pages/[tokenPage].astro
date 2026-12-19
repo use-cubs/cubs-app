@@ -29,8 +29,14 @@ const buys = [
   t.buyUrl && { label: `Buy ${t.symbol} on Uniswap`, href: t.buyUrl, icon: "/brand/providers/uniswap.png", primary: true },
   t.tradeUrl && { label: `Buy on ${t.launchpad}`, href: t.tradeUrl, icon: "/brand/providers/pons.png" },
 ].filter(Boolean) as Link[];
-/* DexScreener's embed: its TradingView chart and the trades under it. The CSP allows this one origin as a frame. */
-const chartEmbed = t.chartUrl ? `${t.chartUrl}?embed=1&theme=dark&info=0&trades=1` : "";
+/* The price chart is drawn by this page from /api/token/chart, so it matches the rest of Cubs. */
+const chartLive = Boolean(t.chartNetwork && t.chartPool && t.chartUrl);
+const timeframes = [
+  { id: "15m", label: "15m" },
+  { id: "1h", label: "1H" },
+  { id: "4h", label: "4H" },
+  { id: "1d", label: "1D" },
+];
 const links = [
   t.chartUrl && { label: "DexScreener", href: t.chartUrl, icon: "/brand/providers/dexscreener.png" },
   { label: "Blockscout", href: explorerHref, icon: "/brand/providers/blockscout.svg" },
@@ -165,13 +171,34 @@ const roadmap = [
       ))}
     </ul>
 
-    {chartEmbed && (
-      <section aria-labelledby="tk-chart-h">
-        <h2 id="tk-chart-h" class="tk-label">Chart and trades</h2>
-        <div class="tk-chart">
-          <iframe src={chartEmbed} title={`${t.symbol} chart and trades on DexScreener`} loading="lazy" referrerpolicy="no-referrer"></iframe>
+    {chartLive && (
+      <section aria-labelledby="tk-chart-h" class="tk-pc" data-chart>
+        <div class="tk-pc__head">
+          <h2 id="tk-chart-h" class="tk-label">Price chart</h2>
+          <div class="tk-pc__controls">
+            <div class="tk-seg" role="group" aria-label="Chart style">
+              <button type="button" data-chart-style="candles" aria-pressed="true">Candles</button>
+              <button type="button" data-chart-style="line" aria-pressed="false">Line</button>
+            </div>
+            <div class="tk-seg" role="group" aria-label="Candle length">
+              {timeframes.map((tf) => (
+                <button type="button" data-chart-tf={tf.id} aria-pressed={tf.id === "1h" ? "true" : "false"} data-no-i18n>{tf.label}</button>
+              ))}
+            </div>
+          </div>
         </div>
-        <p class="tk-chain">Live data from <a href={t.chartUrl} target="_blank" rel="noopener">DexScreener</a>.</p>
+        <div class="tk-pc__quote">
+          <span class="tk-pc__price" data-chart-price data-no-i18n></span>
+          <span class="tk-pc__change" data-chart-change></span>
+        </div>
+        <div class="tk-pc__info" data-chart-info aria-live="off"></div>
+        <div class="tk-pc__plot" data-chart-plot tabindex="0" aria-label={`${t.symbol} price chart. Use the left and right arrow keys to read each candle.`}>
+          <p class="tk-pc__msg" data-chart-msg>Loading the price…</p>
+        </div>
+        <p class="tk-chain">
+          Prices in US dollars from <a href={`https://www.geckoterminal.com/${t.chartNetwork}/pools/${t.chartPool}`} target="_blank" rel="noopener">GeckoTerminal</a>,
+          refreshed every minute. Every trade is on <a href={t.chartUrl} target="_blank" rel="noopener">DexScreener</a>.
+        </p>
       </section>
     )}
 
@@ -321,6 +348,265 @@ const roadmap = [
   const holders = document.querySelector<HTMLElement>("[data-holders]");
   if (holders) void loadHolders(holders);
   for (const section of document.querySelectorAll<HTMLElement>("[data-burns]")) void loadBurns(section, section.dataset.burns ?? "");
+  const chart = document.querySelector<HTMLElement>("[data-chart]");
+  if (chart) setUpChart(chart);
+
+  interface Candle {
+    t: number;
+    o: number;
+    h: number;
+    l: number;
+    c: number;
+    v: number;
+  }
+
+  /* A $CUBS price has many zeros after the point. Like most token charts, those zeros are written as a count in
+     subscript: 0.0₄6920 is 0.00006920. */
+  function price(p: number): string {
+    if (!(p > 0)) return "$0";
+    if (p >= 1) return `$${p.toLocaleString("en-US", { maximumFractionDigits: 4 })}`;
+    const zeros = -Math.floor(Math.log10(p)) - 1;
+    if (zeros < 3) return `$${p.toPrecision(4)}`;
+    const digits = String(Math.round(p * 10 ** (zeros + 4))).slice(0, 4);
+    const sub = String(zeros).replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
+    return `$0.0${sub}${digits}`;
+  }
+
+  function usd(n: number): string {
+    return `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n)}`;
+  }
+
+  function setUpChart(section: HTMLElement): void {
+    const plot = section.querySelector<HTMLElement>("[data-chart-plot]");
+    const msg = section.querySelector<HTMLElement>("[data-chart-msg]");
+    const priceEl = section.querySelector<HTMLElement>("[data-chart-price]");
+    const changeEl = section.querySelector<HTMLElement>("[data-chart-change]");
+    const info = section.querySelector<HTMLElement>("[data-chart-info]");
+    if (plot && msg && priceEl && changeEl && info) runChart(section, plot, msg, priceEl, changeEl, info);
+  }
+
+  function runChart(section: HTMLElement, plot: HTMLElement, msg: HTMLElement, priceEl: HTMLElement, changeEl: HTMLElement, info: HTMLElement): void {
+    const NS = "http://www.w3.org/2000/svg";
+    let style: "candles" | "line" = "candles";
+    let timeframe = "1h";
+    let candles: Candle[] = [];
+    let focus = -1;
+    let request = 0;
+    let layout: { x: (i: number) => number; y: (p: number) => number; slot: number; left: number; right: number; top: number; bottom: number } | null = null;
+
+    const el = <K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number>, parent?: Element) => {
+      const node = document.createElementNS(NS, name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+      parent?.append(node);
+      return node;
+    };
+
+    const press = (attr: string, value: string) => {
+      for (const button of section.querySelectorAll<HTMLButtonElement>(`[${attr}]`)) {
+        button.setAttribute("aria-pressed", String(button.getAttribute(attr) === value));
+      }
+    };
+
+    for (const button of section.querySelectorAll<HTMLButtonElement>("[data-chart-style]")) {
+      button.addEventListener("click", () => {
+        style = button.dataset.chartStyle === "line" ? "line" : "candles";
+        press("data-chart-style", style);
+        draw();
+      });
+    }
+    for (const button of section.querySelectorAll<HTMLButtonElement>("[data-chart-tf]")) {
+      button.addEventListener("click", () => {
+        if (button.dataset.chartTf === timeframe) return;
+        timeframe = button.dataset.chartTf ?? "1h";
+        press("data-chart-tf", timeframe);
+        void load();
+      });
+    }
+
+    function time(t: number): string {
+      const date = new Date(t * 1000);
+      if (timeframe === "1d") return date.toLocaleDateString([], { month: "short", day: "numeric" });
+      return date.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showQuote(): void {
+      const last = candles.at(-1);
+      if (!last) return;
+      priceEl.textContent = price(last.c);
+      /* The change over the last 24 hours: against the close of the newest candle that ended 24 hours ago. */
+      const dayAgo = last.t - 86_400;
+      const base = [...candles].reverse().find((c) => c.t <= dayAgo) ?? candles[0];
+      const change = ((last.c - base.c) / base.c) * 100;
+      changeEl.dataset.dir = change > 0 ? "up" : change < 0 ? "down" : "";
+      changeEl.replaceChildren(fixed(`${change > 0 ? "+" : ""}${change.toFixed(2)}%`), " ", fixed("24h"));
+    }
+
+    function showInfo(): void {
+      const c = candles[focus] ?? candles.at(-1);
+      if (!c) return info.replaceChildren();
+      const value = (text: string) => {
+        const b = document.createElement("b");
+        b.dataset.noI18n = "";
+        b.textContent = text;
+        return b;
+      };
+      info.replaceChildren(
+        fixed(time(c.t)), " · ",
+        fixed("O"), value(price(c.o)), fixed("H"), value(price(c.h)), fixed("L"), value(price(c.l)), fixed("C"), value(price(c.c)), fixed("Vol"), value(usd(c.v)),
+      );
+    }
+
+    function draw(): void {
+      plot.querySelector("svg")?.remove();
+      layout = null;
+      if (candles.length === 0) return;
+      const width = plot.clientWidth;
+      const height = plot.clientHeight;
+      if (width < 50 || height < 50) return;
+      const left = 8;
+      const right = width - 76;
+      const top = 16;
+      const bottom = height - 28;
+      const volTop = bottom - (bottom - top) * 0.16;
+      const values = style === "line" ? candles.map((c) => c.c) : candles.flatMap((c) => [c.h, c.l]);
+      let lo = Math.min(...values);
+      let hi = Math.max(...values);
+      if (hi === lo) {
+        hi *= 1.01;
+        lo *= 0.99;
+      }
+      const pad = (hi - lo) * 0.08;
+      lo = Math.max(lo - pad, 0);
+      hi += pad;
+      const priceBottom = volTop - 6;
+      const slot = (right - left) / candles.length;
+      const x = (i: number) => left + slot * (i + 0.5);
+      const y = (p: number) => top + ((hi - p) / (hi - lo)) * (priceBottom - top);
+      layout = { x, y, slot, left, right, top, bottom };
+
+      const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-hidden": "true" });
+      for (let k = 0; k <= 4; k++) {
+        const p = lo + ((hi - lo) * k) / 4;
+        const gy = y(p);
+        el("line", { class: "grid", x1: left, x2: right, y1: gy, y2: gy }, svg);
+        el("text", { class: "axis", x: right + 8, y: gy + 4 }, svg).textContent = price(p);
+      }
+      const labels = Math.max(2, Math.min(6, Math.floor((right - left) / 120)));
+      for (let k = 0; k < labels; k++) {
+        const i = Math.round(((candles.length - 1) * (k + 0.5)) / labels);
+        el("text", { class: "axis", x: x(i), y: height - 9, "text-anchor": "middle" }, svg).textContent = time(candles[i].t);
+      }
+
+      const maxVol = Math.max(...candles.map((c) => c.v), 1);
+      const body = Math.max(1, Math.min(slot * 0.68, 14));
+      candles.forEach((c, i) => {
+        if (c.v <= 0) return;
+        const h = ((bottom - volTop) * c.v) / maxVol;
+        el("rect", { class: `vol ${c.c >= c.o ? "up" : "down"}`, x: x(i) - body / 2, y: bottom - h, width: body, height: h, stroke: "none" }, svg);
+      });
+
+      if (style === "line") {
+        const points = candles.map((c, i) => `${x(i).toFixed(1)},${y(c.c).toFixed(1)}`);
+        el("path", { class: "area", d: `M${x(0)},${priceBottom} L${points.join(" L")} L${x(candles.length - 1)},${priceBottom} Z` }, svg);
+        el("polyline", { class: "line", points: points.join(" ") }, svg);
+      } else {
+        candles.forEach((c, i) => {
+          const dir = c.c >= c.o ? "up" : "down";
+          const cx = x(i);
+          el("line", { class: dir, x1: cx, x2: cx, y1: y(c.h), y2: y(c.l), "stroke-width": 1 }, svg);
+          const yTop = y(Math.max(c.o, c.c));
+          el("rect", { class: dir, x: cx - body / 2, y: yTop, width: body, height: Math.max(1, y(Math.min(c.o, c.c)) - yTop), stroke: "none" }, svg);
+        });
+      }
+
+      const last = candles.at(-1);
+      if (last) tag(svg, y(last.c), price(last.c));
+      if (focus >= 0 && candles[focus]) {
+        const c = candles[focus];
+        const cx = x(focus);
+        const cy = y(c.c);
+        el("line", { class: "cross", x1: cx, x2: cx, y1: top, y2: bottom }, svg);
+        el("line", { class: "cross", x1: left, x2: right, y1: cy, y2: cy }, svg);
+        if (style === "line") el("circle", { class: "dot", cx, cy, r: 3.5 }, svg);
+        tag(svg, cy, price(c.c));
+      }
+      plot.prepend(svg);
+    }
+
+    function tag(svg: SVGSVGElement, ty: number, text: string): void {
+      if (!layout) return;
+      const g = el("g", { class: "tag" }, svg);
+      el("rect", { x: layout.right + 2, y: ty - 9, width: 72, height: 18, rx: 3 }, g);
+      el("text", { x: layout.right + 8, y: ty + 4 }, g).textContent = text;
+    }
+
+    function point(event: PointerEvent): void {
+      if (!layout || candles.length === 0) return;
+      const box = plot.getBoundingClientRect();
+      const px = ((event.clientX - box.left) / box.width) * plot.clientWidth;
+      const i = Math.floor((px - layout.left) / layout.slot);
+      const next = Math.min(Math.max(i, 0), candles.length - 1);
+      if (next === focus) return;
+      focus = next;
+      draw();
+      showInfo();
+    }
+
+    plot.addEventListener("pointermove", point);
+    plot.addEventListener("pointerdown", point);
+    plot.addEventListener("pointerleave", () => {
+      if (document.activeElement === plot) return;
+      focus = -1;
+      draw();
+      showInfo();
+    });
+    plot.addEventListener("keydown", (event) => {
+      if (candles.length === 0) return;
+      const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+      const from = focus < 0 ? candles.length - 1 : focus;
+      focus = Math.min(Math.max(from + moves[event.key], 0), candles.length - 1);
+      draw();
+      showInfo();
+    });
+    plot.addEventListener("blur", () => {
+      focus = -1;
+      draw();
+      showInfo();
+    });
+    new ResizeObserver(() => draw()).observe(plot);
+
+    async function load(): Promise<void> {
+      const mine = ++request;
+      plot.dataset.busy = "";
+      try {
+        const response = await fetch(`/api/token/chart?tf=${encodeURIComponent(timeframe)}`);
+        const body = (await response.json()) as { ok: boolean; candles?: Candle[] };
+        if (mine !== request) return;
+        if (!body.ok || !body.candles?.length) throw new Error("no candles");
+        candles = body.candles;
+        if (focus >= candles.length) focus = -1;
+        msg.hidden = true;
+        draw();
+        showQuote();
+        showInfo();
+      } catch {
+        if (mine !== request) return;
+        if (candles.length === 0) {
+          msg.hidden = false;
+          msg.textContent = "The price data did not load. Try again in a minute.";
+        }
+      } finally {
+        if (mine === request) delete plot.dataset.busy;
+      }
+    }
+
+    void load();
+    window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 60_000);
+  }
 
   /* Text the page writes after load is translated by the language switcher one text node at a time, by its
      English. Numbers, times and addresses go in their own untranslated spans so the words around them still match. */
@@ -612,18 +898,196 @@ const roadmap = [
     opacity: 0.88;
   }
 
-  .tk-chart {
-    border: 1px solid var(--color-rule-strong);
-    border-radius: var(--radius-plate);
-    overflow: hidden;
-    background: #0b0b0b;
+  .tk-pc {
+    --tk-up: var(--color-lamp-live);
+    --tk-down: #e0716b;
   }
 
-  .tk-chart iframe {
+  .tk-pc__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+  }
+
+  .tk-pc__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .tk-seg {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 8px;
+    background: var(--color-void);
+  }
+
+  .tk-seg button {
+    min-width: 2.75rem;
+    padding: 0.3rem 0.7rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-ink-soft);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .tk-seg button:hover {
+    color: var(--color-ink);
+  }
+
+  .tk-seg button[aria-pressed="true"] {
+    background: var(--color-lifted);
+    color: var(--color-ink);
+  }
+
+  .tk-seg button:focus-visible,
+  .tk-pc__plot:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .tk-pc__quote {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .tk-pc__price {
+    font-size: 1.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .tk-pc__change {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-soft);
+  }
+
+  .tk-pc__change[data-dir="up"] {
+    color: var(--tk-up);
+  }
+
+  .tk-pc__change[data-dir="down"] {
+    color: var(--tk-down);
+  }
+
+  .tk-pc__info {
+    min-height: 1.5rem;
+    margin: 0.25rem 0 0.5rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-faint);
+  }
+
+  .tk-pc__info :global(b) {
+    margin: 0 0.75rem 0 0.3rem;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+  }
+
+  .tk-pc__plot {
+    position: relative;
+    height: clamp(18rem, 52vh, 26rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-void);
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  .tk-pc__plot :global(svg) {
     display: block;
     width: 100%;
-    height: clamp(26rem, 70vh, 40rem);
-    border: 0;
+    height: 100%;
+    opacity: 1;
+    transition: opacity 200ms ease;
+  }
+
+  .tk-pc__plot[data-busy] :global(svg) {
+    opacity: 0.45;
+  }
+
+  .tk-pc__msg {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-ink-faint);
+  }
+
+  .tk-pc__plot :global(.grid) {
+    stroke: var(--color-rule);
+    stroke-width: 1;
+  }
+
+  .tk-pc__plot :global(.axis) {
+    fill: var(--color-ink-faint);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tk-pc__plot :global(.up) {
+    fill: var(--tk-up);
+    stroke: var(--tk-up);
+  }
+
+  .tk-pc__plot :global(.down) {
+    fill: var(--tk-down);
+    stroke: var(--tk-down);
+  }
+
+  .tk-pc__plot :global(.vol) {
+    opacity: 0.18;
+  }
+
+  .tk-pc__plot :global(.line) {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.75;
+    stroke-linejoin: round;
+  }
+
+  .tk-pc__plot :global(.area) {
+    fill: var(--color-ink);
+    opacity: 0.06;
+  }
+
+  .tk-pc__plot :global(.cross) {
+    stroke: var(--color-ink-faint);
+    stroke-dasharray: 3 3;
+  }
+
+  .tk-pc__plot :global(.tag rect) {
+    fill: var(--color-ink);
+  }
+
+  .tk-pc__plot :global(.tag text) {
+    fill: var(--color-night);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tk-pc__plot :global(.dot) {
+    fill: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tk-seg button,
+    .tk-pc__plot :global(svg) {
+      transition: none;
+    }
   }
 
   .tk-chain a,

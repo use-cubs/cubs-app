@@ -58,6 +58,12 @@ export const brand = {
     /** Optional direct links, shown only when set. */
     tradeUrl: "https://ponsfamily.com/launchpad/0xf2883cc7f288d249eb8d707592bf262bc823b67c",
     chartUrl: "https://dexscreener.com/robinhood/0x5959f5265836bed3b3fb9105e785a00e8cf619e44f228e1f35392c149b3f13eb",
+    /**
+     * The pool the token page's own chart reads, on GeckoTerminal's API (src/lib/token/chart.ts). The same main
+     * $CUBS/ETH Uniswap pool as chartUrl. `robinhood` is GeckoTerminal's id for Robinhood Chain. Empty hides the chart.
+     */
+    chartNetwork: "robinhood",
+    chartPool: "0x5959f5265836bed3b3fb9105e785a00e8cf619e44f228e1f35392c149b3f13eb",
     /** Uniswap's swap page with $CUBS as the token to receive. `robinhood` is Uniswap's own slug for chain 4663. */
     buyUrl: "https://app.uniswap.org/swap?chain=robinhood&outputCurrency=0xf2883cc7f288d249eb8d707592bf262bc823b67c",
     /**
