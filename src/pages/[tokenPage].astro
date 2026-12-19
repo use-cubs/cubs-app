@@ -107,6 +107,7 @@ const roadmap = [
       "Every payment and every split is public on the chain, and every burn is listed on this page.",
       `Referrals: ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as credit.`,
       ...(t.stakeContract ? [`Staking: stake ${t.symbol} and earn ${t.stakeAprPercent}% a year in credit, paid every day. Unstake any time.`] : []),
+      ...(buybackLive ? [`The weekly buyback: ${t.buybackPercent}% of credit paid in other coins goes to a public wallet as ETH. Once a day the ${brand.name} server swaps it for ${t.symbol} and burns all of it, and each buyback is listed on this page.`] : []),
     ],
   } : {
     phase: "Phase 3",
@@ -126,7 +127,7 @@ const roadmap = [
     stage: "Later",
     tone: "later",
     items: [
-      buybackLive ? `The weekly buyback runs: ${t.buybackPercent}% of credit paid in other coins buys ${t.symbol}, and all of it is burned.` : `The weekly buyback starts: ${t.buybackPercent}% of credit paid in other coins buys ${t.symbol} from a public wallet, and all of it is burned. The wallet is published here first.`,
+      ...(buybackLive ? [] : [`The weekly buyback starts: ${t.buybackPercent}% of credit paid in other coins buys ${t.symbol} from a public wallet, and all of it is burned. The wallet is published here first.`]),
       `A monthly report: ${t.symbol} received through payments, how much was burned, and what the ${brand.name} wallet's share was spent on, with the transactions.`,
       `Marketing paid from the ${brand.name} wallet's share: listings, campaigns and partnerships, each one posted on News.`,
       "Preview links moved to their own domain, as the security review recommends.",
