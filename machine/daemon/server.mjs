@@ -39,13 +39,12 @@ import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { authorized, clampSize, parseControl, safeName } from "./protocol.mjs";
 import { MAX_UPLOAD_BYTES, resolveInside } from "./files.mjs";
-import { MAX_EXEC_BODY, MAX_RUNNING, parseExec, runCommand } from "./exec.mjs";
+import { isFolder, MAX_EXEC_BODY, MAX_RUNNING, parseExec, runCommand } from "./exec.mjs";
 import { backupArgs, backupScope } from "./backup.mjs";
 import { inspectSessions } from "./sessions.mjs";
 import { inspect, parseBins } from "./agents.mjs";
 import { loadTls } from "./tls.mjs";
 import { connect } from "node:net";
-import { stat as statPath } from "node:fs/promises";
 import { MAX_KEYS_BYTES, parseKeys, writeKeys } from "./ssh.mjs";
 import { attachTmux } from "./tmux-control.mjs";
 import { previewTarget, proxyHttp, proxyUpgrade } from "./preview.mjs";
@@ -233,7 +232,7 @@ async function exec(request, response) {
   let cwd;
   try {
     ({ real: cwd } = await resolveInside(HOME, parsed.segments));
-    if (!(await statPath(cwd)).isDirectory()) return json(response, 400, { ok: false, error: "not_a_directory", message: "cwd is not a folder." });
+    if (!(await isFolder(cwd))) return json(response, 400, { ok: false, error: "not_a_directory", message: "cwd is not a folder." });
   } catch (error) {
     if (error?.code === "not_found") return json(response, 404, { ok: false, error: "not_found", message: "There is no such folder for cwd." });
     if (error?.code === "outside") return json(response, 403, { ok: false, error: "outside", message: "cwd leads outside the home folder." });

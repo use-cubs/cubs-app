@@ -1,0 +1,270 @@
+---
+/**
+ * /store/: the public Store. Setups made by Cubs and listed community setups, read live, so a setup the owner lists
+ * shows at once. The rules for publishing mirror src/lib/store/setups.ts; change the two together.
+ */
+import Layout from "../../layouts/Layout.astro";
+import EditorialHead from "../../components/EditorialHead.astro";
+import { brand } from "../../../brand.config";
+import { getRuntime } from "../../lib/billing/runtime.ts";
+import { CATEGORIES, listSetups, MAX_SCRIPT_BYTES, REWARD_MICRO, WEEKLY_CAP_MICRO } from "../../lib/store/setups.ts";
+
+export const prerender = false;
+
+const setups = await listSetups(getRuntime().pool);
+const t = brand.token;
+const reward = (REWARD_MICRO / 1_000_000).toFixed(2);
+const cap = WEEKLY_CAP_MICRO / 1_000_000;
+
+const publish = [
+  { title: "Write a script", text: `A bash script that sets something up on a Cubs computer: a bot, an agent, a tool. It runs as the computer's own user, in its home folder.` },
+  { title: "Publish it from the app", text: `Agents & Tools, Store, Publish. Give it a name, one line on what it does, and your payout wallet.` },
+  { title: "We read it, then list it", text: `Every line is read before it goes live. If you change it later, it leaves the Store until the new version is read.` },
+  { title: `Earn ${t.symbol}`, text: `$${reward} for each paying account that runs it, the first time they do. Paid in ${t.symbol} to your wallet.` },
+];
+
+const rules = [
+  `A reward is earned once per account per setup, and only when that account has paid for credit. Running your own setup earns nothing.`,
+  `Up to $${cap} in seven days per author.`,
+  `Rewards are paid in ${t.symbol} at the price on the day they are sent, to the wallet on your setup. Each payment's transaction shows in the app.`,
+  `Scripts can be up to ${MAX_SCRIPT_BYTES / 1024} KB. A script that reads keys or wallets, sends data away, hides what it runs or mines is not listed.`,
+];
+---
+
+<Layout
+  title={`Store — ${brand.name}`}
+  description={`One-click setups for your ${brand.name} computer: trading bots, AI agents and tools, from ${brand.name} and the community.`}
+  path="/store/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Store", href: "/store/" }]}
+    kicker="Store"
+    title="Trading bots and agents, one click away"
+    lead={`Pick a setup and it installs on your ${brand.name} computer, starts, and keeps running after you close the tab. Every script is shown in full and checked before it runs.`}
+  />
+
+  <div class="st">
+    {
+      CATEGORIES.map((category) => {
+        const members = setups.filter((setup) => setup.category === category.id);
+        if (members.length === 0) return null;
+        return (
+          <section class="st-group" aria-labelledby={`st-${category.id}`}>
+            <h2 class="st-group__title" id={`st-${category.id}`}>{category.label}</h2>
+            <ul class="st-grid" role="list">
+              {members.map((setup) => (
+                <li>
+                  <a class="st-card" href={`/store/${setup.slug}/`}>
+                    <span class="st-card__tile" aria-hidden="true">
+                      {setup.logo ? <img src={`/store/${setup.logo}`} alt="" width="40" height="40" decoding="async" /> : <span class="st-card__letter">{setup.name.slice(0, 1).toUpperCase()}</span>}
+                    </span>
+                    <span class="st-card__body">
+                      <span class="st-card__name">{setup.name}</span>
+                      <span class="st-card__by">{setup.official ? <span class="st-badge">By {brand.name}</span> : <>by <span data-no-i18n>{setup.authorName}</span></>}</span>
+                      <span class="st-card__summary">{setup.summary}</span>
+                      <span class="st-card__runs mono">{setup.runs.toLocaleString("en-US")} <span>{setup.runs === 1 ? "run" : "runs"}</span></span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })
+    }
+
+    <section class="st-trust" aria-labelledby="st-trust-h">
+      <h2 class="st-label" id="st-trust-h">How a setup runs</h2>
+      <p>
+        Run opens a terminal on your computer and types one line. It downloads the script, checks it against the SHA-256 shown on its page, and runs it only if they match. You watch every step, and you can stop it with Ctrl+C. Nothing runs on any other computer.
+      </p>
+    </section>
+
+    <section class="st-publish" aria-labelledby="st-publish-h">
+      <h2 class="st-publish__title" id="st-publish-h">Publish a setup, earn {t.symbol}</h2>
+      <ol class="st-steps">
+        {
+          publish.map((step, index) => (
+            <li class="st-step">
+              <span class="st-step__n mono">{String(index + 1).padStart(2, "0")}</span>
+              <h3 class="st-step__title">{step.title}</h3>
+              <p class="st-step__text">{step.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <ul class="st-rules">
+        {rules.map((rule) => <li>{rule}</li>)}
+      </ul>
+      <p class="st-cta"><a class="btn btn--lg" href="/app/#keys">Open the Store in the app</a></p>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .st {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    gap: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .st-group__title,
+  .st-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.8rem;
+  }
+
+  .st-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .st-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color var(--move-fast, 0.15s) ease, transform var(--move-fast, 0.15s) ease;
+  }
+
+  .st-card:hover {
+    border-color: var(--color-ink-faint);
+    transform: translateY(-1px);
+  }
+
+  .st-card:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .st-card__tile {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.7rem;
+    background: #fff;
+    border: 1px solid var(--color-rule);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .st-card__tile img {
+    width: 2.25rem;
+    height: 2.25rem;
+    object-fit: contain;
+  }
+
+  .st-card__letter {
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: #1c1c1c;
+  }
+
+  .st-card__body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .st-card__name {
+    font-weight: 600;
+  }
+
+  .st-card__by {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .st-badge {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-rule-strong);
+    color: var(--color-ink-soft);
+  }
+
+  .st-card__summary {
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.45;
+  }
+
+  .st-card__runs {
+    margin-top: 0.35rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .st-trust p {
+    max-width: 42rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .st-publish {
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  .st-publish__title {
+    font-size: clamp(1.35rem, 3vw, 1.75rem);
+    letter-spacing: -0.01em;
+  }
+
+  .st-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1.25rem;
+  }
+
+  .st-step__n {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .st-step__title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0.3rem 0 0.35rem;
+  }
+
+  .st-step__text {
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.5;
+  }
+
+  .st-rules {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.4rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .st-cta {
+    margin: 0;
+  }
+</style>

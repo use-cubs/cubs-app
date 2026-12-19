@@ -1,0 +1,184 @@
+---
+/**
+ * /store/{slug}/: one listed setup, with its whole script and the SHA-256 the computer checks before running it.
+ * Pending, rejected and removed setups are a 404 here, the same as a setup that does not exist.
+ */
+import Layout from "../../../layouts/Layout.astro";
+import EditorialHead from "../../../components/EditorialHead.astro";
+import { brand } from "../../../../brand.config";
+import { getRuntime } from "../../../lib/billing/runtime.ts";
+import { CATEGORIES, getListedSetup, runLine } from "../../../lib/store/setups.ts";
+
+export const prerender = false;
+
+const setup = await getListedSetup(getRuntime().pool, Astro.params.slug ?? "");
+if (!setup) return new Response("Not found", { status: 404 });
+
+const category = CATEGORIES.find((entry) => entry.id === setup.category)?.label ?? "";
+const line = runLine(setup);
+const lines = setup.script.split("\n").length;
+---
+
+<Layout
+  title={`${setup.name} — ${brand.name} Store`}
+  description={setup.summary}
+  path={`/store/${setup.slug}/`}
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Store", href: "/store/" }, { label: setup.name, href: `/store/${setup.slug}/` }]}
+    kicker={category}
+    title={setup.name}
+    lead={setup.summary}
+  />
+
+  <div class="sd">
+    <section class="sd-top" aria-label="About this setup">
+      <span class="sd-tile" aria-hidden="true">
+        {setup.logo ? <img src={`/store/${setup.logo}`} alt="" width="56" height="56" decoding="async" /> : <span class="sd-letter">{setup.name.slice(0, 1).toUpperCase()}</span>}
+      </span>
+      <dl class="sd-facts">
+        <div><dt>Made by</dt><dd>{setup.official ? brand.name : <span data-no-i18n>{setup.authorName}</span>}</dd></div>
+        <div><dt>Runs</dt><dd class="mono">{setup.runs.toLocaleString("en-US")}</dd></div>
+        <div><dt>Script</dt><dd class="mono">{lines} <span>lines</span></dd></div>
+        {setup.homepage && <div><dt>Project</dt><dd><a href={setup.homepage} rel="noopener" target="_blank" data-no-i18n>{setup.homepage.replace(/^https:\/\/(www\.)?/, "")}</a></dd></div>}
+      </dl>
+      <a class="btn btn--lg sd-run" href={`/app/?store=${setup.slug}#keys`}>Run on my computer</a>
+    </section>
+
+    {setup.after && (
+      <section aria-labelledby="sd-after-h">
+        <h2 class="sd-label" id="sd-after-h">When it finishes</h2>
+        <p class="sd-text">{setup.after}</p>
+      </section>
+    )}
+
+    <section aria-labelledby="sd-script-h">
+      <h2 class="sd-label" id="sd-script-h">The script</h2>
+      <p class="sd-text">This is exactly what runs. Your computer downloads it and runs it only if its SHA-256 matches this one:</p>
+      <p class="sd-sha mono" data-no-i18n>{setup.sha256}</p>
+      <pre class="sd-code mono" data-no-i18n><code>{setup.script}</code></pre>
+    </section>
+
+    <section aria-labelledby="sd-line-h">
+      <h2 class="sd-label" id="sd-line-h">Or run it yourself</h2>
+      <p class="sd-text">Paste this into a terminal on your {brand.name} computer. It is the same line the app types.</p>
+      <pre class="sd-code sd-code--line mono" data-no-i18n><code>{line}</code></pre>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .sd {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    gap: clamp(2rem, 4.5vw, 2.75rem);
+  }
+
+  /* Grid items default to their content's width; without this a long script line widens the page on a phone. */
+  .sd > *,
+  .sd-top > * {
+    min-width: 0;
+  }
+
+  .sd-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+    padding: clamp(1.25rem, 3.5vw, 2rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .sd-tile {
+    width: 4.25rem;
+    height: 4.25rem;
+    border-radius: 1rem;
+    background: #fff;
+    border: 1px solid var(--color-rule);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .sd-tile img {
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: contain;
+  }
+
+  .sd-letter {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #1c1c1c;
+  }
+
+  .sd-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    margin: 0;
+  }
+
+  .sd-facts dt {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .sd-facts dd {
+    margin: 0.15rem 0 0;
+    font-weight: 500;
+  }
+
+  .sd-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.7rem;
+  }
+
+  .sd-text {
+    max-width: 44rem;
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .sd-sha {
+    margin: 0.6rem 0 0.9rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .sd-code {
+    margin: 0;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 0.8rem;
+    background: var(--color-raised);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    overflow-x: auto;
+    max-height: 34rem;
+  }
+
+  .sd-code--line {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: none;
+  }
+
+  @media (max-width: 720px) {
+    .sd-top {
+      grid-template-columns: auto 1fr;
+    }
+
+    .sd-run {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+</style>

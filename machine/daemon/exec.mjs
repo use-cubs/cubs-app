@@ -18,7 +18,13 @@
  * Kept free of sockets so it can be tested anywhere; `server.mjs` does the HTTP.
  */
 import { spawn } from "node:child_process";
+import { stat } from "node:fs/promises";
 import { cleanRelative } from "./files.mjs";
+
+/** Whether a path, already resolved inside the home folder, is a folder. Kept here so server.mjs never imports node:fs. */
+export async function isFolder(real) {
+  return (await stat(real)).isDirectory();
+}
 
 export const MAX_COMMAND_BYTES = 16 * 1024;
 export const MAX_STDIN_BYTES = 1024 * 1024;

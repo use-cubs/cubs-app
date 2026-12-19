@@ -36,6 +36,10 @@ const endpoints = [
   { method: "GET", path: "/computers/{id}/files?path=", scope: "read", does: "List a folder in the home folder." },
   { method: "GET", path: "/computers/{id}/file?path=", scope: "read", does: "Read a text file, up to 256 KB." },
   { method: "PUT", path: "/computers/{id}/file?path=", scope: "full", does: "Write a text file, up to 5 MB. Body: content." },
+  { method: "GET", path: "/store", scope: "read", does: "The Store's setups: slug, what each one does, and its script's link and SHA-256." },
+  { method: "POST", path: "/computers/{id}/store/{slug}", scope: "full", does: "Start a Store setup on a running computer, in the background." },
+  { method: "POST", path: "/topups", scope: "full", does: "Open a top-up paid in $CUBS. Body: creditUsd, idempotencyKey (optional)." },
+  { method: "GET", path: "/topups/{id}", scope: "read", does: "A $CUBS top-up: waiting, paid or expired." },
 ];
 
 const errors = [
@@ -44,12 +48,12 @@ const errors = [
   ["402", "Not enough credit to start or make a computer (no_credit)."],
   ["403", "A read-only key on a route that changes something (read_only_key)."],
   ["404", "No such computer on this account. Another account's computer is also 404."],
-  ["409", "The computer is not running (not_running), has no machine yet (not_ready), or was made before 19 December 2026 (computer_too_old)."],
+  ["409", "The computer is not running (not_running), has no machine yet (not_ready), or was made before 19 December 2026 (computer_too_old). For a top-up: an idempotencyKey already used for a different amount (idempotency_conflict)."],
   ["413", "A command, stdin or file over its limit (too_large)."],
   ["429", "Over the rate limit, or four commands already running. Retry-After says how many seconds to wait."],
   ["500", "Something failed on our side. The request may be retried; if it keeps failing, write to us."],
   ["502 / 504", "The computer did not answer in time, or answered with something that was not JSON."],
-  ["503", "The service is briefly unavailable, or not accepting new computers right now."],
+  ["503", "The service is briefly unavailable, not accepting new computers right now, or not taking $CUBS payments right now (payments_unavailable)."],
 ];
 
 const tools = [
@@ -64,8 +68,27 @@ const tools = [
   ["delete_computer", "full", "Delete a computer. Needs its name in confirm_name."],
   ["run_command", "full", "Run a shell command."],
   ["write_file", "full", "Write a text file."],
+  ["list_store_setups", "read", "The Store's setups."],
+  ["run_store_setup", "full", "Start a Store setup on a running computer."],
+  ["top_up_with_cubs", "full", "Open a top-up paid in $CUBS."],
+  ["get_top_up", "read", "Check a $CUBS top-up."],
 ];
 
+const storeRun = `curl -X POST ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23/store/freqtrade \\
+  -H "Authorization: Bearer cubs_YOUR_KEY"
+
+{"ok":true,"data":{"started":true,"setup":"freqtrade","name":"Freqtrade",
+ "sha256":"…","logFile":".cubs/store/freqtrade.log","after":"…"}}`;
+const topupOpen = `curl -X POST ${api}/topups \\
+  -H "Authorization: Bearer cubs_YOUR_KEY" -H "Content-Type: application/json" \\
+  -d '{"creditUsd":20,"idempotencyKey":"agent-run-41"}'
+
+{"ok":true,"data":{"id":"cubs_…","state":"waiting","creditUsd":20,"payUsd":15,
+ "discountPct":25,"token":{"symbol":"CUBS","contract":"0xF288…b67c","chainId":4663,"decimals":18},
+ "sendTo":"0x6998…ee8f","amount":"41234.567891","amountRaw":"41234567891000000000000",
+ "expiresAt":"…","paidTx":null}}
+
+curl ${api}/topups/cubs_… -H "Authorization: Bearer cubs_YOUR_KEY"`;
 const claudeCode = `claude mcp add --transport http cubs ${mcp} --header "Authorization: Bearer cubs_YOUR_KEY"`;
 const cursor = `{
   "mcpServers": {
@@ -271,6 +294,32 @@ curl -X PUT "${api}/computers/{id}/file?path=app/.env.local" \\
     Reading returns <code>text</code>, up to 256 KB of text; a binary file is refused. Writing replaces the whole file in
     one step, so a reader never sees half of it, and keeps the permissions of a file it replaces. A listing returns up to
     1,000 entries, folders first.
+  </p>
+
+  <h2 id="store" class="docs__h2">Store setups</h2>
+  <p class="docs__p">
+    <code>GET /store</code> lists the setups in the <a href="/store/">Store</a>. Starting one runs the same line the app
+    types: it downloads the script, checks its SHA-256 and runs it, so a script that changed after review never runs.
+    The setup runs in the background and the call answers 202 straight away:
+  </p>
+  <pre tabindex="0"><code>{storeRun}</code></pre>
+  <p class="docs__p">
+    Installs take a few minutes. Follow them by reading <code>logFile</code> with <code>GET /computers/{"{id}"}/file</code>.
+    A bot keeps running while the computer runs and stops when it is paused; its files stay.
+  </p>
+
+  <h2 id="topups" class="docs__h2">Add credit with $CUBS</h2>
+  <p class="docs__p">
+    An agent with a wallet can add credit without a person. Paying in $CUBS gives 25% off, the same as in the app. Open
+    a top-up, send exactly <code>amountRaw</code> of the token to <code>sendTo</code> on Robinhood Chain (chain id 4663)
+    within 15 minutes, then check it until <code>state</code> is <code>paid</code>:
+  </p>
+  <pre tabindex="0"><code>{topupOpen}</code></pre>
+  <p class="docs__p">
+    The amount carries a unique tail of decimals, and credit is added only when we read that exact transfer to the
+    payment contract on the chain. Send it from any wallet in one transfer: a different amount is not matched. Use
+    <code>idempotencyKey</code> when an agent may retry, so a retry returns the same top-up instead of opening another.
+    Credit from $CUBS is capped at $100 a day per account, and three top-ups can wait at once.
   </p>
 
   <h2 id="mcp" class="docs__h2">MCP</h2>

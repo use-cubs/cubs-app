@@ -59,6 +59,11 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
             News
           </a>
         </li>
+        <li class="site-nav__item--ref">
+          <a class="site-nav__link" href="/store/" aria-current={isCurrent("/store/") ? "page" : undefined}>
+            Store
+          </a>
+        </li>
         {hasToken && (
           <li>
             <a class="site-nav__link" href="/token/" aria-current={isCurrent("/token/") ? "page" : undefined}>
