@@ -54,7 +54,7 @@ const flywheel = [
   { title: `Pay with ${t.symbol}, 25% off`, text: `${t.symbol} paid for credit goes to the payment contract, which burns 25% of it and sends 75% to the ${brand.name} wallet.`, stage: payLive ? "Live" : "Soon" },
   { title: `${t.buybackPercent}% of coin sales buy ${t.symbol} back`, text: `Every week, ${t.buybackPercent}% of what customers pay for credit in other coins buys ${t.symbol} on the market, and all of it is burned. Payments in ${t.symbol} are left out: they burn 25% already.`, stage: buybackLive ? "Live" : "Starts soon" },
   { title: "Referrals pay in credit", text: `Share your link from the Credit page in the app. You get ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as ${brand.name} credit.`, stage: "Live" },
-  { title: `Stake ${t.symbol} for daily credit`, text: `Each day $${(t.stakeDailyPoolMicro / 1_000_000).toFixed(2)} of ${brand.name} credit is split between everyone who stakes, by size. Unstake any time, from a contract nobody owns.`, stage: t.stakeContract ? "Live" : "Soon" },
+  { title: `Stake ${t.symbol} for daily credit`, text: `Earn ${t.stakeAprPercent}% a year on what your stake is worth, paid in ${brand.name} credit every day. Unstake any time, from a contract nobody owns.`, stage: t.stakeContract ? "Live" : "Soon" },
 ];
 
 /* Only what has happened or is being worked on now. No dates until a thing ships: a missed date costs more trust
@@ -100,7 +100,7 @@ const roadmap = [
       `Payments go to the ${brand.name} payment contract, which has no owner and splits each one: 25% burned, 75% to the ${brand.name} wallet for marketing and running ${brand.name}.`,
       "Every payment and every split is public on the chain, and every burn is listed on this page.",
       `Referrals: ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as credit.`,
-      ...(t.stakeContract ? [`Staking: stake ${t.symbol} and share $${(t.stakeDailyPoolMicro / 1_000_000).toFixed(2)} of credit every day. Unstake any time.`] : []),
+      ...(t.stakeContract ? [`Staking: stake ${t.symbol} and earn ${t.stakeAprPercent}% a year in credit, paid every day. Unstake any time.`] : []),
     ],
   } : {
     phase: "Phase 3",

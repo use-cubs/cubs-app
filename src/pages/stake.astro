@@ -2,9 +2,9 @@
 /**
  * /stake/: stake $CUBS in the staking contract and earn Cubs credit.
  *
- * The rules here mirror src/lib/token/staking.ts and contracts/src/CubsStaking.sol: a fixed pool of credit each UTC day
- * (brand.token.stakeDailyPoolMicro), split by the smallest stake each linked wallet held for the whole day. Change the
- * code and this page together. The page talks to the wallet the browser injects (EIP-1193) and needs no library: the
+ * The rules here mirror src/lib/token/staking.ts and contracts/src/CubsStaking.sol: each UTC day, every linked account
+ * earns brand.token.stakeAprPercent a year on the dollar value of the smallest stake it held all day, between
+ * stakeMinTokens and stakeMaxUsd. Change the code and this page together. The page talks to the wallet the browser injects (EIP-1193) and needs no library: the
  * three calls it makes are encoded by hand below, and every amount is a BigInt in the token's smallest unit.
  */
 import Layout from "../layouts/Layout.astro";
@@ -13,29 +13,33 @@ import { brand } from "../../brand.config";
 
 const t = brand.token;
 const live = Boolean(t.stakeContract);
-const pool = (t.stakeDailyPoolMicro / 1_000_000).toFixed(2);
+const apr = t.stakeAprPercent;
+const minTokens = t.stakeMinTokens.toLocaleString("en-US");
+const maxUsd = t.stakeMaxUsd.toLocaleString("en-US");
 
 const steps = [
   { title: "Stake", text: `Connect your wallet, sign in to ${brand.name}, and stake any amount of ${t.symbol}. The stake is linked to your account.` },
   { title: "It counts from tomorrow", text: "A day counts when your stake was in for all of it, 00:00 to 24:00 UTC." },
-  { title: "Credit every day", text: `Each day $${pool} of ${brand.name} credit is split between staked wallets by size, and lands in your account a few minutes after 00:00 UTC.` },
+  { title: "Credit every day", text: `Each day you earn ${apr}% a year on what your stake is worth, as ${brand.name} credit in your account a few minutes after 00:00 UTC.` },
 ];
 
 const rules = [
   "Unstake whenever you want. There is no lock and no fee from Cubs, only the network's gas.",
   "A stake made today counts from tomorrow. If you unstake during a day, that day counts only what stayed in the whole time.",
-  `The pool is $${pool} a day in total, not per wallet. The more people stake, the smaller each share.`,
+  `Every account earns its own reward: ${apr}% a year of what its stake is worth in US dollars, paid daily. It does not shrink when more people stake.`,
+  `The worth uses the ${t.symbol} price ${brand.name} records for each day, so a short spike up or down changes nothing.`,
+  `A stake under ${minTokens} ${t.symbol} earns nothing. Above $${maxUsd} of value per account, it counts as $${maxUsd}. Both limits count all of an account's wallets together.`,
   `The reward is ${brand.name} credit for your computers. It is not ${t.symbol} and not cash.`,
   "Only a wallet linked to a Cubs account earns. Staking from this page links it to the account you are signed in to.",
   "The contract has no owner. Nobody, Cubs included, can move, freeze or take staked tokens. It is tested, but not audited by an outside firm.",
-  "If the pool changes, it is announced on News before it does.",
+  "If the rate changes, it is announced on News before it does.",
   `Only stake with the Stake button on this page. ${t.symbol} sent straight to the contract address is not a stake: it earns nothing and can never be taken out, because nobody controls the contract.`,
 ];
 ---
 
 <Layout
   title={`Stake ${t.symbol} — ${brand.name}`}
-  description={`Stake ${t.symbol} and get a share of $${pool} of ${brand.name} credit every day. Unstake any time.`}
+  description={`Stake ${t.symbol} and earn ${apr}% a year in ${brand.name} credit, paid every day. Unstake any time.`}
   path="/stake/"
   header="light"
 >
@@ -43,7 +47,7 @@ const rules = [
     crumbs={[{ label: "Stake", href: "/stake/" }]}
     kicker="Stake"
     title={`Stake ${t.symbol}. Get credit every day.`}
-    lead={`Every day, $${pool} of ${brand.name} credit is shared between everyone who stakes. Unstake whenever you want.`}
+    lead={`Earn ${apr}% a year on what your stake is worth, paid in ${brand.name} credit every day. Unstake whenever you want.`}
   />
 
   <div class="sk">
@@ -59,8 +63,8 @@ const rules = [
             <p class="sk-stat__value" data-no-i18n data-stat="stakers">—</p>
           </div>
           <div class="sk-stat">
-            <p class="sk-stat__label">Credit each day</p>
-            <p class="sk-stat__value" data-no-i18n>${pool}</p>
+            <p class="sk-stat__label">Reward</p>
+            <p class="sk-stat__value">{apr}% a year</p>
           </div>
           <div class="sk-stat">
             <p class="sk-stat__label">Paid so far</p>
@@ -77,7 +81,9 @@ const rules = [
           data-decimals={t.decimals}
           data-rpc={t.rpc}
           data-explorer={t.explorer}
-          data-pool={t.stakeDailyPoolMicro}
+          data-apr={apr}
+          data-min={t.stakeMinTokens}
+          data-max={t.stakeMaxUsd}
         >
           <h2 id="sk-panel-h" class="sk-label">Your stake</h2>
 
@@ -131,10 +137,12 @@ const rules = [
             </div>
 
             <p class="sk-estimate" data-out="estimate" hidden>
-              <span>At today's total, this stake earns about</span>
+              <span>At today's price, your stake earns about</span>
               <strong data-no-i18n data-out="estval"></strong>
               <span>of credit a day.</span>
             </p>
+            <p class="sk-estimate" data-out="estlow" hidden>Stake at least {minTokens} {t.symbol} in total to start earning.</p>
+            <p class="sk-estimate" data-out="estcap" hidden>Above ${maxUsd}, your stake counts as ${maxUsd}.</p>
           </div>
 
           <p class="sk-status" role="status" aria-live="polite" data-out="status"></p>
@@ -221,7 +229,7 @@ const rules = [
       stats.querySelector('[data-stat="total"]')!.textContent = fmt(BigInt(body.totalStaked), decimals);
       stats.querySelector('[data-stat="stakers"]')!.textContent = String(body.stakers);
       stats.querySelector('[data-stat="paid"]')!.textContent = usd(body.paidMicroAllTime);
-      return body as { totalStaked: string; dailyPoolMicro: number };
+      return body as { totalStaked: string; priceUsd18: string | null };
     } catch {
       return undefined;
     }
@@ -234,7 +242,9 @@ const rules = [
     const contract = d.contract!.toLowerCase();
     const token = d.token!.toLowerCase();
     const decimals = Number(d.decimals);
-    const poolMicro = Number(d.pool);
+    const apr = BigInt(d.apr!);
+    const minHeld = BigInt(d.min!) * 10n ** BigInt(decimals);
+    const maxMicro = BigInt(d.max!) * 1_000_000n;
     const eth = (window as unknown as { ethereum?: Provider }).ethereum;
     const out = (name: string) => root.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
     const show = (view: string) => root.querySelectorAll<HTMLElement>("[data-view]").forEach((el) => (el.hidden = el.dataset.view !== view));
@@ -305,15 +315,17 @@ const rules = [
       out("earned").textContent = mine?.ok ? usd(mine.earnedMicro) : "—";
       const linked = linkedHere.has(account) || Boolean(mine?.ok && mine.wallets.some((w: { wallet: string }) => w.wallet === account));
       out("linkwarn").hidden = staked === 0n || linked || !mine?.ok;
-      const total = summary ? BigInt(summary.totalStaked) : 0n;
-      const est = out("estimate");
-      if (staked > 0n && total > 0n) {
-        const share = Number((BigInt(poolMicro) * staked) / (total > staked ? total : staked));
-        out("estval").textContent = usd(share);
-        est.hidden = false;
-      } else {
-        est.hidden = true;
-      }
+      /* The account's stake over all its linked wallets, since the limits apply to the account. */
+      let held = staked;
+      if (mine?.ok) for (const w of mine.wallets as Array<{ wallet: string; staked: string }>) if (w.wallet !== account) held += BigInt(w.staked);
+      const price = summary?.priceUsd18 ? BigInt(summary.priceUsd18) : 0n;
+      const value = (held * price) / 10n ** BigInt(decimals + 12);
+      const counted = value > maxMicro ? maxMicro : value;
+      const reward = held >= minHeld ? (counted * apr) / 36_500n : 0n;
+      out("estimate").hidden = !(held > 0n && price > 0n && reward > 0n);
+      out("estval").textContent = reward > 0n && reward < 10_000n ? `$${(Number(reward) / 1_000_000).toFixed(4)}` : usd(Number(reward));
+      out("estlow").hidden = !(held > 0n && held < minHeld);
+      out("estcap").hidden = !(price > 0n && value > maxMicro);
     }
 
     async function connect() {

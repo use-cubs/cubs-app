@@ -83,17 +83,23 @@ export const brand = {
     buybackWallet: "0xf30c34A402b67df7F40cF18f9A4Db7005b526D88",
     /**
      * Staking (contracts/src/CubsStaking.sol, src/lib/token/staking.ts). The contract holds staked $CUBS and has no
-     * owner; the billing ticker reads its events and pays a fixed pool of credit for each finished UTC day, split by
-     * the smallest stake each linked wallet held that day. A fixed pool, not a rate pegged to the token's price, so
-     * the cost to Cubs is known in advance. Empty until the contract is deployed: the page and nav link stay hidden.
+     * owner; the billing ticker reads its events and, for each finished UTC day, pays every linked account a yearly
+     * rate on the dollar value of the smallest stake it held that day. Empty until the contract is deployed: the page
+     * and nav link stay hidden.
      */
     stakeContract: "0x3dd9A43a11f302AaaDc1b0E88bfEA82692d0db2d", // deployed 18 Dec 2026 18:20 UTC, verified on Sourcify
     /** The block the staking contract was deployed in; events are read from here. */
     stakeContractBlock: 141_327_124,
     /** The first UTC day paid, YYYY-MM-DD: the day after the contract was deployed. */
     stakeFirstDay: "2026-12-19",
-    /** Credit paid each day, split between every linked wallet: $5.00, chosen 19 Dec 2026. */
-    stakeDailyPoolMicro: 5_000_000,
+    /**
+     * The reward, chosen by the owner on 19 Dec 2026 in place of a shared $5.00 daily pool: 15% a year of what an
+     * account's stake is worth in dollars, paid daily as credit. Under 100,000 $CUBS earns nothing; above $10,000 of
+     * value counts as $10,000. Both per account, over all its wallets. Lowering the rate is announced on News first.
+     */
+    stakeAprPercent: 15,
+    stakeMinTokens: 100_000,
+    stakeMaxUsd: 10_000,
     /** Notes the burn tracker shows beside particular splits, by transaction hash in lower case. */
     paySplitNotes: {
       "0xc23a112bb9760c2400d5ceaa6e792495fd1f4b1090f8599dd909563e239579ed": "Launch test: 100 $CUBS sent by the team",

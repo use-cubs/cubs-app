@@ -2,13 +2,19 @@
  * Staking $CUBS for Cubs credit (db/021_staking.sql, contracts/src/CubsStaking.sol).
  *
  * The contract holds the tokens and has no owner. This module copies its events into the database and, once a UTC day
- * is over and the chain has been read past its end, splits that day's credit pool between the linked wallets.
+ * is over and the chain has been read past its end, pays each linked account its reward for that day.
  *
  * What a wallet earns for a day is decided by the smallest stake it held at any moment of that day, starting from what
  * it held at 00:00 UTC. Tokens staked during the day count from the next day, and tokens taken out during the day
  * lose that day. So staking for an hour, or borrowing tokens to stake for a block, earns nothing, while unstaking
- * stays instant. The pool is a fixed amount of credit per day, split by share, so the credit paid never depends on
- * the token's price and splitting one stake across many wallets or accounts earns the same as keeping it in one.
+ * stays instant.
+ *
+ * The reward is a yearly rate on what an account's stake is worth in US dollars, paid as credit each day, with no
+ * shared pool: one staker's reward does not shrink when others stake. Each day has one price: the median of the
+ * samples (`recordStakePrice`, every five minutes) inside that day's snapshot hour, which is set on the server and not
+ * published, so nobody knows which hour to push. An account holding fewer than `minTokens` earns nothing; above
+ * `maxUsd` of value it counts as `maxUsd`. Both limits apply per account, summed over all its wallets, so splitting a
+ * stake across wallets earns nothing extra.
  */
 import { randomBytes } from "node:crypto";
 import type { Pool } from "pg";
@@ -76,13 +82,36 @@ export function eligibleForDay(events: StakeEvent[], start: number, end: number)
   return out;
 }
 
-/** Splits `poolMicro` by weight, rounding each share down so the sum never exceeds the pool. */
-export function splitPool<K>(poolMicro: bigint, weights: Map<K, bigint>): Map<K, bigint> {
+export interface RewardRule {
+  /** Yearly rate on the stake's dollar value, a whole number of percent. */
+  aprPercent: number;
+  /** An account holding fewer tokens than this, in whole tokens, earns nothing. */
+  minTokens: number;
+  /** An account's stake counts as at most this much. */
+  maxUsd: number;
+}
+
+/** What `amount` tokens (18 decimals) are worth in micro-dollars at `usd18` dollars per token times 1e18. */
+export function valueMicro(amount: bigint, usd18: bigint): bigint {
+  return (amount * usd18) / 10n ** 30n;
+}
+
+/** One day's reward, in micro-dollars, for `held` tokens (18 decimals) at the day's price `usd18`. Rounded down. */
+export function dailyRewardMicro(held: bigint, usd18: bigint, rule: RewardRule): bigint {
+  if (held <= 0n || held < BigInt(rule.minTokens) * 10n ** 18n) return 0n;
+  const value = valueMicro(held, usd18);
+  const max = BigInt(rule.maxUsd) * 1_000_000n;
+  const counted = value > max ? max : value;
+  return (counted * BigInt(rule.aprPercent)) / 36_500n;
+}
+
+/** Splits `amount` by weight, rounding each share down so the sum never exceeds it. */
+export function splitByWeight<K>(amount: bigint, weights: Map<K, bigint>): Map<K, bigint> {
   let total = 0n;
   for (const w of weights.values()) total += w;
   const out = new Map<K, bigint>();
-  if (total === 0n || poolMicro <= 0n) return out;
-  for (const [key, w] of weights) out.set(key, (poolMicro * w) / total);
+  if (total === 0n || amount <= 0n) return out;
+  for (const [key, w] of weights) out.set(key, (amount * w) / total);
   return out;
 }
 
@@ -238,6 +267,59 @@ export async function syncStakeEvents(pool: Pool, opts: SyncOptions): Promise<nu
   return stored;
 }
 
+/* ── the price ─────────────────────────────────────────────────────────── */
+
+/** One price sample at most this often. */
+const SAMPLE_MS = 5 * 60_000;
+/** Fewest samples a snapshot hour is priced from: half of the twelve it should hold. */
+const MIN_SNAPSHOT_SAMPLES = 6;
+/** Fewest samples a whole day, or three days, is priced from when the snapshot hour is too thin: an hour's worth. */
+const MIN_SAMPLES = 12;
+const HOUR_MS = 3600_000;
+
+/** Stores a price sample unless one was stored in the last five minutes. Returns whether it stored one. */
+export async function recordStakePrice(pool: Pool, usd18: bigint, now = Date.now()): Promise<boolean> {
+  if (usd18 <= 0n) return false;
+  const res = await pool.query(
+    `INSERT INTO stake_prices (at, usd18)
+     SELECT to_timestamp($1::double precision / 1000), $2
+      WHERE NOT EXISTS (SELECT 1 FROM stake_prices WHERE at > to_timestamp($1::double precision / 1000) - ($3::double precision / 1000) * interval '1 second')
+     ON CONFLICT (at) DO NOTHING`,
+    [now, usd18.toString(), SAMPLE_MS],
+  );
+  return Boolean(res.rowCount);
+}
+
+/** The median sample in [from, to), the lower of the middle two for an even count; null with fewer than `least`. */
+async function medianPrice(pool: Pool, from: number, to: number, least: number): Promise<bigint | null> {
+  const rows = await pool.query<{ u: string }>(
+    `SELECT usd18::text AS u FROM stake_prices
+      WHERE at >= to_timestamp($1::double precision / 1000) AND at < to_timestamp($2::double precision / 1000) ORDER BY usd18`,
+    [from, to],
+  );
+  if (rows.rows.length < least || rows.rows.length === 0) return null;
+  return BigInt(rows.rows[Math.floor((rows.rows.length - 1) / 2)]!.u);
+}
+
+/**
+ * The price a day is paid at: the median of the samples in its snapshot hour (`snapshotHour`, UTC). If the price
+ * source was down then, the median of the whole day, then of the three days up to its end. Null when even that is too
+ * thin; the day then waits rather than being paid at a guess.
+ */
+export async function dayPrice(pool: Pool, start: number, end: number, snapshotHour: number): Promise<bigint | null> {
+  const from = start + snapshotHour * HOUR_MS;
+  return (
+    (await medianPrice(pool, from, from + HOUR_MS, MIN_SNAPSHOT_SAMPLES)) ??
+    (await medianPrice(pool, start, end, MIN_SAMPLES)) ??
+    (await medianPrice(pool, end - 3 * DAY_MS, end, MIN_SAMPLES))
+  );
+}
+
+/** The median of the last day's samples, for the page's estimate. */
+export async function recentPrice(pool: Pool, now = Date.now()): Promise<bigint | null> {
+  return medianPrice(pool, now - DAY_MS, now + 1, 1);
+}
+
 /* ── paying a day ─────────────────────────────────────────────────────────── */
 
 interface EventRow {
@@ -272,7 +354,9 @@ async function readEvents(pool: Pool, endMs: number | null): Promise<StakeEvent[
 }
 
 export interface PayOptions {
-  poolMicro: number;
+  rule: RewardRule;
+  /** The UTC hour, 0 to 23, whose samples price each day. */
+  snapshotHour: number;
   /** The first UTC day that can be paid, YYYY-MM-DD: the day the contract was deployed. */
   firstDay: string;
   /** Most days paid in one call. */
@@ -291,13 +375,15 @@ export async function payStakeDays(pool: Pool, opts: PayOptions): Promise<string
     const start = dayStart(day);
     const end = start + DAY_MS;
     if (end > synced) break;
-    if (await payDay(pool, day, start, end, BigInt(opts.poolMicro))) paid.push(day);
+    const price = await dayPrice(pool, start, end, opts.snapshotHour);
+    if (price === null) break;
+    if (await payDay(pool, day, start, end, opts.rule, price)) paid.push(day);
     day = dayOf(end);
   }
   return paid;
 }
 
-async function payDay(pool: Pool, day: string, start: number, end: number, poolMicro: bigint): Promise<boolean> {
+async function payDay(pool: Pool, day: string, start: number, end: number, rule: RewardRule, price: bigint): Promise<boolean> {
   const shares = eligibleForDay(await readEvents(pool, end), start, end);
   const codes = [...new Set([...shares.values()].map((s) => s.account).filter((a): a is string => Boolean(a)))];
   const owners = new Map<string, string>();
@@ -308,10 +394,23 @@ async function payDay(pool: Pool, day: string, start: number, end: number, poolM
     );
     for (const r of rows.rows) owners.set(r.code, r.user_id);
   }
-  /* Only wallets linked to a live account share the pool; an unlinked stake earns nothing and takes nothing. */
+  /* Only wallets linked to a live account earn. The limits apply to each account's wallets together, and its reward
+     is then split back over those wallets by stake for the record. */
   const weights = new Map<string, bigint>();
-  for (const [wallet, s] of shares) if (s.account && owners.has(s.account)) weights.set(wallet, s.eligible);
-  const amounts = splitPool(poolMicro, weights);
+  const byUser = new Map<string, Map<string, bigint>>();
+  for (const [wallet, s] of shares) {
+    const userId = s.account ? owners.get(s.account) : undefined;
+    if (!userId) continue;
+    weights.set(wallet, s.eligible);
+    if (!byUser.has(userId)) byUser.set(userId, new Map());
+    byUser.get(userId)!.set(wallet, s.eligible);
+  }
+  const amounts = new Map<string, bigint>();
+  for (const wallets of byUser.values()) {
+    let held = 0n;
+    for (const w of wallets.values()) held += w;
+    for (const [wallet, amount] of splitByWeight(dailyRewardMicro(held, price, rule), wallets)) amounts.set(wallet, amount);
+  }
   let total = 0n;
   for (const w of weights.values()) total += w;
   let paidMicro = 0n;
@@ -322,8 +421,8 @@ async function payDay(pool: Pool, day: string, start: number, end: number, poolM
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext('cubs-stake-days'))");
     const day0 = await client.query(
-      `INSERT INTO stake_days (day, pool_micro, total_eligible, paid_micro) VALUES ($1, $2, $3, $4) ON CONFLICT (day) DO NOTHING`,
-      [day, poolMicro.toString(), total.toString(), paidMicro.toString()],
+      `INSERT INTO stake_days (day, pool_micro, total_eligible, paid_micro, price_usd18) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (day) DO NOTHING`,
+      [day, paidMicro.toString(), total.toString(), paidMicro.toString(), price.toString()],
     );
     if (!day0.rowCount) {
       await client.query("ROLLBACK");
@@ -361,6 +460,8 @@ export interface StakingSummary {
   syncedAt: string | null;
   lastDay: { day: string; paidMicro: number; wallets: number } | null;
   paidMicroAllTime: number;
+  /** Median price over the last day, dollars per token times 1e18, as text; null before the first sample. */
+  priceUsd18: string | null;
 }
 
 export async function stakingSummary(pool: Pool): Promise<StakingSummary> {
@@ -375,6 +476,7 @@ export async function stakingSummary(pool: Pool): Promise<StakingSummary> {
     ),
     pool.query<{ paid: string | null }>(`SELECT sum(paid_micro)::text AS paid FROM stake_days`),
   ]);
+  const price = await recentPrice(pool);
   const l = last.rows[0];
   return {
     totalStaked: now.rows[0]?.total ?? "0",
@@ -382,6 +484,7 @@ export async function stakingSummary(pool: Pool): Promise<StakingSummary> {
     syncedAt: cursor.rows[0]?.t ?? null,
     lastDay: l ? { day: l.day, paidMicro: Number(l.paid), wallets: Number(l.wallets) } : null,
     paidMicroAllTime: Number(all.rows[0]?.paid ?? 0),
+    priceUsd18: price === null ? null : price.toString(),
   };
 }
 
