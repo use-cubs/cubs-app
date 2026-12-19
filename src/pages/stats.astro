@@ -1,0 +1,236 @@
+---
+/**
+ * /stats/: Cubs in numbers, as they are.
+ *
+ * The product figures are read on the server from the database (src/lib/stats.ts, five-minute cache). The $CUBS
+ * figures are read in the browser from the same public routes the token and stake pages use, which count from the
+ * chain. Every figure is a count, never an estimate; one that does not load says so instead of showing a guess.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+import { getRuntime } from "../lib/billing/runtime.ts";
+import { siteStats, type ProductStats } from "../lib/stats.ts";
+
+export const prerender = false;
+
+const t = brand.token;
+const pool = getRuntime().pool;
+let stats: ProductStats | null = null;
+if (pool) {
+  const cache = siteStats(pool);
+  stats = await cache.get().catch(() => cache.latest());
+}
+const n = (v: number) => v.toLocaleString("en-US");
+
+const product = stats
+  ? [
+      { value: n(stats.accounts), label: "Accounts", note: "People signed up now." },
+      { value: n(stats.computersMade), label: "Computers made", note: "Every cloud computer created, deleted ones included." },
+      { value: n(stats.computerHours), label: "Hours computers have run", note: "Running time, from every start and pause." },
+      { value: n(stats.paidTopups), label: "Paid top-ups", note: `Credit bought with crypto or ${t.symbol}.` },
+    ]
+  : [];
+const readAt = stats ? new Date(stats.at) : null;
+const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${address}`;
+---
+
+<Layout
+  title={`Stats — ${brand.name}`}
+  description={`${brand.name} in numbers: accounts, computers, hours run, and ${t.symbol} burned and staked. Read live from our database and from the chain.`}
+  path="/stats/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Stats", href: "/stats/" }]}
+    kicker="Stats"
+    title={`${brand.name}, in numbers.`}
+    lead={`Live figures from our database and from ${t.chain}. Nothing here is rounded up or estimated.`}
+  />
+
+  <div class="st">
+    <section aria-labelledby="st-product-h">
+      <h2 id="st-product-h" class="st-label">The product</h2>
+      {stats ? (
+        <ul class="st-grid">
+          {product.map((item) => (
+            <li class="st-tile">
+              <span class="st-tile__value" data-no-i18n>{item.value}</span>
+              <span class="st-tile__label">{item.label}</span>
+              <span class="st-tile__note">{item.note}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="st-msg">The figures did not load. Try again in a minute.</p>
+      )}
+    </section>
+
+    {t.contract && (
+      <section aria-labelledby="st-token-h" data-st-token>
+        <h2 id="st-token-h" class="st-label">{t.symbol} on chain</h2>
+        <ul class="st-grid">
+          <li class="st-tile">
+            <span class="st-tile__value" data-out="burned" data-no-i18n>…</span>
+            <span class="st-tile__label">{t.symbol} burned</span>
+            <span class="st-tile__note">Sent to the dead address by payments in {t.symbol} and by buybacks.</span>
+          </li>
+          <li class="st-tile">
+            <span class="st-tile__value" data-out="staked" data-no-i18n>…</span>
+            <span class="st-tile__label">{t.symbol} staked</span>
+            <span class="st-tile__note">Held by the staking contract now.</span>
+          </li>
+          <li class="st-tile">
+            <span class="st-tile__value" data-out="stakers" data-no-i18n>…</span>
+            <span class="st-tile__label">Wallets staking</span>
+            <span class="st-tile__note">Wallets with {t.symbol} in the staking contract.</span>
+          </li>
+          <li class="st-tile">
+            <span class="st-tile__value" data-out="paid" data-no-i18n>…</span>
+            <span class="st-tile__label">Credit paid to stakers</span>
+            <span class="st-tile__note">{brand.name} credit, all time.</span>
+          </li>
+        </ul>
+        <p class="st-msg" data-out="error" hidden>Some chain figures did not load. Try again in a minute.</p>
+      </section>
+    )}
+
+    <section aria-labelledby="st-check-h" class="st-check">
+      <h2 id="st-check-h" class="st-label">Check them yourself</h2>
+      <ul class="st-links">
+        {t.payContract && <li><a href={explorer("address", t.payContract)} target="_blank" rel="noopener">Payment contract, which burns 25% ↗</a></li>}
+        {t.buybackWallet && <li><a href={explorer("address", t.buybackWallet)} target="_blank" rel="noopener">Buyback wallet ↗</a></li>}
+        {t.stakeContract && <li><a href={explorer("address", t.stakeContract)} target="_blank" rel="noopener">Staking contract ↗</a></li>}
+        <li><a href="/token/">The {t.symbol} page, with every burn and buyback</a></li>
+      </ul>
+      {readAt && (
+        <p class="st-foot">
+          Product figures read <time datetime={readAt.toISOString()} data-no-i18n>{readAt.toISOString().slice(0, 16).replace("T", " ")} UTC</time>, and again every five minutes. Hours count the time a computer was running, from its start and pause events.
+        </p>
+      )}
+    </section>
+  </div>
+</Layout>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-st-token]");
+  if (root) {
+    const out = (key: string) => root.querySelector<HTMLElement>(`[data-out="${key}"]`);
+    const whole = (v: number) => Math.floor(v).toLocaleString("en-US");
+    const set = (key: string, text: string) => {
+      const el = out(key);
+      if (el) el.textContent = text;
+    };
+    const fail = (keys: string[]) => {
+      for (const k of keys) set(k, "—");
+      const msg = out("error");
+      if (msg) msg.hidden = false;
+    };
+    const read = async (url: string) => {
+      const r = await fetch(url);
+      const body = await r.json();
+      if (!r.ok || !body.ok) throw new Error(url);
+      return body;
+    };
+    Promise.allSettled([read("/api/token/burns"), read("/api/token/buybacks")]).then(([pay, buy]) => {
+      if (pay.status !== "fulfilled") return fail(["burned"]);
+      const bought = buy.status === "fulfilled" ? Number(buy.value.burned) || 0 : 0;
+      set("burned", whole((Number(pay.value.burned) || 0) + bought));
+    });
+    read("/api/stake/summary").then(
+      (s) => {
+        /* totalStaked is in the token's smallest unit (18 decimals); whole tokens are enough here. */
+        const raw = String(s.totalStaked ?? "0");
+        set("staked", whole(Number(raw.length > 18 ? raw.slice(0, -18) : "0")));
+        set("stakers", whole(Number(s.stakers) || 0));
+        set("paid", `$${((Number(s.paidMicroAllTime) || 0) / 1e6).toFixed(2)}`);
+      },
+      () => fail(["staked", "stakers", "paid"]),
+    );
+  }
+</script>
+
+<style>
+  .st {
+    width: min(100% - 2rem, 60rem);
+    margin: clamp(2rem, 4vw, 3rem) auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 3.5rem);
+  }
+
+  .st-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.9rem;
+  }
+
+  .st-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  @media (min-width: 900px) {
+    .st-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .st-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.25rem 1.25rem 1.35rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .st-tile__value {
+    font-size: clamp(2rem, 4.2vw, 2.75rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+
+  .st-tile__label {
+    margin-top: 0.35rem;
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .st-tile__note {
+    font-size: var(--text-small);
+    line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  .st-msg,
+  .st-foot {
+    margin-top: 0.9rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.6;
+  }
+
+  .st-links {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .st-links a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+</style>
