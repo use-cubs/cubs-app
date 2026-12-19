@@ -15,6 +15,7 @@
  * folder. Renaming (in the same folder, never over a name that is taken) and deleting follow the same path rules; there is
  * no edit, no move to another folder, and the home folder itself can be neither renamed nor deleted.
  */
+import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -61,7 +62,7 @@ function inside(parent, child) {
   return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
-async function resolveInside(home, segments) {
+export async function resolveInside(home, segments) {
   const realHome = await fs.realpath(home);
   const wanted = path.join(realHome, ...segments);
   let real;
@@ -288,6 +289,85 @@ export async function createFile(home, relative, bytes = Buffer.alloc(0)) {
     await handle?.close();
   }
   return { path: segments.join("/"), size: bytes.length };
+}
+
+/** The error a write met, as one the caller can show. Anything else is thrown on unchanged. */
+function writeError(error) {
+  if (error instanceof FileError) return error;
+  if (error.code === "EACCES" || error.code === "EPERM" || error.code === "EROFS") return new FileError("denied", "That folder cannot be written to.");
+  if (error.code === "ENOSPC" || error.code === "EDQUOT") return new FileError("no_space", "The computer's disk is full.");
+  if (error.code === "ENOTDIR") return new FileError("not_a_directory", "A part of that path is a file, not a folder.");
+  return error;
+}
+
+/**
+ * A file with these bytes, made or replaced, for the API (`POST /write`). The file browser never replaces anything; an
+ * agent writing code does it all the time, so this is a separate operation with its own rules:
+ *   - missing folders on the way are made, one by one, and each one on the way must be a real folder: a link anywhere
+ *     on the path is refused, so nothing is written outside the home folder through one;
+ *   - only a regular file is replaced, never a folder or a link, and it keeps its permissions;
+ *   - the bytes go to a new file beside it, which is then renamed over the old one, so a reader sees the old file or the
+ *     new one and never half of either.
+ */
+export async function putFile(home, relative, bytes = Buffer.alloc(0)) {
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new FileError("too_large", "That file is too large to put here.");
+  const segments = cleanRelative(relative);
+  if (segments === null || segments.length === 0) throw new FileError("bad_path", "That path is not allowed.");
+  for (const segment of segments) if (cleanName(segment) === null) throw new FileError("bad_path", "That name is not allowed.");
+
+  let folder = await fs.realpath(home);
+  try {
+    for (const segment of segments.slice(0, -1)) {
+      const next = path.join(folder, segment);
+      let stat;
+      try {
+        stat = await fs.lstat(next);
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        await fs.mkdir(next, { mode: 0o755 }).catch((made) => {
+          if (made.code !== "EEXIST") throw made;
+        });
+        stat = await fs.lstat(next);
+      }
+      if (stat.isSymbolicLink()) throw new FileError("outside", "That path goes through a link, and nothing is written through one.");
+      if (!stat.isDirectory()) throw new FileError("not_a_directory", "A part of that path is a file, not a folder.");
+      folder = next;
+    }
+
+    const target = path.join(folder, segments.at(-1));
+    let mode = 0o644;
+    let replaced = false;
+    try {
+      const stat = await fs.lstat(target);
+      if (stat.isSymbolicLink()) throw new FileError("outside", "That file is a link, and a link is not replaced.");
+      if (!stat.isFile()) throw new FileError("not_a_file", "Something that is not a file is already there.");
+      mode = stat.mode & 0o777;
+      replaced = true;
+    } catch (error) {
+      if (error instanceof FileError || error.code !== "ENOENT") throw error;
+    }
+
+    const temporary = path.join(folder, `.cubs-write-${randomBytes(8).toString("hex")}`);
+    const handle = await fs.open(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, mode);
+    try {
+      if (bytes.length > 0) await handle.writeFile(bytes);
+      await handle.chmod(mode);
+    } catch (error) {
+      await handle.close().catch(() => {});
+      await fs.unlink(temporary).catch(() => {});
+      throw error;
+    }
+    await handle.close();
+    try {
+      await fs.rename(temporary, target);
+    } catch (error) {
+      await fs.unlink(temporary).catch(() => {});
+      throw error;
+    }
+    return { path: segments.join("/"), size: bytes.length, replaced };
+  } catch (error) {
+    throw writeError(error);
+  }
 }
 
 /** A new folder, one level, where nothing of that name is. */

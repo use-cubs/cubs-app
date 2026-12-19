@@ -23,4 +23,4 @@ export const LANGUAGES: Language[] = [
 export const DEFAULT_LANGUAGE = "en";
 export const LANGUAGE_STORAGE_KEY = "cubs-lang";
 /** Bump when a dictionary changes so browsers fetch the new file instead of a cached one. */
-export const DICTIONARY_VERSION = "25";
+export const DICTIONARY_VERSION = "26";

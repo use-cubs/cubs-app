@@ -1,358 +1,318 @@
 ---
 /**
- * API reference.
+ * Docs — API and MCP. The public API under /api/v1 and the MCP server at /mcp, both opened with an API key.
  *
- * Every endpoint on this page is described from the route files, and each example response
- * is the response those routes actually return — the shapes below were taken by calling the
- * built server, not written from memory. A reference that drifts from the implementation is
- * worse than no reference, because it is confidently wrong.
- *
- * Nothing here claims a capability the control plane does not have: there is no auth
- * provider yet, no payment provider wired, and no real machine behind `status`. Those gaps
- * are stated on the page rather than glossed.
+ * Every response on this page was taken from the built server (scripts/test-public-api.mjs calls the same routes),
+ * except the exec and file answers, which need a running computer: those are the shapes src/lib/api/actions.ts returns.
+ * If a route changes, change the sample here with it.
  */
-import Layout from "../../layouts/Layout.astro";
-import PageHead from "../../components/PageHead.astro";
-import PageFoot from "../../components/PageFoot.astro";
-import { brand, priceFor } from "../../../brand.config";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
 
-const base = priceFor(4);
+const origin = `https://${brand.domains.marketing}`;
+const api = `${origin}/api/v1`;
+const mcp = `${origin}/mcp`;
+
+const toc = [
+  { label: "Keys", href: "#keys" },
+  { label: "Requests and limits", href: "#requests" },
+  { label: "Errors", href: "#errors" },
+  { label: "Endpoints", href: "#endpoints" },
+  { label: "Run a command", href: "#exec" },
+  { label: "Files", href: "#files" },
+  { label: "MCP", href: "#mcp" },
+  { label: "Older computers", href: "#older" },
+];
 
 const endpoints = [
-  {
-    method: "GET",
-    path: "/api/billing/summary",
-    purpose: "Balance, hourly rate, recent entries, and your machines.",
-    auth: "Session cookie",
-    body: null,
-    sample: `{
-  "ok": true,
-  "data": {
-    "balanceMicro": 45000000,
-    "balanceLabel": "$45.00",
-    "hourlyLabel": "$0.0918",
-    "exhausted": false,
-    "recent": [
-      { "date": "2026-12-02", "event": "Top-up", "amount": "+$20.00" }
-    ],
-    "machines": [
-      { "id": "m_seed", "name": "cubs-quiet-harbor", "status": "running", "vcpus": 4 }
-    ]
-  }
-}`,
-  },
-  {
-    method: "POST",
-    path: "/api/machines/{id}/pause",
-    purpose: "Stop the processes. The home folder is kept; the rest of the system resets. While paused it bills the lower paused rate.",
-    auth: "Session cookie",
-    body: null,
-    sample: `{
-  "ok": true,
-  "data": {
-    "machine": { "id": "m_seed", "status": "paused" },
-    "chargedMicro": 0,
-    "message": "Paused. Processes stopped, every file kept."
-  }
-}`,
-  },
-  {
-    method: "POST",
-    path: "/api/machines/{id}/resume",
-    purpose: "Start the machine. Refused with 402 when there is no credit.",
-    auth: "Session cookie",
-    body: null,
-    sample: `{
-  "ok": true,
-  "data": {
-    "machine": { "id": "m_seed", "status": "running" },
-    "message": "Running. Billing is per second from your credit."
-  }
-}`,
-  },
-  {
-    method: "POST",
-    path: "/api/billing/pay",
-    purpose:
-      "Open a crypto payment for one coin and get the address and amount to send. Credit is added by the server when the payment is confirmed, never by this call. Reading `GET /api/billing/pay?order=…` returns the payment's state. `DELETE /api/billing/pay?order=…` stops counting an unpaid payment as open (at most five can be), for another coin or for not buying; a payment that still arrives is credited.",
-    auth: "Session cookie",
-    body: `{ "amountUsd": 20, "coin": "usdcbase", "idempotencyKey": "your-own-key" }`,
-    sample: `// coins: usdcbase, usdtbsc, eth, sol. Amounts from $5 to $1,000.
-{
-  "ok": true,
-  "data": {
-    "payment": {
-      "order": "cubs_…",
-      "state": "waiting",
-      "coin": { "code": "usdcbase", "label": "USDC", "network": "Base" },
-      "payAmount": "19.77192",
-      "address": "0x…",
-      "expiresAt": "2026-12-06T11:23:42.713Z"
-    }
-  }
-}
-// state is one of: waiting, confirming, partial, paid, expired, failed, refunded`,
-  },
+  { method: "GET", path: "/account", scope: "read", does: "Email, credit, number of computers and the sizes on sale with their prices." },
+  { method: "GET", path: "/computers", scope: "read", does: "Every computer on the account." },
+  { method: "POST", path: "/computers", scope: "full", does: "Make a computer. Body: name, vcpus (1, 2, 4, 6 or 8; default 4)." },
+  { method: "GET", path: "/computers/{id}", scope: "read", does: "One computer." },
+  { method: "POST", path: "/computers/{id}/start", scope: "full", does: "Start a paused computer. Needs credit." },
+  { method: "POST", path: "/computers/{id}/pause", scope: "full", does: "Pause it. The home folder is kept; billing drops to the paused rate." },
+  { method: "DELETE", path: "/computers/{id}", scope: "full", does: "Delete it and every file on it. Body: confirm, set to the computer's name." },
+  { method: "POST", path: "/computers/{id}/exec", scope: "full", does: "Run a shell command and wait for the result." },
+  { method: "GET", path: "/computers/{id}/files?path=", scope: "read", does: "List a folder in the home folder." },
+  { method: "GET", path: "/computers/{id}/file?path=", scope: "read", does: "Read a text file, up to 256 KB." },
+  { method: "PUT", path: "/computers/{id}/file?path=", scope: "full", does: "Write a text file, up to 5 MB. Body: content." },
 ];
 
-const codes = [
-  { code: "200", meaning: "Done. The body carries `ok: true` and `data`." },
-  { code: "400", meaning: "The body was refused before any rule ran: not JSON, a negative amount, a missing idempotency key." },
-  { code: "401", meaning: "No session, or one that does not verify: bad signature, expired, or signed with another secret." },
-  { code: "402", meaning: "Resume refused because the balance is zero. The machine stays paused, and its files stay until the grace period after the credit ran out is over." },
-  { code: "404", meaning: "No such machine, or it belongs to another account. The two are indistinguishable on purpose." },
-  { code: "409", meaning: "The machine is in a state that cannot make that transition, pausing a paused machine, resuming a deleted one." },
-  { code: "413", meaning: "The body is larger than 64 KB." },
+const errors = [
+  ["400", "The request is wrong: a missing field, a bad path or name, a timeout out of range, or confirm that does not match."],
+  ["401", "No key, or a key that is wrong or revoked (missing_key, invalid_key)."],
+  ["402", "Not enough credit to start or make a computer (no_credit)."],
+  ["403", "A read-only key on a route that changes something (read_only_key)."],
+  ["404", "No such computer on this account. Another account's computer is also 404."],
+  ["409", "The computer is not running (not_running), has no machine yet (not_ready), or was made before 19 December 2026 (computer_too_old)."],
+  ["413", "A command, stdin or file over its limit (too_large)."],
+  ["429", "Over the rate limit, or four commands already running. Retry-After says how many seconds to wait."],
+  ["500", "Something failed on our side. The request may be retried; if it keeps failing, write to us."],
+  ["502 / 504", "The computer did not answer in time, or answered with something that was not JSON."],
+  ["503", "The service is briefly unavailable, or not accepting new computers right now."],
 ];
+
+const tools = [
+  ["get_account", "read", "Credit, computers and sizes."],
+  ["list_computers", "read", "Every computer and its status."],
+  ["get_computer", "read", "One computer."],
+  ["list_files", "read", "A folder in the home folder."],
+  ["read_file", "read", "A text file."],
+  ["create_computer", "full", "Make a computer."],
+  ["start_computer", "full", "Start a paused computer."],
+  ["pause_computer", "full", "Pause a computer."],
+  ["delete_computer", "full", "Delete a computer. Needs its name in confirm_name."],
+  ["run_command", "full", "Run a shell command."],
+  ["write_file", "full", "Write a text file."],
+];
+
+const claudeCode = `claude mcp add --transport http cubs ${mcp} --header "Authorization: Bearer cubs_YOUR_KEY"`;
+const cursor = `{
+  "mcpServers": {
+    "cubs": {
+      "url": "${mcp}",
+      "headers": { "Authorization": "Bearer cubs_YOUR_KEY" }
+    }
+  }
+}`;
+const vscode = `{
+  "servers": {
+    "cubs": {
+      "type": "http",
+      "url": "${mcp}",
+      "headers": { "Authorization": "Bearer cubs_YOUR_KEY" }
+    }
+  }
+}`;
+const desktop = `{
+  "mcpServers": {
+    "cubs": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "${mcp}", "--header", "Authorization:\${CUBS_AUTH}"],
+      "env": { "CUBS_AUTH": "Bearer cubs_YOUR_KEY" }
+    }
+  }
+}`;
 ---
 
-<Layout
-  title="API reference"
-  description="The Cub control plane API: billing, machines, and pause and resume endpoints, with the responses they actually return."
+<DocsLayout
+  heading="API and MCP"
   path="/docs/api/"
+  description="Control Cubs computers from your own code or from an AI agent: a REST API and an MCP server, both opened with an API key."
+  lead="Everything you do with a computer in the app, a script or an agent can do too: make one, start and pause it, run commands, read and write files. The REST API is for your own code. The MCP server is the same set of actions for Claude Code, Cursor, VS Code and any other MCP client."
+  toc={toc}
+  next={{ title: "Billing", note: "How credit, running and paused time are charged.", href: "/docs/billing/" }}
+  related={{ title: "SSH", note: "A shell on the computer from your own terminal.", href: "/docs/ssh/" }}
 >
-  <PageHead
-    eyebrow="Reference"
-    title="The control plane API"
-    lead="Billing and machine state, over HTTP. Every example below is a response the built server returned."
-  />
+  <h2 id="keys" class="docs__h2">Keys</h2>
+  <p class="docs__p">
+    Make a key in the app under Settings, API keys. Give it a name you will recognise and pick what it may do:
+  </p>
+  <ul class="docs__points">
+    <li><strong>Full access</strong> reads and changes everything: computers, commands, files.</li>
+    <li><strong>Read only</strong> lists computers, reads the account and reads files. It cannot start, pause, delete, run or write.</li>
+  </ul>
+  <p class="docs__p">
+    The key is shown once, when you make it. Cubs keeps only a hash of it, so it cannot show it again: copy it somewhere
+    safe. The list shows each key's first characters, when it was made and when it was last used. Revoke a key and
+    anything using it gets 401 from the next request. An account holds up to 10 working keys.
+  </p>
+  <p class="docs__p">
+    Keys are made and revoked only while signed in to the app. A key cannot make another key, so a leaked key can be shut
+    off by revoking it, and nothing it did can outlive it.
+  </p>
+  <p class="docs__note">
+    A full-access key can run any command on your computers and spends your credit while they run. Treat it like a
+    password: keep it out of repositories, screenshots and shared chats.
+  </p>
 
-  <section class="api" aria-labelledby="endpoints-heading">
-    <h2 id="endpoints-heading">Endpoints</h2>
-
-    {
-      endpoints.map((endpoint) => (
-        <article class="api__item">
-          <header class="api__head">
-            <span class="api__method" data-method={endpoint.method}>{endpoint.method}</span>
-            <code class="api__path">{endpoint.path}</code>
-          </header>
-          <p class="api__purpose">{endpoint.purpose}</p>
-          <p class="api__auth"><span class="api__field">Auth</span> {endpoint.auth}</p>
-          {endpoint.body && (
-            <div class="api__block">
-              <p class="api__field">Request body</p>
-              <pre class="api__code" tabindex="0" role="region" aria-label={`Request body for ${endpoint.method} ${endpoint.path}`}><code>{endpoint.body}</code></pre>
-            </div>
-          )}
-          <div class="api__block">
-            <p class="api__field">Response</p>
-            <pre class="api__code" tabindex="0" role="region" aria-label={`Response from ${endpoint.method} ${endpoint.path}`}><code>{endpoint.sample}</code></pre>
-          </div>
-        </article>
-      ))
-    }
-  </section>
-
-  <section class="api" aria-labelledby="codes-heading">
-    <h2 id="codes-heading">Status codes</h2>
-    <dl class="api__codes">
-      {
-        codes.map((row) => (
-          <div class="api__code-row">
-            <dt class="mono">{row.code}</dt>
-            <dd set:html={row.meaning.replace(/`([^`]+)`/g, "<code>$1</code>")} />
-          </div>
-        ))
-      }
-    </dl>
-  </section>
-
-  <section class="api" aria-labelledby="rates-heading">
-    <h2 id="rates-heading">How the money works</h2>
-    <ul class="api__rules">
-      <li>A machine bills per second while running, at ${base.runningHour.toFixed(4)} per hour for 4 vCPU.</li>
-      <li>Paused bills at the lower paused rate, the disk only. The home folder (/home/ubuntu) is kept while paused, and for a grace period after the credit runs out.</li>
-      <li>A top-up adds credit and stops there. Starting a machine is always a separate act.</li>
-      <li>The balance floors at zero. Nothing is charged that you do not have, so no debt is ever created.</li>
-      <li>When credit runs out the machine pauses and its files are kept for {brand.pricing.unpaidGraceHours} hours. If there is still no credit after that, the machine is deleted.</li>
-    </ul>
-  </section>
-
-  <section class="api api--limits" aria-labelledby="limits-heading">
-    <h2 id="limits-heading">What is not built yet</h2>
-    <p>
-      Stated plainly, because an API reference that implies more than exists is the most
-      expensive kind of wrong. This list is short, and it is the whole of it.
-    </p>
-    <ul class="api__rules">
-      <li>
-        <strong>API tokens.</strong> Every endpoint here authenticates with a session cookie, which is
-        what a browser sends. There is no personal access token, so nothing can call this API from a
-        script or a CI job without replaying a cookie.
-      </li>
-      <li>
-        <strong>Custom machine images.</strong> A machine boots one image, chosen by the operator. You
-        cannot bring your own.
-      </li>
-      <li>
-        <strong>Billing in currencies other than US dollars.</strong> Prices, balances and receipts are
-        USD, and a payment is priced in USD whichever coin pays it.
-      </li>
-    </ul>
-  </section>
-
-  <PageFoot />
-</Layout>
-
-<style>
-  .api {
-    max-width: 78ch;
-    margin: 0 auto;
-    padding-inline: clamp(1.15rem, 4vw, 2.5rem);
+  <h2 id="requests" class="docs__h2">Requests and limits</h2>
+  <p class="docs__p">The API lives at <code>{api}</code>. Send the key as a bearer token; bodies are JSON.</p>
+  <pre tabindex="0"><code>{`curl ${api}/account \\
+  -H "Authorization: Bearer cubs_YOUR_KEY"`}</code></pre>
+  <p class="docs__p">Every answer has the same outer shape: <code>ok</code>, then <code>data</code> or <code>error</code>.</p>
+  <pre tabindex="0"><code>{`{
+  "ok": true,
+  "data": {
+    "email": "you@example.com",
+    "creditUsd": 0,
+    "computers": 0,
+    "maxComputers": 4,
+    "sizes": [
+      { "vcpus": 1, "ramGb": 2, "diskGb": 20, "runningPerHourUsd": 0.0233, "pausedPerMonthUsd": 4 },
+      { "vcpus": 2, "ramGb": 4, "diskGb": 40, "runningPerHourUsd": 0.0466, "pausedPerMonthUsd": 7 },
+      …
+    ]
   }
+}`}</code></pre>
+  <ul class="docs__points">
+    <li><strong>120 requests a minute</strong> per key. Over it, 429 with a Retry-After header.</li>
+    <li><strong>4 commands at once</strong> per account, across all its keys.</li>
+    <li><strong>12 MB</strong> per request body.</li>
+    <li>The API is not tied to a browser: it accepts calls from any origin, and it never reads cookies.</li>
+  </ul>
 
-  .api + .api {
-    margin-top: 3.5rem;
+  <h2 id="errors" class="docs__h2">Errors</h2>
+  <p class="docs__p">An error has a code you can branch on and a message you can show a person:</p>
+  <pre tabindex="0"><code>{`{
+  "ok": false,
+  "error": {
+    "code": "not_running",
+    "message": "This computer is paused. Start it first."
   }
+}`}</code></pre>
+  <table class="docs__table">
+    <thead><tr><th>Status</th><th>Means</th></tr></thead>
+    <tbody>{errors.map(([s, m]) => <tr><td>{s}</td><td>{m}</td></tr>)}</tbody>
+  </table>
 
-  .api h2 {
-    font-size: 1.05rem;
-    letter-spacing: -0.01em;
-    margin: 0 0 1.25rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--color-rule);
-  }
+  <h2 id="endpoints" class="docs__h2">Endpoints</h2>
+  <p class="docs__p">Paths are under <code>{api}</code>. The Key column says which keys may call it: a read-only key can call only the read routes.</p>
+  <table class="docs__table">
+    <thead><tr><th>Method</th><th>Path</th><th>Key</th><th>Does</th></tr></thead>
+    <tbody>
+      {endpoints.map((e) => (
+        <tr><td>{e.method}</td><td><code>{e.path}</code></td><td>{e.scope}</td><td>{e.does}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="docs__p">A computer as the API returns it:</p>
+  <pre tabindex="0"><code>{`{
+  "id": "69da9274-f24a-4eb9-9bad-1a79d2a25d23",
+  "name": "build-box",
+  "status": "running",
+  "vcpus": 2,
+  "ramGb": 4,
+  "diskGb": 40,
+  "lastStopReason": null,
+  "priceUsd": { "runningPerHour": 0.0466, "pausedPerMonth": 7 }
+}`}</code></pre>
+  <p class="docs__p">
+    <code>status</code> is one of <code>setting_up</code>, <code>running</code>, <code>paused</code> or
+    <code>needs_attention</code>. A new computer starts as <code>setting_up</code> and turns <code>running</code> on its
+    own; billing starts when it is running. Poll <code>GET /computers/{"{id}"}</code> to wait for it.
+  </p>
+  <pre tabindex="0"><code>{`# make a 2 vCPU computer
+curl ${api}/computers \\
+  -H "Authorization: Bearer cubs_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name": "build-box", "vcpus": 2}'
 
-  .api__item {
-    border: 1px solid var(--color-rule);
-    border-radius: 3px;
-    background: var(--color-raised);
-    padding: 1.1rem 1.15rem;
-  }
+# delete it, which needs its name
+curl -X DELETE ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23 \\
+  -H "Authorization: Bearer cubs_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"confirm": "build-box"}'`}</code></pre>
+  <p class="docs__p">
+    Names use letters, digits and hyphens, up to 40 characters, starting and ending with a letter or digit. An account
+    holds up to 4 computers.
+  </p>
 
-  .api__item + .api__item {
-    margin-top: 1rem;
+  <h2 id="exec" class="docs__h2">Run a command</h2>
+  <p class="docs__p">
+    <code>POST /computers/{"{id}"}/exec</code> runs the command with bash as the <code>ubuntu</code> user, in a login
+    shell, so the tools installed in the app are on the PATH. It waits for the command to finish and returns its output.
+  </p>
+  <pre tabindex="0"><code>{`curl ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23/exec \\
+  -H "Authorization: Bearer cubs_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"command": "npm test", "cwd": "app", "timeoutSeconds": 180}'`}</code></pre>
+  <pre tabindex="0"><code>{`{
+  "ok": true,
+  "data": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 8412,
+    "stdout": "…\\n42 passing\\n",
+    "stderr": "",
+    "stdoutTruncated": false,
+    "stderrTruncated": false
   }
+}`}</code></pre>
+  <table class="docs__table">
+    <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td><code>command</code></td><td>Required. Up to 16 KB. For a longer script, write it to a file and run the file.</td></tr>
+      <tr><td><code>cwd</code></td><td>A folder inside the home folder, relative to <code>/home/ubuntu</code>. Default: the home folder.</td></tr>
+      <tr><td><code>timeoutSeconds</code></td><td>1 to 300, default 120. Past it the command is stopped and <code>timedOut</code> is true.</td></tr>
+      <tr><td><code>stdin</code></td><td>Text sent to the command's input, up to 1 MB. Without it, the input is closed.</td></tr>
+    </tbody>
+  </table>
+  <p class="docs__p">
+    A non-zero exit code is still a 200: the command ran, and <code>exitCode</code> says how it went. Each of stdout and
+    stderr keeps its last 256 KB; the <code>…Truncated</code> fields say when the start was cut.
+  </p>
+  <p class="docs__p">
+    For a server or a job longer than five minutes, start it in the background with its output going to a file, then
+    read the file. A background process keeps running after the call returns.
+  </p>
+  <pre tabindex="0"><code>{`{"command": "nohup npm run dev > dev.log 2>&1 &", "cwd": "app"}`}</code></pre>
 
-  .api__head {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-  }
+  <h2 id="files" class="docs__h2">Files</h2>
+  <p class="docs__p">
+    Paths are relative to the home folder, <code>/home/ubuntu</code>, which is the folder kept when a computer pauses. A
+    path that starts with <code>/</code>, contains <code>..</code> or goes through a link out of the home folder is
+    refused.
+  </p>
+  <pre tabindex="0"><code>{`# list a folder
+curl "${api}/computers/{id}/files?path=app" -H "Authorization: Bearer cubs_YOUR_KEY"
 
-  .api__method {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    padding: 0.2rem 0.4rem;
-    border: 1px solid var(--color-rule-strong);
-    border-radius: 2px;
-    color: var(--color-ink-soft);
-  }
+# read a file
+curl "${api}/computers/{id}/file?path=app/package.json" -H "Authorization: Bearer cubs_YOUR_KEY"
 
-  /* The accent marks POST with its border, not its text. #e5432b on white is 4.06:1, which
-     fails the 4.5:1 floor for small text — a border carries the same meaning and has no
-     contrast obligation. The chip text stays ink, like GET. */
-  .api__method[data-method="POST"] {
-    color: var(--color-ink);
-    border-color: var(--color-live);
-    border-left-width: 3px;
-  }
+# write a file; missing folders are made
+curl -X PUT "${api}/computers/{id}/file?path=app/.env.local" \\
+  -H "Authorization: Bearer cubs_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"content": "PORT=3000\\n"}'`}</code></pre>
+  <pre tabindex="0"><code>{`{ "ok": true, "data": { "path": "app/.env.local", "size": 10, "replaced": false } }`}</code></pre>
+  <p class="docs__p">
+    Reading returns <code>text</code>, up to 256 KB of text; a binary file is refused. Writing replaces the whole file in
+    one step, so a reader never sees half of it, and keeps the permissions of a file it replaces. A listing returns up to
+    1,000 entries, folders first.
+  </p>
 
-  .api__path {
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
-    color: var(--color-ink);
-  }
+  <h2 id="mcp" class="docs__h2">MCP</h2>
+  <p class="docs__p">
+    The MCP server at <code>{mcp}</code> gives an agent the same actions as tools. It uses the Streamable HTTP transport;
+    there is nothing to install. Add it to your client with a key from Settings, API keys. With a read-only key the agent
+    sees only the tools that read.
+  </p>
+  <h3 class="docs__h3 docs__sub">Claude Code</h3>
+  <pre tabindex="0"><code>{claudeCode}</code></pre>
+  <h3 class="docs__h3 docs__sub">Cursor</h3>
+  <p class="docs__p">In <code>~/.cursor/mcp.json</code>, or <code>.cursor/mcp.json</code> in a project:</p>
+  <pre tabindex="0"><code>{cursor}</code></pre>
+  <h3 class="docs__h3 docs__sub">VS Code</h3>
+  <p class="docs__p">In <code>.vscode/mcp.json</code>:</p>
+  <pre tabindex="0"><code>{vscode}</code></pre>
+  <h3 class="docs__h3 docs__sub">Claude desktop app and other clients</h3>
+  <p class="docs__p">
+    A client that only starts local servers can reach it through <code>mcp-remote</code>, which needs Node.js. In the
+    Claude desktop app this goes in Settings, Developer, Edit config:
+  </p>
+  <pre tabindex="0"><code>{desktop}</code></pre>
 
-  .api__purpose {
-    margin: 0.7rem 0 0;
-    font-size: 0.88rem;
-    color: var(--color-ink-soft);
-  }
+  <h3 class="docs__h3 docs__sub">Tools</h3>
+  <table class="docs__table">
+    <thead><tr><th>Tool</th><th>Key</th><th>Does</th></tr></thead>
+    <tbody>{tools.map(([n, s, d]) => <tr><td><code>{n}</code></td><td>{s}</td><td>{d}</td></tr>)}</tbody>
+  </table>
+  <p class="docs__p">
+    Each tool is marked for the client: the ones that only read are marked read-only, and <code>delete_computer</code>,
+    <code>run_command</code> and <code>write_file</code> are marked destructive, so clients that ask before such calls
+    will ask. A tool that fails returns its reason as text, with the same codes as the REST API, so the agent can act on
+    it.
+  </p>
+  <p class="docs__p">Ask the agent in plain words, for example:</p>
+  <pre tabindex="0"><code>{`Start my build-box computer, clone github.com/you/app into ~/app,
+run the tests and tell me what fails. Pause it when you are done.`}</code></pre>
 
-  .api__auth {
-    margin: 0.5rem 0 0;
-    font-size: 0.78rem;
-    color: var(--color-ink-faint);
-  }
-
-  .api__field {
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    text-transform: uppercase;
-    letter-spacing: 0.09em;
-    color: var(--color-ink-faint);
-  }
-
-  .api__block {
-    margin-top: 0.9rem;
-  }
-
-  .api__code {
-    margin: 0.35rem 0 0;
-    padding: 0.75rem 0.85rem;
-    background: var(--color-raised);
-    border: 1px solid var(--color-rule);
-    border-radius: 2px;
-    overflow-x: auto;
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    line-height: 1.6;
-    color: var(--color-ink);
-    tab-size: 2;
-  }
-
-  /* A scrollable region must show where focus is, or a keyboard user cannot tell which
-     block they are scrolling. */
-  .api__code:focus-visible {
-    outline: 2px solid var(--color-live);
-    outline-offset: 2px;
-  }
-
-  .api__codes {
-    margin: 0;
-  }
-
-  .api__code-row {
-    display: grid;
-    grid-template-columns: 4rem 1fr;
-    gap: 0.9rem;
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--color-rule);
-    font-size: 0.86rem;
-  }
-
-  .api__code-row:last-child {
-    border-bottom: 0;
-  }
-
-  .api__code-row dt {
-    color: var(--color-ink);
-    font-weight: 500;
-  }
-
-  .api__code-row dd {
-    margin: 0;
-    color: var(--color-ink-soft);
-  }
-
-  .api__code-row dd :global(code) {
-    font-family: var(--font-mono);
-    font-size: 0.8em;
-    background: var(--color-raised);
-    padding: 0.05rem 0.25rem;
-    border-radius: 2px;
-  }
-
-  .api__rules {
-    margin: 0;
-    padding-left: 1.1rem;
-    font-size: 0.88rem;
-    color: var(--color-ink-soft);
-    line-height: 1.75;
-  }
-
-  .api--limits {
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-  }
-
-  .api--limits p {
-    font-size: 0.88rem;
-    color: var(--color-ink-soft);
-    margin: 0 0 0.8rem;
-  }
-</style>
+  <h2 id="older" class="docs__h2">Older computers</h2>
+  <p class="docs__p">
+    Running commands and writing files need the version of the computer's software from 19 December 2026. On a computer
+    made before then, those two answer 409 <code>computer_too_old</code>; everything else works. Make a new computer to
+    use them, or ask us to update an existing one at <a href={`mailto:${brand.contactEmail}`}>{brand.contactEmail}</a>.
+  </p>
+</DocsLayout>

@@ -34,7 +34,7 @@ RUN userdel -r node \
 WORKDIR /opt/cubs/daemon
 COPY daemon/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
-COPY daemon/protocol.mjs daemon/files.mjs daemon/files-worker.mjs daemon/agents.mjs daemon/backup.mjs daemon/sessions.mjs daemon/ssh.mjs daemon/tls.mjs daemon/tmux-control.mjs daemon/preview.mjs daemon/server.mjs ./
+COPY daemon/protocol.mjs daemon/files.mjs daemon/files-worker.mjs daemon/exec.mjs daemon/agents.mjs daemon/backup.mjs daemon/sessions.mjs daemon/ssh.mjs daemon/tls.mjs daemon/tmux-control.mjs daemon/preview.mjs daemon/server.mjs ./
 
 COPY tmux.conf /etc/tmux.conf
 COPY sshd.conf /etc/ssh/sshd_config.d/cubs.conf

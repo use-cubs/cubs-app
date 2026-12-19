@@ -15,6 +15,9 @@
  *   POST /file?path=       a NEW file at that path, the request body is its bytes (none: an empty file); never over an
  *                          existing one                                    (Bearer key)
  *   POST /folder?path=     a NEW folder at that path                       (Bearer key)
+ *   POST /write?path=      a file made or replaced, with any missing folders; the body is its bytes (Bearer key; for the API)
+ *   POST /exec             run one command as the customer's user: { command, cwd?, timeoutSeconds?, stdin? } → its exit
+ *                          code and output (Bearer key; for the API; exec.mjs)
  *   POST /rename?path=&to= a new name for a file or folder, in the same folder, never over a name that is taken (Bearer key)
  *   POST /delete?path=     remove a file, or a folder and what is in it    (Bearer key)
  *   POST /terminal-close?name=  end one terminal session and what runs in it (Bearer key)
@@ -35,12 +38,14 @@ import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { authorized, clampSize, parseControl, safeName } from "./protocol.mjs";
-import { MAX_UPLOAD_BYTES } from "./files.mjs";
+import { MAX_UPLOAD_BYTES, resolveInside } from "./files.mjs";
+import { MAX_EXEC_BODY, MAX_RUNNING, parseExec, runCommand } from "./exec.mjs";
 import { backupArgs, backupScope } from "./backup.mjs";
 import { inspectSessions } from "./sessions.mjs";
 import { inspect, parseBins } from "./agents.mjs";
 import { loadTls } from "./tls.mjs";
 import { connect } from "node:net";
+import { stat as statPath } from "node:fs/promises";
 import { MAX_KEYS_BYTES, parseKeys, writeKeys } from "./ssh.mjs";
 import { attachTmux } from "./tmux-control.mjs";
 import { previewTarget, proxyHttp, proxyUpgrade } from "./preview.mjs";
@@ -210,6 +215,56 @@ const json = (response, status, body) => {
 /* One archive at a time: it reads the whole disk. */
 let backingUp = false;
 
+/* Commands from the API running now. */
+let running = 0;
+
+/**
+ * `POST /exec`. Checked in full before anything runs, so a bad request is a plain 400. Then the 200 goes out at once and a
+ * space every 15 seconds while the command runs, which keeps proxies on the way from closing a quiet connection; JSON
+ * allows whitespace before the value, so the caller parses the whole body as usual.
+ */
+async function exec(request, response) {
+  if (running >= MAX_RUNNING) return json(response, 429, { ok: false, error: "busy", message: `${MAX_RUNNING} commands are already running on this computer. Wait for one to finish.` });
+  const body = await readBody(request, MAX_EXEC_BODY);
+  if (body === null) return json(response, 413, { ok: false, error: "too_large", message: "That request is too large." });
+  const parsed = parseExec(body);
+  if (parsed.error) return json(response, 400, { ok: false, error: "bad_request", message: parsed.error });
+
+  let cwd;
+  try {
+    ({ real: cwd } = await resolveInside(HOME, parsed.segments));
+    if (!(await statPath(cwd)).isDirectory()) return json(response, 400, { ok: false, error: "not_a_directory", message: "cwd is not a folder." });
+  } catch (error) {
+    if (error?.code === "not_found") return json(response, 404, { ok: false, error: "not_found", message: "There is no such folder for cwd." });
+    if (error?.code === "outside") return json(response, 403, { ok: false, error: "outside", message: "cwd leads outside the home folder." });
+    return json(response, 400, { ok: false, error: "bad_path", message: "cwd cannot be used." });
+  }
+
+  running += 1;
+  const gone = new AbortController();
+  response.on("close", () => {
+    if (!response.writableFinished) gone.abort();
+  });
+  response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  const keepAlive = setInterval(() => response.write(" "), 15_000);
+  try {
+    const result = await runCommand({
+      command: parsed.command,
+      cwd,
+      timeoutMs: parsed.timeoutMs,
+      stdin: parsed.stdin,
+      env: { ...sessionEnv, CUBS_API: "1" },
+      uid: ids.uid,
+      gid: ids.gid,
+      signal: gone.signal,
+    });
+    response.end(JSON.stringify(result));
+  } finally {
+    clearInterval(keepAlive);
+    running -= 1;
+  }
+}
+
 const onRequest = async (request, response) => {
   const url = new URL(request.url ?? "/", "http://daemon");
   if (url.pathname === "/health") return json(response, 200, { ok: true });
@@ -277,6 +332,13 @@ const onRequest = async (request, response) => {
     const body = await readBody(request, url.pathname === "/file" ? MAX_UPLOAD_BYTES : 1024);
     if (body === null) return json(response, 413, { ok: false, error: "too_large", message: "That file is too large to put here." });
     const result = await make(url.pathname === "/file" ? "write" : "mkdir", url.searchParams.get("path") ?? "", url.pathname === "/file" ? body : Buffer.alloc(0));
+    return json(response, result.status, result.body);
+  }
+  if (url.pathname === "/exec" && request.method === "POST") return exec(request, response);
+  if (url.pathname === "/write" && request.method === "POST") {
+    const body = await readBody(request, MAX_UPLOAD_BYTES);
+    if (body === null) return json(response, 413, { ok: false, error: "too_large", message: "That file is too large to put here." });
+    const result = await make("put", url.searchParams.get("path") ?? "", body);
     return json(response, result.status, result.body);
   }
   if (url.pathname === "/terminal-close" && request.method === "POST") {

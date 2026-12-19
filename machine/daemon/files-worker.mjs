@@ -6,11 +6,12 @@
  *   node files-worker.mjs read <home> <relative-path>
  *   node files-worker.mjs media <home> <relative-path>   a file of any kind up to the upload limit, as base64 with what it is
  *   node files-worker.mjs write <home> <relative-path>   a new file; its bytes come in on standard input, none makes an empty one
+ *   node files-worker.mjs put <home> <relative-path>     a file made or replaced, with any missing folders; bytes on standard input
  *   node files-worker.mjs mkdir <home> <relative-path>   a new folder
  *   node files-worker.mjs rename <home> <relative-path> <new-name>   a new name in the same folder, never over one that is there
  *   node files-worker.mjs delete <home> <relative-path>   a file, or a folder with everything in it
  */
-import { FileError, MAX_UPLOAD_BYTES, createFile, createFolder, deleteEntry, listDirectory, readMedia, readTextFile, renameEntry, STATUS } from "./files.mjs";
+import { FileError, MAX_UPLOAD_BYTES, createFile, createFolder, deleteEntry, listDirectory, putFile, readMedia, readTextFile, renameEntry, STATUS } from "./files.mjs";
 
 /** Standard input, whole, refused if it is over the upload limit. */
 async function input() {
@@ -37,6 +38,8 @@ try {
           ? await readMedia(home, relative)
         : operation === "write"
           ? await createFile(home, relative, await input())
+        : operation === "put"
+          ? await putFile(home, relative, await input())
           : operation === "mkdir"
             ? await createFolder(home, relative)
             : operation === "rename"
