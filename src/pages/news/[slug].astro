@@ -108,6 +108,17 @@ const articleJsonLd = {
     color: var(--color-ink);
   }
 
+  .np-prose :global(video) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    margin-top: 1.75rem;
+    border-radius: 12px;
+    background: #000;
+    box-shadow: 0 0 0 1px var(--color-rule);
+  }
+
   .np-prose :global(strong) {
     color: var(--color-ink);
     font-weight: 600;
