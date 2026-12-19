@@ -10,7 +10,7 @@
  * Node.js 22, and no Python. Where a vendor's first-listed route needs something the image lacks, the route that does not
  * need it is used and the entry says so in its comment.
  */
-export type AgentKind = "terminal" | "general" | "harness";
+export type AgentKind = "terminal" | "general" | "harness" | "browser" | "onchain";
 
 export interface AgentInstall {
   /**
@@ -68,11 +68,15 @@ export const AGENT_GROUPS: AgentGroup[] = [
   { kind: "terminal", title: "Coding agents in the terminal", about: "Run in a terminal, read and change the code in a repo." },
   { kind: "general", title: "General-purpose agents", about: "Work beyond code and keep running as a service." },
   { kind: "harness", title: "Coding harnesses", about: "Frameworks for building and running coding agents." },
+  { kind: "browser", title: "Browser for agents", about: "A headless browser your agent drives: open pages, click, fill forms, take screenshots." },
+  { kind: "onchain", title: "On-chain development", about: "Write, test and deploy smart contracts from the terminal, with your agent." },
 ];
 
 const DAY = "2026-12-07";
 /** The day the agents added after the first 21 were read against their pages. */
 const DAY2 = "2026-12-18";
+/** The day agent-browser and Foundry were read against their pages and installed on a copy of the image. */
+const DAY3 = "2026-12-19";
 
 export const AGENTS: Agent[] = [
   {
@@ -463,6 +467,36 @@ export const AGENTS: Agent[] = [
       verifiedOn: DAY,
       start: "pi",
       signIn: "Inside Pi run /login to connect a subscription or an API key.",
+    },
+  },
+  {
+    id: "agent-browser",
+    name: "agent-browser",
+    kind: "browser",
+    install: {
+      /* The page's line is `npm install -g agent-browser`, then `agent-browser install` to download Chrome for Testing. The
+         second step is the start line, so Run downloads Chrome (a 200 MB download, 414 MB in ~/.agent-browser) and running it
+         again does nothing. Chrome's system libraries are in the image from v17; on an older computer
+         `agent-browser install --with-deps` adds them, until the next start. */
+      command: "npm install -g --prefix ~/.local agent-browser",
+      source: "https://agent-browser.dev/installation",
+      verifiedOn: DAY3,
+      start: "agent-browser install",
+      signIn: "No account needed. Run downloads Chrome once, about 400 MB of disk. Then ask your agent to use agent-browser; agent-browser skills get core shows it how.",
+    },
+  },
+  {
+    id: "foundry",
+    name: "Foundry",
+    kind: "onchain",
+    install: {
+      /* The installer puts foundryup in ~/.foundry/bin and does not add that folder to PATH; the image does, from v17
+         (machine/profile-paths.sh). foundryup then downloads forge, cast, anvil and chisel into the same folder. */
+      command: "curl -L https://foundry.paradigm.xyz | bash",
+      source: "https://www.getfoundry.sh/introduction/installation",
+      verifiedOn: DAY3,
+      start: "foundryup",
+      signIn: "No account needed. Run foundryup to download forge, cast, anvil and chisel; run it again later to update them.",
     },
   },
 ];

@@ -553,4 +553,16 @@ export const AGENT_CONNECT: Record<string, AgentConnect> = {
       },
     ],
   },
+  "agent-browser": {
+    source: "https://agent-browser.dev/installation",
+    methods: [],
+    note: "agent-browser needs no account. Install puts it on this computer; Run then downloads Chrome for it once.",
+    noteMention: "Download Chrome from Chrome for Testing",
+  },
+  foundry: {
+    source: "https://www.getfoundry.sh/introduction/installation",
+    methods: [],
+    note: "Foundry needs no account. Install puts foundryup on this computer; Run foundryup to download forge, cast, anvil and chisel.",
+    noteMention: "installs the latest stable versions of",
+  },
 };

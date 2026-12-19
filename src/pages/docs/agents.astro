@@ -10,6 +10,7 @@ import { brand } from "../../../brand.config";
 const toc = [
   { label: "Bring your own", href: "#byo" },
   { label: "Install and run", href: "#install" },
+  { label: "A browser and Foundry", href: "#browser-onchain" },
   { label: "If an install does not finish", href: "#failed" },
   { label: "Accounts and terminals", href: "#accounts" },
   { label: "Who bills for what", href: "#billing" },
@@ -42,8 +43,9 @@ const toc = [
     installed too.
   </p>
   <p class="docs__p">
-    The list has 27 agents, from Claude Code and Codex to Cline, Kilo CLI, Letta Code, Auggie, Zero and Google's
-    Antigravity CLI. Every install puts the agent in your home folder, so it is still there after a pause. The agents that
+    The list has 27 coding agents, from Claude Code and Codex to Cline, Kilo CLI, Letta Code, Auggie, Zero and Google's
+    Antigravity CLI, plus two tools for your agents: <a href="#browser-onchain">agent-browser and Foundry</a>. Every install
+    puts the program in your home folder, so it is still there after a pause. The agents that
     install with npm run the vendor's npm line with <code>--prefix ~/.local</code> added, which needs no <code>sudo</code>
     and puts the program in <code>~/.local/bin</code>.
   </p>
@@ -62,6 +64,28 @@ const toc = [
     Agents &amp; Tools works on a running computer. If it is paused, the page says so and offers <strong>Start computer</strong>.
     A computer made before the check existed cannot say what is installed; its rows keep Install and Run, and the page says why.
   </p>
+
+  <h2 id="browser-onchain" class="docs__h2">A browser and Foundry for your agents</h2>
+  <p class="docs__p">
+    Two rows in Agents &amp; Tools are tools rather than agents. Neither needs an account, so <strong>Install</strong> goes
+    straight to the terminal.
+  </p>
+  <ul class="docs__points">
+    <li><strong>agent-browser</strong> is a headless browser your agent drives from the terminal: it opens pages, clicks,
+    fills forms, reads text and takes screenshots. Install puts it in <code>~/.local/bin</code> and then downloads Chrome
+    for it once, about 400 MB of disk in <code>~/.agent-browser</code>. To show your agent how to use it, have it run
+    <code>agent-browser skills get core</code>.</li>
+    <li><strong>Foundry</strong> is the toolkit for Solidity smart contracts: <code>forge</code> builds and tests,
+    <code>cast</code> talks to a chain, <code>anvil</code> runs a local chain and <code>chisel</code> is a Solidity
+    shell. Install runs Foundry's installer and then <code>foundryup</code>, which puts them in <code>~/.foundry/bin</code>.
+    Run <code>foundryup</code> again to update.</li>
+  </ul>
+  <p class="docs__p">
+    Both need a computer created on or after 19 December 2026, which carries Chrome's system libraries and has
+    <code>~/.foundry/bin</code> on its path. On an older computer, run <code>agent-browser install --with-deps</code> after
+    each start, since anything installed with <code>apt</code> is gone after a pause, and add Foundry to your path once:
+  </p>
+  <pre tabindex="0"><code>echo 'export PATH="$PATH:$HOME/.foundry/bin"' &gt;&gt; ~/.bashrc</code></pre>
 
   <h2 id="failed" class="docs__h2">If an install does not finish</h2>
   <p class="docs__p">

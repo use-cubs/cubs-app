@@ -142,4 +142,6 @@ export const AGENT_FILE_LOGOS: Record<string, AgentFileLogo> = {
   "kilo-cli": { file: "kilo-cli.svg", source: "https://kilo.ai/favicon/favicon.svg", title: "Kilo Code" },
   "letta-code": { file: "letta-code.svg", source: "https://docs.letta.com/favicon.svg", title: "Letta" },
   zero: { file: "zero.png", source: "https://raw.githubusercontent.com/Twigpine/zero/main/docs/assets/zero-logo.png", title: "Zero" },
+  "agent-browser": { file: "agent-browser.ico", source: "https://agent-browser.dev/favicon.ico", title: "agent-browser" },
+  foundry: { file: "foundry.png", source: "https://getfoundry.sh/foundry-logo.png", title: "Foundry" },
 };
