@@ -1,21 +1,18 @@
 ---
 title: "Paying by card: where it stands"
-description: "Cubs is working on two card options: buying $CUBS with a card, Google Pay or a bank transfer, and topping up Cubs credit with a card."
+description: "Cubs is working on two card options: buying $CUBS directly with a card, Apple Pay or Google Pay, and topping up Cubs credit with a card."
 published: 2026-12-20
 order: -10
-summary: "Two card options are in the works: buy $CUBS with a card, Google Pay or a bank transfer, and top up credit with a card. Neither is live yet."
+summary: "Two card options are in the works: buy $CUBS directly with a card, Apple Pay or Google Pay, and top up credit with a card. Neither is live yet."
 ---
 
 On December 19 we said card top-ups were coming. Since then the plan has grown to two parts, and we're applying to the providers for both now. **Neither is live yet.** Crypto and $CUBS payments work as they do today.
 
-## 1. Buy $CUBS with a card, Google Pay or a bank transfer
+## 1. Buy $CUBS with a card, Apple Pay or Google Pay
 
-No card provider sells a token as new as $CUBS directly. So it will work in two steps on the [$CUBS page](/token/):
+[The $CUBS page](/token/) gets a card checkout: you enter an amount, pay by card, Apple Pay or Google Pay, and $CUBS lands in your wallet. There is no ETH to buy first and no swap to do yourself: the conversion happens in the same checkout.
 
-1. You buy ETH or USDG on Robinhood Chain with a card, Google Pay or a bank transfer. Your wallet address is filled in for you.
-2. Once it lands in your wallet, the page offers the swap to $CUBS in one click.
-
-The coins go straight to your own wallet. Cubs never holds them.
+The $CUBS goes straight to your own wallet. Cubs never holds it.
 
 ## 2. Top up Cubs credit with a card
 
