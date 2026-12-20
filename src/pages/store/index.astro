@@ -7,25 +7,28 @@ import Layout from "../../layouts/Layout.astro";
 import EditorialHead from "../../components/EditorialHead.astro";
 import { brand } from "../../../brand.config";
 import { getRuntime } from "../../lib/billing/runtime.ts";
-import { CATEGORIES, listSetups, MAX_SCRIPT_BYTES, REWARD_MICRO, WEEKLY_CAP_MICRO } from "../../lib/store/setups.ts";
+import { CATEGORIES, listSetups, MAX_SCRIPT_BYTES, REWARD_MICRO_BY_TIER, WEEKLY_CAP_MICRO } from "../../lib/store/setups.ts";
 
 export const prerender = false;
 
 const setups = await listSetups(getRuntime().pool);
 const t = brand.token;
-const reward = (REWARD_MICRO / 1_000_000).toFixed(2);
+const dollars = (micro: number) => (micro / 1_000_000).toFixed(2);
+const reward = dollars(REWARD_MICRO_BY_TIER.none);
 const cap = WEEKLY_CAP_MICRO / 1_000_000;
 
 const publish = [
   { title: "Write a script", text: `A bash script that sets something up on a Cubs computer: a bot, an agent, a tool. It runs as the computer's own user, in its home folder.` },
   { title: "Publish it from the app", text: `Agents & Tools, Store, Publish. Give it a name, one line on what it does, and your payout wallet.` },
   { title: "We read it, then list it", text: `Every line is read before it goes live. If you change it later, it leaves the Store until the new version is read.` },
-  { title: `Earn ${t.symbol}`, text: `$${reward} for each paying account that runs it, the first time they do. Paid in ${t.symbol} to your wallet.` },
+  { title: `Earn ${t.symbol}`, text: `$${reward} for each paying account that runs it, the first time they do: $${dollars(REWARD_MICRO_BY_TIER.holder)} if you are a holder, $${dollars(REWARD_MICRO_BY_TIER.whale)} if you are a whale. Paid in ${t.symbol} to your wallet.` },
 ];
 
 const rules = [
   `A reward is earned once per account per setup, and only when that account has paid for credit. Running your own setup earns nothing.`,
   `Up to $${cap} in seven days per author.`,
+  `Every author gets a public page with their setups, how often they ran, and what was earned and paid out. Open a setup and press the author's name.`,
+  `Holder and whale status come from ${t.symbol} staked for ${t.holderDays} days; see the holder perks on the staking page.`,
   `Rewards are paid in ${t.symbol} at the price on the day they are sent, to the wallet on your setup. Each payment's transaction shows in the app.`,
   `Scripts can be up to ${MAX_SCRIPT_BYTES / 1024} KB. A script that reads keys or wallets, sends data away, hides what it runs or mines is not listed.`,
 ];

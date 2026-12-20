@@ -38,7 +38,7 @@ const lines = setup.script.split("\n").length;
         {setup.logo ? <img src={`/store/${setup.logo}`} alt="" width="56" height="56" decoding="async" /> : <span class="sd-letter">{setup.name.slice(0, 1).toUpperCase()}</span>}
       </span>
       <dl class="sd-facts">
-        <div><dt>Made by</dt><dd>{setup.official ? brand.name : <span data-no-i18n>{setup.authorName}</span>}</dd></div>
+        <div><dt>Made by</dt><dd>{setup.authorHandle ? <a href={`/store/by/${setup.authorHandle}/`}>{setup.official ? brand.name : <span data-no-i18n>{setup.authorName}</span>}</a> : setup.official ? brand.name : <span data-no-i18n>{setup.authorName}</span>}</dd></div>
         <div><dt>Runs</dt><dd class="mono">{setup.runs.toLocaleString("en-US")}</dd></div>
         <div><dt>Script</dt><dd class="mono">{lines} <span>lines</span></dd></div>
         {setup.homepage && <div><dt>Project</dt><dd><a href={setup.homepage} rel="noopener" target="_blank" data-no-i18n>{setup.homepage.replace(/^https:\/\/(www\.)?/, "")}</a></dd></div>}

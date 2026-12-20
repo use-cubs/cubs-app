@@ -144,4 +144,28 @@ const articleJsonLd = {
   .np-prose :global(a:hover) {
     text-decoration-color: var(--color-rose);
   }
+
+  /* A table scrolls sideways on a narrow screen instead of widening the page. */
+  .np-prose :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+  }
+
+  .np-prose :global(th),
+  .np-prose :global(td) {
+    padding: 0.55rem 0.9rem 0.55rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: top;
+    color: var(--color-ink-soft);
+  }
+
+  .np-prose :global(th) {
+    color: var(--color-ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
 </style>

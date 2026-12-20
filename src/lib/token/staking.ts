@@ -334,7 +334,7 @@ interface EventRow {
 }
 
 /** Every stored event in chain order, or only those before `endMs`. */
-async function readEvents(pool: Pool, endMs: number | null): Promise<StakeEvent[]> {
+export async function readEvents(pool: Pool, endMs: number | null): Promise<StakeEvent[]> {
   const rows = await pool.query<EventRow>(
     `SELECT wallet, kind, account, amount::text, balance::text, (extract(epoch FROM block_time) * 1000)::bigint::text AS ms, block_number::text, log_index
        FROM stake_events WHERE $1::double precision IS NULL OR block_time < to_timestamp($1::double precision / 1000)

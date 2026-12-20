@@ -1,0 +1,260 @@
+---
+/**
+ * /store/by/{handle}/: a Store author's public page. Their listed setups, how often those were run, what they earned and
+ * how much of it has been paid out, and their holder badge. An author with nothing listed is a 404, the same as a handle
+ * that does not exist, so a page never shows setups nobody has read.
+ */
+import Layout from "../../../../layouts/Layout.astro";
+import EditorialHead from "../../../../components/EditorialHead.astro";
+import { brand } from "../../../../../brand.config";
+import { getRuntime } from "../../../../lib/billing/runtime.ts";
+import { authorProfile, CATEGORIES } from "../../../../lib/store/setups.ts";
+import { HOLDER_LABEL } from "../../../../lib/token/holder.ts";
+
+export const prerender = false;
+
+const profile = await authorProfile(getRuntime().pool, Astro.params.handle ?? "");
+if (!profile) return new Response("Not found", { status: 404 });
+
+const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
+const badge = HOLDER_LABEL[profile.tier];
+const since = profile.since ? new Date(`${profile.since}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
+const categoryLabel = (id: string) => CATEGORIES.find((entry) => entry.id === id)?.label ?? "";
+const lead = profile.official
+  ? `The setups ${brand.name} makes and keeps up to date. Each one is a script you can read in full before it runs.`
+  : `${profile.setups.length === 1 ? "One setup" : `${profile.setups.length} setups`} in the ${brand.name} Store${since ? `, publishing since ${since}` : ""}.`;
+---
+
+<Layout
+  title={`${profile.name} — ${brand.name} Store`}
+  description={lead}
+  path={`/store/by/${profile.handle}/`}
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Store", href: "/store/" }, { label: profile.name, href: `/store/by/${profile.handle}/` }]}
+    kicker={profile.official ? `Made by ${brand.name}` : "Store author"}
+    title={profile.name}
+    lead={lead}
+  />
+
+  <div class="au">
+    <section class="au-top" aria-label="About this author">
+      <span class="au-tile" aria-hidden="true">{profile.name.slice(0, 1).toUpperCase()}</span>
+      <dl class="au-facts">
+        <div><dt>Setups</dt><dd class="mono">{profile.setups.length}</dd></div>
+        <div><dt>Runs</dt><dd class="mono">{profile.runs.toLocaleString("en-US")}</dd></div>
+        {!profile.official && <div><dt>Earned</dt><dd class="mono">{usd(profile.earnedMicro)}</dd></div>}
+        {!profile.official && <div><dt>Paid out</dt><dd class="mono">{usd(profile.paidMicro)}<span class="au-sub"> in {profile.payouts === 1 ? "1 payment" : `${profile.payouts} payments`}</span></dd></div>}
+        {badge && <div><dt>{brand.token.symbol}</dt><dd><span class={`au-badge${profile.tier === "whale" ? " au-badge--whale" : ""}`}>{badge}</span></dd></div>}
+      </dl>
+    </section>
+
+    <section aria-labelledby="au-setups-h">
+      <h2 class="au-label" id="au-setups-h">Setups</h2>
+      <ul class="au-grid" role="list">
+        {profile.setups.map((setup) => (
+          <li>
+            <a class="au-card" href={`/store/${setup.slug}/`}>
+              <span class="au-card__tile" aria-hidden="true">
+                {setup.logo ? <img src={`/store/${setup.logo}`} alt="" width="40" height="40" decoding="async" /> : <span class="au-card__letter">{setup.name.slice(0, 1).toUpperCase()}</span>}
+              </span>
+              <span class="au-card__body">
+                <span class="au-card__name">{setup.name}</span>
+                <span class="au-card__cat">{categoryLabel(setup.category)}</span>
+                <span class="au-card__summary">{setup.summary}</span>
+                <span class="au-card__runs mono">{setup.runs.toLocaleString("en-US")} <span>{setup.runs === 1 ? "run" : "runs"}</span></span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    {!profile.official && (
+      <p class="au-note">
+        Earned counts {usd(brand.token.holderStoreRewardMicro.none)} for each paying account that ran one of these setups for the first time,
+        more when the author holds {brand.token.symbol} (see <a href="/stake/">holder perks</a>). Paid out is what has been sent to the author's
+        wallet in {brand.token.symbol}. <a href="/store/">Publish your own setup</a>.
+      </p>
+    )}
+  </div>
+</Layout>
+
+<style>
+  .au {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    gap: clamp(2rem, 4.5vw, 2.75rem);
+  }
+
+  .au > * {
+    min-width: 0;
+  }
+
+  .au-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+    padding: clamp(1.25rem, 3.5vw, 2rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .au-tile {
+    width: 4.25rem;
+    height: 4.25rem;
+    border-radius: 1rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--color-rule-strong);
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .au-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem clamp(1.25rem, 4vw, 2.5rem);
+    margin: 0;
+  }
+
+  .au-facts dt {
+    font-size: var(--text-micro);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+  }
+
+  .au-facts dd {
+    margin: 0.25rem 0 0;
+    font-size: 1.05rem;
+    color: var(--color-ink);
+  }
+
+  .au-sub {
+    font-family: var(--font-sans);
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .au-badge {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--color-live);
+    font-size: var(--text-micro);
+    font-weight: 600;
+  }
+
+  .au-badge--whale {
+    color: var(--color-ink);
+  }
+
+  .au-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.8rem;
+  }
+
+  .au-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .au-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.9rem;
+    height: 100%;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .au-card:hover {
+    border-color: var(--color-ink-faint);
+    transform: translateY(-1px);
+  }
+
+  .au-card:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .au-card__tile {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.7rem;
+    background: #fff;
+    border: 1px solid var(--color-rule);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .au-card__tile img {
+    width: 2.25rem;
+    height: 2.25rem;
+    object-fit: contain;
+  }
+
+  .au-card__letter {
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: #1c1c1c;
+  }
+
+  .au-card__body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .au-card__name {
+    font-weight: 600;
+  }
+
+  .au-card__cat,
+  .au-card__runs {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .au-card__summary {
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.45;
+  }
+
+  .au-note {
+    max-width: 42rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .au-card {
+      transition: none;
+    }
+
+    .au-card:hover {
+      transform: none;
+    }
+  }
+</style>

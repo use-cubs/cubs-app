@@ -1,45 +1,88 @@
 ---
 /**
- * Docs — Recipe: run an agent on a schedule. Uses cron on the machine; honest
- * that the machine must be running for cron to fire.
+ * Docs — Recipe: run an agent on a schedule. Schedules in the app (src/lib/schedules/schedules.ts) first, cron second.
+ * Honest that a run happens only while the computer is running: a paused one skips it.
  */
 import DocsLayout from "../../../layouts/DocsLayout.astro";
 import { brand } from "../../../../brand.config";
 
 const toc = [
   { label: "When it helps", href: "#when" },
-  { label: "Use cron", href: "#cron" },
-  { label: "Keep it awake", href: "#awake" },
+  { label: "Make a schedule", href: "#make" },
+  { label: "What a run does", href: "#run" },
+  { label: "Limits", href: "#limits" },
+  { label: "Or use cron", href: "#cron" },
 ];
+const s = brand.token.holderSchedules;
 ---
 
 <DocsLayout
   heading="Run an agent on a schedule"
   path="/docs/recipes/schedule/"
-  description="Start a job on a Cubs computer at a set time with cron."
-  lead="Kick off a job at a set time, a nightly dependency check, a morning triage pass, with plain cron on the machine."
+  description={`Run Claude Code, Codex or a command on a ${brand.name} computer every hour, day or week.`}
+  lead="Kick off a job at a set time, a morning market brief, a nightly dependency check, and read what it did in the app or your inbox."
   toc={toc}
   next={{ title: "Connect your agent accounts", note: "Sign the agents in once.", href: "/docs/recipes/connect/" }}
   related={{ title: "Run an agent overnight", note: "The same idea, started by hand.", href: "/docs/recipes/overnight/" }}
 >
   <h2 id="when" class="docs__h2">When it helps</h2>
   <p class="docs__p">
-    Some work is better on a clock than on your attention: open a pull request with the week's dependency
-    bumps every Monday, or have an agent summarize the overnight CI failures before you log on.
+    Some work is better on a clock than on your attention: a brief on the market before you wake up, a pull request
+    with the week's dependency bumps every Monday, or a summary of the overnight CI failures before you log on.
   </p>
 
-  <h2 id="cron" class="docs__h2">Use cron</h2>
+  <h2 id="make" class="docs__h2">Make a schedule</h2>
+  <ol class="docs__steps">
+    <li>
+      <p class="docs__step-title">Open Schedules</p>
+      <p class="docs__step-body">Open the computer in the app, then Agents &amp; Tools, then the Schedules tab, and press New schedule.</p>
+    </li>
+    <li>
+      <p class="docs__step-title">Pick what runs and write the task</p>
+      <p class="docs__step-body">Claude Code, Codex or a command. For an agent the task is the prompt; for a command it is what you would type in a terminal.</p>
+    </li>
+    <li>
+      <p class="docs__step-title">Pick when</p>
+      <p class="docs__step-body">Every hour, day or week, and the time. Times use your browser's time zone, saved with the schedule.</p>
+    </li>
+    <li>
+      <p class="docs__step-title">Choose the mail</p>
+      <p class="docs__step-body">Leave Email me the output on to get the end of each run's output by mail.</p>
+    </li>
+  </ol>
   <p class="docs__p">
-    It is a normal Linux machine, so you schedule with <code>cron</code>. Point the job at a script that
-    runs the agent with its task.
+    Sign in to Claude Code or Codex in a terminal on the computer once before its first scheduled run. A schedule
+    uses the same sign-in as the terminal.
+  </p>
+
+  <h2 id="run" class="docs__h2">What a run does</h2>
+  <p class="docs__p">
+    At the set time {brand.name} starts the task on your computer in the background, in the folder you chose inside your
+    home folder. It runs as your user, like a terminal you left open. Nobody is there to answer an agent's questions, so
+    Claude Code runs with <code>--dangerously-skip-permissions</code> and Codex with
+    <code>--dangerously-bypass-approvals-and-sandbox</code>; write the task with that in mind.
+  </p>
+  <p class="docs__p">
+    Each run's status, exit code and the last 8 KB of its output show under <strong>Runs</strong>. <strong>Run now</strong>
+    starts one by hand. A run still going after 3 hours is stopped, with everything it started.
+  </p>
+
+  <h2 id="limits" class="docs__h2">Limits</h2>
+  <div class="docs__note">
+    A run happens only while the computer is running. If it is paused at the set time, the run is skipped and shows as
+    skipped; a schedule never starts a paused computer, so it never adds hours you did not choose. A schedule waits for
+    its last run to finish before starting another.
+  </div>
+  <p class="docs__p">
+    An account can have {s.none} schedules. Holding {brand.token.symbol} raises that to {s.holder} for holders
+    and {s.whale} for whales; see <a href="/stake/">holder perks</a>.
+  </p>
+
+  <h2 id="cron" class="docs__h2">Or use cron</h2>
+  <p class="docs__p">
+    It is a normal Linux machine, so <code>cron</code> works too, for anything a schedule does not cover. The same rule
+    applies: it fires only while the machine is running.
   </p>
   <pre tabindex="0"><code># every weekday at 07:00, triage the build
 0 7 * * 1-5  cd ~/web && ./scripts/triage-ci.sh &gt;&gt; ~/triage.log 2&gt;&amp;1</code></pre>
-
-  <h2 id="awake" class="docs__h2">Keep it awake</h2>
-  <div class="docs__note">
-    Cron only fires while the machine is running. A paused machine costs less, but nothing runs on it, so a
-    job that must run at a fixed time needs the machine left running. A scheduler that resumes a paused machine for a job is planned, not
-    shipped; until then the machine has to be up for the clock to tick.
-  </div>
 </DocsLayout>

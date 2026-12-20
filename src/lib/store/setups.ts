@@ -13,10 +13,11 @@
  * once per account per setup, never for running one's own, and up to a weekly cap per author. The owner pays what is
  * owed in $CUBS by hand and records the transaction; until then it shows as owed.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { brand } from "../../../brand.config.ts";
 import { OFFICIAL_SETUPS, type OfficialSetup } from "../../data/store.ts";
+import { holderStatus, type HolderTier } from "../token/holder.ts";
 
 export type StoreCategory = "trading" | "agents" | "tools";
 export type SetupStatus = "pending" | "listed" | "rejected" | "removed";
@@ -29,6 +30,8 @@ export const CATEGORIES: { id: StoreCategory; label: string }[] = [
 
 /** What an author earns, in dollars of $CUBS, when a paying account runs their setup for the first time. */
 export const REWARD_MICRO = 500_000;
+/** The same reward for authors who hold $CUBS (src/lib/token/holder.ts), by their status when the run happens. */
+export const REWARD_MICRO_BY_TIER: Record<HolderTier, number> = brand.token.holderStoreRewardMicro;
 /** The most one author can earn in seven days. */
 export const WEEKLY_CAP_MICRO = 25_000_000;
 export const MAX_SCRIPT_BYTES = 64 * 1024;
@@ -37,6 +40,9 @@ export const MAX_PENDING = 3;
 export const MAX_PER_AUTHOR = 20;
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+const HANDLE = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
+/** The profile of the setups Cubs makes. Never given to an account. */
+export const OFFICIAL_HANDLE = "cubs";
 const WALLET = /^0x[0-9a-f]{40}$/;
 const TX = /^0x[0-9a-f]{64}$/;
 const AUTHOR = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,30}[\p{L}\p{N}]$/u;
@@ -48,6 +54,8 @@ export interface Setup {
   category: StoreCategory;
   official: boolean;
   authorName: string;
+  /** The author's profile at /store/by/<handle>/: "cubs" for Cubs' own. Null only for an author made before profiles. */
+  authorHandle: string | null;
   /** A file in public/store/, for setups made by Cubs. Community setups show their first letter. */
   logo: string | null;
   homepage: string | null;
@@ -68,6 +76,7 @@ const fromOfficial = (setup: OfficialSetup, runs: number): Setup => ({
   category: setup.category,
   official: true,
   authorName: "Cubs",
+  authorHandle: OFFICIAL_HANDLE,
   logo: setup.logo,
   homepage: setup.homepage,
   after: setup.after,
@@ -92,6 +101,7 @@ interface SetupRow {
   created_at: Date;
   updated_at: Date;
   runs?: string | number | null;
+  author_handle?: string | null;
 }
 
 const fromRow = (row: SetupRow): Setup => ({
@@ -101,6 +111,7 @@ const fromRow = (row: SetupRow): Setup => ({
   category: row.category,
   official: false,
   authorName: row.author_name,
+  authorHandle: row.author_handle ?? null,
   logo: null,
   homepage: null,
   after: null,
@@ -120,7 +131,8 @@ async function runCounts(pool: Pool | null | undefined, slugs: string[]): Promis
   return counts;
 }
 
-const SETUP_COLUMNS = `s.slug, s.author_id, s.author_name, s.name, s.summary, s.category, s.script, s.script_sha256, s.payout_wallet, s.status, s.review_note, s.created_at, s.updated_at`;
+const SETUP_COLUMNS = `s.slug, s.author_id, s.author_name, s.name, s.summary, s.category, s.script, s.script_sha256, s.payout_wallet, s.status, s.review_note, s.created_at, s.updated_at,
+  (SELECT a.handle FROM store_authors a WHERE a.user_id = s.author_id) AS author_handle`;
 
 /** Everything anyone may run: Cubs' own first, then listed community setups, most run first. */
 export async function listSetups(pool: Pool | null | undefined): Promise<Setup[]> {
@@ -184,8 +196,9 @@ export async function recordRun(pool: Pool | null | undefined, slug: string, use
         `SELECT COALESCE(sum(usd_micro), 0) AS micro FROM store_rewards WHERE author_id = $1 AND created_at > now() - interval '7 days'`,
         [authorId],
       );
-      if (authorId && authorId !== userId && paying.rows.length > 0 && Number(week.rows[0]?.micro ?? 0) + REWARD_MICRO <= WEEKLY_CAP_MICRO) {
-        await client.query(`INSERT INTO store_rewards (slug, runner_id, author_id, usd_micro) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [slug, userId, authorId, REWARD_MICRO]);
+      const reward = authorId ? REWARD_MICRO_BY_TIER[(await holderStatus(pool, authorId)).tier] : REWARD_MICRO;
+      if (authorId && authorId !== userId && paying.rows.length > 0 && Number(week.rows[0]?.micro ?? 0) + reward <= WEEKLY_CAP_MICRO) {
+        await client.query(`INSERT INTO store_rewards (slug, runner_id, author_id, usd_micro) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`, [slug, userId, authorId, reward]);
         rewarded = true;
       }
     }
@@ -256,6 +269,7 @@ export async function submitSetup(pool: Pool, userId: string, input: Submission,
       [editing, userId, value.name, value.summary, value.category, value.authorName, value.script, hash, value.payoutWallet],
     );
     if ((updated.rowCount ?? 0) === 0) return { ok: false, status: 404, code: "not_found", message: "No setup of yours with that name." };
+    await ensureAuthorHandle(pool, userId, value.authorName);
     return { ok: true, slug: editing, status: "pending" };
   }
   const slug = slugFor(value.name);
@@ -272,7 +286,87 @@ export async function submitSetup(pool: Pool, userId: string, input: Submission,
     [slug, userId, value.authorName, value.name, value.summary, value.category, value.script, hash, value.payoutWallet],
   );
   if ((inserted.rowCount ?? 0) === 0) return { ok: false, status: 409, code: "name_taken", message: "That name is taken. Pick another." };
+  await ensureAuthorHandle(pool, userId, value.authorName);
   return { ok: true, slug, status: "pending" };
+}
+
+/* ── author profiles ─────────────────────────────────────────────────────── */
+
+/**
+ * The account's profile handle, made from the author name the first time it publishes and kept after that, so a link
+ * to a profile never breaks. A taken handle gets four random characters on the end.
+ */
+export async function ensureAuthorHandle(pool: Pool, userId: string, authorName: string): Promise<string> {
+  const existing = await pool.query<{ handle: string }>(`SELECT handle FROM store_authors WHERE user_id = $1`, [userId]);
+  if (existing.rows[0]) return existing.rows[0].handle;
+  let base = slugFor(authorName).slice(0, 24).replace(/-+$/g, "");
+  if (base.length < 2 || base === OFFICIAL_HANDLE) base = base.length < 2 ? "author" : `${base}-author`;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const handle = attempt === 0 ? base : `${base}-${randomBytes(2).toString("hex")}`;
+    if (!HANDLE.test(handle)) continue;
+    await pool.query(`INSERT INTO store_authors (user_id, handle) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [userId, handle]);
+    const mine = await pool.query<{ handle: string }>(`SELECT handle FROM store_authors WHERE user_id = $1`, [userId]);
+    if (mine.rows[0]) return mine.rows[0].handle;
+  }
+  throw new Error("could not make an author handle");
+}
+
+export interface AuthorProfile {
+  handle: string;
+  name: string;
+  official: boolean;
+  /** Only what anyone may run: listed setups. */
+  setups: Setup[];
+  runs: number;
+  /** Rewards earned and paid out, in dollars of $CUBS. Zero for Cubs' own. */
+  earnedMicro: number;
+  paidMicro: number;
+  payouts: number;
+  tier: HolderTier;
+  /** When the author first published, as YYYY-MM-DD; empty for Cubs. */
+  since: string;
+}
+
+/** A public profile, or null when the handle is unknown or has nothing listed. */
+export async function authorProfile(pool: Pool | null | undefined, handle: string): Promise<AuthorProfile | null> {
+  if (!HANDLE.test(handle)) return null;
+  if (handle === OFFICIAL_HANDLE) {
+    const setups = (await listSetups(pool)).filter((setup) => setup.official);
+    return { handle, name: brand.name, official: true, setups, runs: setups.reduce((sum, setup) => sum + setup.runs, 0), earnedMicro: 0, paidMicro: 0, payouts: 0, tier: "none", since: "" };
+  }
+  if (!pool) return null;
+  const author = await pool.query<{ user_id: string; created_at: Date }>(
+    `SELECT a.user_id, COALESCE((SELECT min(s.created_at) FROM store_setups s WHERE s.author_id = a.user_id), a.created_at) AS created_at
+       FROM store_authors a WHERE a.handle = $1`,
+    [handle],
+  );
+  const row = author.rows[0];
+  if (!row) return null;
+  const listed = await pool.query<SetupRow>(
+    `SELECT ${SETUP_COLUMNS}, (SELECT count(*) FROM store_runs r WHERE r.slug = s.slug) AS runs
+       FROM store_setups s WHERE s.author_id = $1 AND s.status = 'listed' ORDER BY runs DESC, s.updated_at DESC`,
+    [row.user_id],
+  );
+  if (listed.rows.length === 0) return null;
+  const setups = listed.rows.map(fromRow);
+  const money = await pool.query<{ earned: string; paid: string; payouts: string }>(
+    `SELECT COALESCE(sum(usd_micro), 0) AS earned, COALESCE(sum(usd_micro) FILTER (WHERE status = 'paid'), 0) AS paid,
+            count(DISTINCT paid_tx) AS payouts
+       FROM store_rewards WHERE author_id = $1`,
+    [row.user_id],
+  );
+  return {
+    handle,
+    name: setups[0].authorName,
+    official: false,
+    setups,
+    runs: setups.reduce((sum, setup) => sum + setup.runs, 0),
+    earnedMicro: Number(money.rows[0]?.earned ?? 0),
+    paidMicro: Number(money.rows[0]?.paid ?? 0),
+    payouts: Number(money.rows[0]?.payouts ?? 0),
+    tier: (await holderStatus(pool, row.user_id)).tier,
+    since: new Date(row.created_at).toISOString().slice(0, 10),
+  };
 }
 
 /** The author takes a setup down. It stops being listed and cannot be run; rewards already earned stay. */

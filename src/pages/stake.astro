@@ -23,6 +23,14 @@ const steps = [
   { title: "Credit every day", text: `Each day you earn ${apr}% a year on what your stake is worth, as ${brand.name} credit in your account a few minutes after 00:00 UTC.` },
 ];
 
+/* Holder status (src/lib/token/holder.ts): the smallest amount staked at any moment over the last holderDays days. */
+const microUsd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
+const tiers = [
+  { name: "Everyone", needs: "No stake", schedules: t.holderSchedules.none, reward: t.holderStoreRewardMicro.none, badge: "" },
+  { name: "Holder", needs: `${t.holderTokens.toLocaleString("en-US")} ${t.symbol} staked`, schedules: t.holderSchedules.holder, reward: t.holderStoreRewardMicro.holder, badge: "Holder" },
+  { name: "Whale", needs: `${t.whaleTokens.toLocaleString("en-US")} ${t.symbol} staked`, schedules: t.holderSchedules.whale, reward: t.holderStoreRewardMicro.whale, badge: "Whale" },
+];
+
 const rules = [
   "Unstake whenever you want. There is no lock and no fee from Cubs, only the network's gas.",
   "A stake made today counts from tomorrow. If you unstake during a day, that day counts only what stayed in the whole time.",
@@ -166,6 +174,36 @@ const rules = [
           </li>
         ))}
       </ol>
+    </section>
+
+    <section aria-labelledby="sk-tiers-h">
+      <h2 id="sk-tiers-h" class="sk-label">Holder perks</h2>
+      <p class="sk-tiers__lead">
+        Staking also sets your holder status. It counts the smallest amount you had staked at any moment in the last {t.holderDays} days,
+        so a new stake counts once it has stayed in {t.holderDays} days, and unstaking lowers it right away.
+      </p>
+      <div class="sk-tiers" role="table" aria-label="Holder perks by status">
+        <div class="sk-tiers__row sk-tiers__row--head" role="row">
+          <span role="columnheader">Status</span>
+          <span role="columnheader">Needs</span>
+          <span role="columnheader">Schedules</span>
+          <span role="columnheader">Store author reward</span>
+          <span role="columnheader">Badge</span>
+        </div>
+        {tiers.map((tier) => (
+          <div class="sk-tiers__row" role="row">
+            <span role="cell" class="sk-tiers__name">{tier.name}</span>
+            <span role="cell">{tier.needs}</span>
+            <span role="cell"><span class="mono">{tier.schedules}</span> schedules</span>
+            <span role="cell"><span class="mono">{microUsd(tier.reward)}</span> per new paying runner</span>
+            <span role="cell">{tier.badge ? <span class={`sk-badge${tier.badge === "Whale" ? " sk-badge--whale" : ""}`}>{tier.badge}</span> : <span class="sk-tiers__none">No badge</span>}</span>
+          </div>
+        ))}
+      </div>
+      <p class="sk-note">
+        Schedules run Claude Code, Codex or a command on your computer every hour, day or week, from Agents &amp; Tools in the app.
+        The badge shows there and on your author page in the <a href="/store/">Store</a>.
+      </p>
     </section>
 
     <section aria-labelledby="sk-rules-h">
@@ -684,6 +722,58 @@ const rules = [
     font-size: var(--text-small);
   }
 
+  .sk-tiers__lead {
+    max-width: var(--measure-text);
+    margin-bottom: 1rem;
+    color: var(--color-ink-soft);
+  }
+
+  .sk-tiers {
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    overflow: hidden;
+  }
+
+  .sk-tiers__row {
+    display: grid;
+    grid-template-columns: 0.8fr 1.3fr 0.9fr 1.6fr 0.7fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.85rem 1.1rem;
+    border-top: 1px solid var(--color-rule);
+    font-size: var(--text-small);
+  }
+
+  .sk-tiers__row--head {
+    border-top: 0;
+    color: var(--color-ink-faint);
+    font-size: var(--text-micro);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+
+  .sk-tiers__name {
+    font-weight: 600;
+  }
+
+  .sk-tiers__none {
+    color: var(--color-ink-faint);
+  }
+
+  .sk-badge {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--color-live);
+    font-size: var(--text-micro);
+    font-weight: 600;
+  }
+
+  .sk-badge--whale {
+    color: var(--color-ink);
+  }
+
   .sk-rules {
     display: grid;
     gap: 0.6rem;
@@ -708,6 +798,15 @@ const rules = [
     .sk-forms,
     .sk-steps {
       grid-template-columns: 1fr;
+    }
+
+    .sk-tiers__row {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem 1rem;
+    }
+
+    .sk-tiers__row--head {
+      display: none;
     }
   }
 
