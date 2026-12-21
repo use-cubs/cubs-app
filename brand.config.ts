@@ -77,6 +77,23 @@ export const brand = {
     /** The block the payment contract was deployed in. The burn tracker counts from here. */
     payContractBlock: 141_084_302,
     /**
+     * Turbo (src/lib/billing/turbo.ts): a computer made bigger for a few hours, paid only in $CUBS, sent to this contract
+     * (contracts/src/CubsTurboSplitter.sol), which has no owner and splits whatever it holds 50% burned, 50% to payWallet.
+     * Empty until deployed: Turbo is not offered until then.
+     */
+    turboContract: "0x2FaFE4C337894f9A4247C5702BE95C9c1F39650b",
+    /** The block the Turbo contract was deployed in. Its transfers are read from here. */
+    turboContractBlock: 143_512_392,
+    /** The sizes a computer can be made for a while, in vCPUs. Only sizes bigger than the computer's own are offered. */
+    turboSizes: [4, 8],
+    /** How long a Turbo lasts, in hours. */
+    turboHours: [1, 3, 6],
+    /**
+     * Turbo costs this many times the difference in hourly price between the two sizes. Half of the $CUBS is burned, so
+     * the half that reaches the Cubs wallet pays the server for the bigger size.
+     */
+    turboPriceMultiplier: 2,
+    /**
      * Buyback: every week, this share of what customers paid for credit in other coins (not $CUBS, which is burned at
      * 25% already) buys $CUBS on the market, and all of it goes to the dead address. Chosen by the owner, 18 Dec 2026,
      * and announced, so it is never lowered without saying so first.

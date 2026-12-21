@@ -158,7 +158,7 @@ contract CubsPaymentSplitterTest {
 }
 
 /// Against the real $CUBS on a fork of Robinhood Chain:
-///   forge test --match-contract Fork --fork-url https://rpc.mainnet.chain.robinhood.com
+///   forge test --match-contract Fork --fork-url https://rpc.mainnet.chain.robinhood.com --evm-version cancun
 contract CubsPaymentSplitterForkTest {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address constant CUBS = 0xF2883CC7F288d249Eb8D707592BF262bC823b67c;
