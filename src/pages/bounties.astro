@@ -1,0 +1,807 @@
+---
+/**
+ * /bounties/: tasks with a $CUBS reward, locked in contracts/src/CubsBounties.sol.
+ *
+ * The contract enforces every rule below; the list here says them in plain words, so change both together. The page is
+ * static: the list comes from /api/bounties (read from the contract's events), and every action is a transaction the
+ * visitor's own wallet sends straight to the contract. No Cubs account is needed.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+const t = brand.token;
+const live = Boolean(t.bountiesContract && t.contract);
+
+const steps = [
+  { title: "Post a task", text: `Describe what you need, link the issue, and lock a ${t.symbol} reward in the contract for 1 to 90 days.` },
+  { title: "Anyone submits", text: "Developers, or their agents running on a Cubs computer, do the work and submit a link to it before the deadline." },
+  { title: "You pick the winner", text: `The winner gets 95% of the reward. Of the 5% fee, half is burned and half goes to ${brand.name}.` },
+];
+
+const rules = [
+  `The reward sits in the contract, not with ${brand.name}. The contract has no owner: nobody can freeze it, change it or take the reward.`,
+  "While nobody has submitted, you can cancel and get the whole reward back, with no fee.",
+  "Once someone has submitted, you choose a winner from the people who submitted. You can choose at any time, even before the deadline.",
+  `If you don't choose within 7 days after the deadline, the ${brand.name} wallet can decide for the next 30 days. It can only pay someone who submitted or give the reward back to you. It can never pay itself.`,
+  "If nobody has decided after those 30 days, you can take the reward back yourself. A reward can't get stuck.",
+  `The fee is 5% of a paid reward: half burned, half to ${brand.name}. A reward given back to its poster has no fee.`,
+  "Titles and links are public on the chain. Cubs may hide a bounty's text on this page if it breaks the law or is spam; the reward and the buttons stay, so it can still be settled.",
+  "The contract is tested, including against the real token, but not audited by an outside firm. Post what you are ready to lock.",
+];
+---
+
+<Layout
+  title={`Bounties — ${brand.name}`}
+  description={`Post a coding task with a ${t.symbol} reward. Anyone can submit work, you pick the winner, and 5% of every paid reward is split between a burn and ${brand.name}.`}
+  path="/bounties/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Bounties", href: "/bounties/" }]}
+    kicker="Bounties"
+    title={`Post a task. Pay the winner in ${t.symbol}.`}
+    lead={`Lock a ${t.symbol} reward for a coding task. Anyone can submit work, and you choose who gets paid.`}
+  />
+
+  <div
+    class="bt"
+    data-bounties
+    data-live={live ? "1" : "0"}
+    data-contract={t.bountiesContract}
+    data-token={t.contract}
+    data-decimals={t.decimals}
+    data-symbol={t.symbol}
+    data-rpc={t.rpc}
+    data-explorer={t.explorer}
+  >
+    <ol class="bt-steps">
+      {
+        steps.map((step, i) => (
+          <li class="bt-step">
+            <span class="bt-step__n mono">{i + 1}</span>
+            <p class="bt-step__t">{step.title}</p>
+            <p class="bt-step__x">{step.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <section class="bt-wallet" aria-label="Your wallet">
+      <p class="bt-wallet__line" data-out="who">Connect a wallet on Robinhood Chain to post a task, submit work or pick a winner.</p>
+      <button class="btn" type="button" data-connect>Connect wallet</button>
+    </section>
+
+    <section class="bt-post" aria-labelledby="bt-post-h" data-post hidden>
+      <h2 id="bt-post-h" class="bt-label">Post a task</h2>
+      <form class="bt-form" data-form="post">
+        <label class="bt-field">
+          <span class="bt-field__l">Title</span>
+          <input class="bt-input" name="title" maxlength="140" autocomplete="off" placeholder="Fix the flaky login test" data-in="title" />
+        </label>
+        <label class="bt-field">
+          <span class="bt-field__l">Link to the task <span class="bt-opt">(https, optional)</span></span>
+          <input class="bt-input" name="link" maxlength="300" autocomplete="off" inputmode="url" placeholder="https://github.com/you/repo/issues/12" data-in="link" />
+        </label>
+        <div class="bt-pair">
+          <label class="bt-field">
+            <span class="bt-field__l">Reward in {t.symbol}</span>
+            <input class="bt-input" name="amount" inputmode="decimal" autocomplete="off" placeholder="0" data-in="amount" />
+          </label>
+          <label class="bt-field">
+            <span class="bt-field__l">Open for (days)</span>
+            <input class="bt-input" name="days" inputmode="numeric" autocomplete="off" value="7" data-in="days" />
+          </label>
+        </div>
+        <p class="bt-hint" data-out="postinfo">The winner gets 95%. You can cancel for free until someone submits.</p>
+        <button class="btn btn--lg" type="submit">Post the task</button>
+        <p class="bt-hint">Two steps in your wallet the first time: allow, then post.</p>
+      </form>
+    </section>
+
+    <p class="bt-status" role="status" aria-live="polite" data-out="status"></p>
+
+    <section aria-labelledby="bt-list-h">
+      <div class="bt-listhead">
+        <h2 id="bt-list-h" class="bt-label">Tasks</h2>
+        <div class="bt-filter" role="group" aria-label="Show">
+          <button class="bt-filter__b is-on" type="button" data-filter="open" aria-pressed="true">Open</button>
+          <button class="bt-filter__b" type="button" data-filter="all" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <div class="bt-list" data-list>
+        <p class="bt-empty">{live ? "Loading tasks…" : "Bounties open soon."}</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="bt-rules-h">
+      <h2 id="bt-rules-h" class="bt-label">The rules</h2>
+      <ul class="bt-rules">
+        {rules.map((rule) => <li>{rule}</li>)}
+      </ul>
+      {
+        live && (
+          <p class="bt-note">
+            Bounties contract:{" "}
+            <a class="mono" data-no-i18n href={`${t.explorer}/address/${t.bountiesContract}`} rel="noopener" target="_blank">
+              {t.bountiesContract}
+            </a>
+            <span> · </span>
+            <a href="https://github.com/use-cubs/cubs-app/blob/main/contracts/src/CubsBounties.sol" rel="noopener" target="_blank">
+              Source
+            </a>
+          </p>
+        )
+      }
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { Wallet, addr, byteLength, encodeCall, fmtTokens, parseAmount, short, walletError, word, type Provider } from "../lib/token/evm-client.ts";
+
+  interface Submission { solver: string; link: string | null; block: number }
+  interface Bounty {
+    id: number; poster: string; amount: string; deadline: number; title: string; link: string | null;
+    status: "open" | "paid" | "refunded"; submissions: Submission[]; winner: string | null; paid: string | null;
+    byCubs: boolean; hidden: boolean; phase: "submitting" | "review" | "cubs" | "reclaim" | "done"; settledTx: string | null;
+  }
+
+  const SEL = { approve: "095ea7b3", allowance: "dd62ed3e", balanceOf: "70a08231", post: "c23b2172", submit: "5d63f6c6", award: "a3ae2f5c", cancel: "40e58ee5", reclaim: "2dabbeed" };
+  const DAY = 86_400;
+  const REVIEW = 7 * DAY;
+  const RESOLVE = 30 * DAY;
+
+  const root = document.querySelector<HTMLElement>("[data-bounties]");
+  if (root && root.dataset.live === "1") {
+    const page = root;
+    const d = page.dataset;
+    const contract = d.contract!.toLowerCase();
+    const token = d.token!.toLowerCase();
+    const decimals = Number(d.decimals);
+    const symbol = d.symbol!;
+    const eth = (window as unknown as { ethereum?: Provider }).ethereum;
+    const wallet = eth ? new Wallet(eth, d.rpc!, d.explorer!) : null;
+    const out = (name: string) => page.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+    const list = page.querySelector<HTMLElement>("[data-list]")!;
+    let bounties: Bounty[] = [];
+    let now = Math.floor(Date.now() / 1000);
+    let priceUsd18 = 0n;
+    let filter: "open" | "all" = "open";
+    let busy = false;
+
+    const status = (text: string, bad = false) => {
+      const el = out("status");
+      el.textContent = text;
+      el.classList.toggle("is-bad", bad);
+    };
+    const usdOf = (raw: bigint) => {
+      if (!priceUsd18) return "";
+      const cents = (raw * priceUsd18) / 10n ** BigInt(decimals + 16);
+      return `≈ $${(Number(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    };
+    const date = (seconds: number) => new Date(seconds * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    const left = (seconds: number) => {
+      const s = seconds - now;
+      if (s <= 0) return "closed";
+      if (s >= 2 * DAY) return `${Math.round(s / DAY)} days left`;
+      if (s >= 3600) return `${Math.floor(s / 3600)} hours left`;
+      return "under an hour left";
+    };
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const link = (href: string, text: string, cls = "bt-link") => {
+      const a = el("a", cls, text);
+      a.href = href;
+      a.rel = "noopener nofollow ugc";
+      a.target = "_blank";
+      return a;
+    };
+
+    function phaseLine(b: Bounty): string {
+      const n = b.submissions.length;
+      if (b.status === "paid") return `Paid ${fmtTokens(BigInt(b.paid ?? "0"), decimals)} ${symbol} to ${short(b.winner ?? "")}${b.byCubs ? ", decided by Cubs" : ""}.`;
+      if (b.status === "refunded") return `The reward went back to the poster${b.byCubs ? ", decided by Cubs" : ""}.`;
+      if (b.phase === "submitting") return `${left(b.deadline)} · closes ${date(b.deadline)}`;
+      if (n === 0) return "Closed with no submissions. The poster can take the reward back.";
+      if (b.phase === "review") return `Closed. The poster picks a winner by ${date(b.deadline + REVIEW)}.`;
+      if (b.phase === "cubs") return `The poster didn't pick. Cubs decides by ${date(b.deadline + REVIEW + RESOLVE)}.`;
+      return "Nobody decided in time. The poster can take the reward back.";
+    }
+
+    function render() {
+      const mine = wallet?.account ?? "";
+      const shown = bounties.filter((b) => filter === "all" || b.status === "open" || b.poster === mine);
+      list.replaceChildren();
+      if (!shown.length) {
+        list.append(el("p", "bt-empty", filter === "open" ? "No open tasks right now. Post the first one." : "No tasks yet. Post the first one."));
+        return;
+      }
+      for (const b of shown) list.append(card(b, mine));
+    }
+
+    function card(b: Bounty, mine: string): HTMLElement {
+      const art = el("article", `bt-card${b.status !== "open" ? " is-done" : ""}`);
+      const head = el("div", "bt-card__head");
+      const titleWrap = el("div", "bt-card__tw");
+      titleWrap.append(el("p", "bt-card__id mono", `#${b.id}`), el("h3", `bt-card__title${b.hidden ? " is-hidden" : ""}`, b.title));
+      const reward = el("div", "bt-card__reward");
+      reward.append(el("p", "bt-card__amt mono", `${fmtTokens(BigInt(b.amount), decimals)} ${symbol}`));
+      const usd = usdOf(BigInt(b.amount));
+      if (usd && b.status === "open") reward.append(el("p", "bt-card__usd", usd));
+      head.append(titleWrap, reward);
+      art.append(head);
+
+      const meta = el("p", "bt-card__meta");
+      const chip = el("span", `bt-chip bt-chip--${b.status === "open" ? b.phase : b.status}`, b.status === "paid" ? "Paid" : b.status === "refunded" ? "Returned" : b.phase === "submitting" ? "Open" : "Closed");
+      meta.append(chip, document.createTextNode(` ${phaseLine(b)}`));
+      art.append(meta);
+
+      const facts = el("p", "bt-card__facts");
+      facts.append(document.createTextNode(`Posted by ${short(b.poster)}${b.poster === mine ? " (you)" : ""} · ${b.submissions.length} ${b.submissions.length === 1 ? "submission" : "submissions"}`));
+      if (b.link) {
+        facts.append(document.createTextNode(" · "));
+        facts.append(link(b.link, "Task details ↗"));
+      }
+      art.append(facts);
+
+      const isPoster = Boolean(mine) && b.poster === mine;
+      if (b.submissions.length) {
+        const subs = el("ul", "bt-subs");
+        for (const s of b.submissions) {
+          const li = el("li", `bt-sub${b.winner === s.solver ? " is-winner" : ""}`);
+          li.append(el("span", "bt-sub__who mono", `${short(s.solver)}${s.solver === mine ? " (you)" : ""}`));
+          if (s.link) li.append(link(s.link, "View work ↗"));
+          else li.append(el("span", "bt-sub__none", b.hidden ? "Link hidden" : "No link"));
+          if (b.winner === s.solver) li.append(el("span", "bt-sub__win", "Winner"));
+          if (isPoster && b.status === "open") {
+            const pay = el("button", "btn btn--quiet bt-sub__pay", "Pay this one");
+            pay.type = "button";
+            pay.addEventListener("click", () => {
+              const net = (BigInt(b.amount) * 95n) / 100n;
+              if (!confirm(`Pay ${fmtTokens(net, decimals)} ${symbol} to ${s.solver}? This can't be undone.`)) return;
+              void act(`Pay the winner of #${b.id}`, encodeCall(SEL.award, [word(BigInt(b.id)), addr(s.solver)]), "Paid. The winner has the reward.");
+            });
+            li.append(pay);
+          }
+          subs.append(li);
+        }
+        art.append(subs);
+      }
+
+      if (b.status === "open" && mine) {
+        const actions = el("div", "bt-card__acts");
+        if (!isPoster && b.phase === "submitting") {
+          const form = el("form", "bt-submit");
+          const input = el("input", "bt-input bt-input--sm");
+          input.placeholder = "https://github.com/you/repo/pull/3";
+          input.maxLength = 300;
+          input.inputMode = "url";
+          input.setAttribute("aria-label", `Link to your work for task ${b.id}`);
+          const go = el("button", "btn", b.submissions.some((s) => s.solver === mine) ? "Update my link" : "Submit work");
+          go.type = "submit";
+          form.append(input, go);
+          form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const value = input.value.trim();
+            if (!isHttps(value)) return status("Add an https:// link to your work, like a pull request.", true);
+            if (byteLength(value) > 300) return status("That link is too long.", true);
+            void act(`Submit to #${b.id}`, encodeCall(SEL.submit, [word(BigInt(b.id))], [value]), "Submitted. The poster can now pick you.");
+          });
+          actions.append(form);
+        }
+        if (isPoster && b.submissions.length === 0) {
+          const cancel = el("button", "btn btn--quiet", "Cancel and take it back");
+          cancel.type = "button";
+          cancel.addEventListener("click", () => void act(`Cancel #${b.id}`, encodeCall(SEL.cancel, [word(BigInt(b.id))]), "Cancelled. The whole reward is back in your wallet."));
+          actions.append(cancel);
+        }
+        if (isPoster && b.submissions.length > 0 && now >= b.deadline + REVIEW + RESOLVE) {
+          const back = el("button", "btn btn--quiet", "Take the reward back");
+          back.type = "button";
+          back.addEventListener("click", () => void act(`Take back #${b.id}`, encodeCall(SEL.reclaim, [word(BigInt(b.id))]), "Done. The reward is back in your wallet."));
+          actions.append(back);
+        }
+        if (actions.childElementCount) art.append(actions);
+      }
+      return art;
+    }
+
+    function isHttps(value: string): boolean {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && Boolean(url.hostname);
+      } catch {
+        return false;
+      }
+    }
+
+    async function load() {
+      try {
+        const [res, summary] = await Promise.all([
+          fetch("/api/bounties", { cache: "no-store" }).then((r) => r.json()),
+          fetch("/api/stake/summary").then((r) => r.json()).catch(() => null),
+        ]);
+        if (summary?.priceUsd18) priceUsd18 = BigInt(summary.priceUsd18);
+        if (!res.ok) throw new Error(res.error?.message ?? "unavailable");
+        bounties = res.bounties;
+        now = res.now;
+        render();
+      } catch {
+        list.replaceChildren(el("p", "bt-empty", "The tasks could not be loaded. Try again in a minute."));
+      }
+    }
+
+    async function act(label: string, data: string, done: string) {
+      if (!wallet || busy) return;
+      busy = true;
+      page.classList.add("is-busy");
+      try {
+        await wallet.send(contract, data, label, (text) => status(text));
+        status(done);
+        await new Promise((r) => setTimeout(r, 2500));
+      } catch (error) {
+        status(walletError(error), true);
+      } finally {
+        busy = false;
+        page.classList.remove("is-busy");
+      }
+      await load();
+    }
+
+    page.querySelector("[data-connect]")!.addEventListener("click", async (event) => {
+      if (!wallet) return status("No wallet found in this browser. Install one, like MetaMask or Rabby, then reload.", true);
+      try {
+        const account = await wallet.connect();
+        (event.currentTarget as HTMLElement | null)?.setAttribute("hidden", "");
+        out("who").textContent = `Connected as ${short(account)} on Robinhood Chain.`;
+        page.querySelector<HTMLElement>("[data-post]")!.hidden = false;
+        status("");
+        render();
+      } catch (error) {
+        status(walletError(error, "The wallet did not connect."), true);
+      }
+    });
+
+    const postInfo = () => {
+      const amount = parseAmount(page.querySelector<HTMLInputElement>('[data-in="amount"]')!.value, decimals);
+      if (!amount) return (out("postinfo").textContent = "The winner gets 95%. You can cancel for free until someone submits.");
+      const usd = usdOf(amount);
+      out("postinfo").textContent = `The winner gets ${fmtTokens((amount * 95n) / 100n, decimals)} ${symbol}${usd ? ` (${usd} now)` : ""}. You can cancel for free until someone submits.`;
+    };
+    page.querySelector('[data-in="amount"]')!.addEventListener("input", postInfo);
+
+    page.querySelector('[data-form="post"]')!.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!wallet?.account) return status("Connect your wallet first.", true);
+      const title = page.querySelector<HTMLInputElement>('[data-in="title"]')!.value.trim().replace(/\s+/g, " ");
+      const href = page.querySelector<HTMLInputElement>('[data-in="link"]')!.value.trim();
+      const amountText = page.querySelector<HTMLInputElement>('[data-in="amount"]')!.value;
+      const days = Number(page.querySelector<HTMLInputElement>('[data-in="days"]')!.value.trim());
+      const amount = parseAmount(amountText, decimals);
+      if (!title) return status("Give the task a title.", true);
+      if (byteLength(title) > 140) return status("The title is too long. Keep it under 140 characters.", true);
+      if (href && !isHttps(href)) return status("The link has to start with https://.", true);
+      if (byteLength(href) > 300) return status("The link is too long.", true);
+      if (!amount) return status(amountText.includes(",") ? "Use a dot for decimals and no commas, like 1500.5." : `Enter the reward in ${symbol}.`, true);
+      if (!Number.isInteger(days) || days < 1 || days > 90) return status("Open for 1 to 90 days, as a whole number.", true);
+      const owner = wallet.account;
+      void (async () => {
+        if (busy) return;
+        busy = true;
+        page.classList.add("is-busy");
+        try {
+          await wallet.ensureChain();
+          const held = await wallet.call(token, `0x${SEL.balanceOf}${addr(owner)}`);
+          if (held < amount) throw new Error(`This wallet holds ${fmtTokens(held, decimals)} ${symbol}, less than the reward.`);
+          const allowance = await wallet.call(token, `0x${SEL.allowance}${addr(owner)}${addr(contract)}`);
+          if (allowance < amount) await wallet.send(token, `0x${SEL.approve}${addr(contract)}${word(amount)}`, "Allow", (text) => status(text));
+          await wallet.send(contract, encodeCall(SEL.post, [word(amount), word(BigInt(days * DAY))], [title, href]), "Post", (text) => status(text));
+          status("Posted. Your task is live below.");
+          page.querySelector<HTMLFormElement>('[data-form="post"]')!.reset();
+          postInfo();
+          await new Promise((r) => setTimeout(r, 2500));
+        } catch (error) {
+          status(walletError(error), true);
+        } finally {
+          busy = false;
+          page.classList.remove("is-busy");
+        }
+        await load();
+      })();
+    });
+
+    for (const button of page.querySelectorAll<HTMLButtonElement>("[data-filter]")) {
+      button.addEventListener("click", () => {
+        filter = button.dataset.filter === "all" ? "all" : "open";
+        for (const other of page.querySelectorAll<HTMLButtonElement>("[data-filter]")) {
+          other.classList.toggle("is-on", other === button);
+          other.setAttribute("aria-pressed", other === button ? "true" : "false");
+        }
+        render();
+      });
+    }
+
+    void load();
+    window.setInterval(() => {
+      if (!busy && document.visibilityState === "visible") void load();
+    }, 30_000);
+  }
+</script>
+
+<style is:global>
+  .bt {
+    width: min(100% - 2rem, 52rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 3rem);
+  }
+
+  .bt.is-busy .bt-post,
+  .bt.is-busy .bt-list {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  .bt-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .bt-step {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .bt-step__n {
+    color: var(--color-live);
+    font-size: var(--text-small);
+  }
+
+  .bt-step__t {
+    font-weight: 600;
+  }
+
+  .bt-step__x {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.55;
+  }
+
+  .bt-wallet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .bt-wallet__line {
+    max-width: 36rem;
+    color: var(--color-ink-soft);
+  }
+
+  .bt-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.8rem;
+  }
+
+  .bt-form {
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(1.1rem, 3vw, 1.5rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .bt-field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .bt-field__l {
+    font-weight: 500;
+  }
+
+  .bt-opt {
+    color: var(--color-ink-faint);
+    font-weight: 400;
+  }
+
+  .bt-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .bt-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 0.6rem;
+    background: var(--color-lifted);
+    color: inherit;
+    font: inherit;
+  }
+
+  .bt-input:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  .bt-input--sm {
+    padding: 0.55rem 0.75rem;
+    font-size: var(--text-small);
+  }
+
+  .bt-hint,
+  .bt-note {
+    color: var(--color-ink-faint);
+    font-size: var(--text-small);
+  }
+
+  .bt-note {
+    margin-top: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .bt-status {
+    min-height: 1.4em;
+    margin: -1rem 0;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .bt-status.is-bad {
+    color: var(--color-rose);
+  }
+
+  .bt-listhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .bt-filter {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .bt-filter__b {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-ink-soft);
+    font: inherit;
+    font-size: var(--text-small);
+    cursor: pointer;
+  }
+
+  .bt-filter__b.is-on {
+    color: var(--color-ink);
+    border-color: var(--color-ink-faint);
+    background: var(--color-raised);
+  }
+
+  .bt-filter__b:focus-visible,
+  .bt-link:focus-visible {
+    outline: 2px solid var(--color-rose);
+    outline-offset: 2px;
+  }
+
+  .bt-list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .bt-empty {
+    color: var(--color-ink-soft);
+  }
+
+  .bt-card {
+    display: grid;
+    gap: 0.75rem;
+    padding: clamp(1.1rem, 3vw, 1.5rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .bt-card.is-done {
+    background: transparent;
+  }
+
+  .bt-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+  }
+
+  .bt-card__tw {
+    min-width: 0;
+  }
+
+  .bt-card__id {
+    color: var(--color-ink-faint);
+    font-size: var(--text-small);
+  }
+
+  .bt-card__title {
+    font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .bt-card__title.is-hidden {
+    color: var(--color-ink-faint);
+    font-style: italic;
+  }
+
+  .bt-card__reward {
+    flex: none;
+    text-align: right;
+  }
+
+  .bt-card__amt {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .bt-card__usd {
+    color: var(--color-ink-faint);
+    font-size: var(--text-small);
+  }
+
+  .bt-card__meta,
+  .bt-card__facts {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .bt-card__facts {
+    color: var(--color-ink-faint);
+  }
+
+  .bt-chip {
+    display: inline-block;
+    padding: 0.05rem 0.55rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 999px;
+    color: var(--color-ink-soft);
+    font-size: var(--text-micro);
+    font-weight: 600;
+  }
+
+  .bt-chip--submitting,
+  .bt-chip--paid {
+    color: var(--color-live);
+    border-color: currentColor;
+  }
+
+  .bt-link {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .bt-subs {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .bt-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.9rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.6rem;
+    background: var(--color-night);
+    font-size: var(--text-small);
+  }
+
+  .bt-sub.is-winner {
+    border-color: var(--color-live);
+  }
+
+  .bt-sub__who {
+    color: var(--color-ink);
+  }
+
+  .bt-sub__none {
+    color: var(--color-ink-faint);
+  }
+
+  .bt-sub__win {
+    color: var(--color-live);
+    font-weight: 600;
+  }
+
+  .bt-sub__pay {
+    margin-left: auto;
+  }
+
+  .bt-card__acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .bt-submit {
+    display: flex;
+    flex: 1;
+    gap: 0.6rem;
+    min-width: min(100%, 22rem);
+  }
+
+  .bt-submit .bt-input {
+    flex: 1;
+  }
+
+  .bt-rules {
+    display: grid;
+    gap: 0.6rem;
+    max-width: var(--measure-text);
+    padding-left: 1.1rem;
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 40rem) {
+    .bt-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bt-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bt-card__head {
+      flex-direction: column;
+    }
+
+    .bt-card__reward {
+      text-align: left;
+    }
+
+    .bt-submit {
+      flex-direction: column;
+    }
+
+    .bt-sub__pay {
+      margin-left: 0;
+    }
+  }
+</style>

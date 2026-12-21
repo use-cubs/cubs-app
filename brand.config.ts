@@ -94,6 +94,13 @@ export const brand = {
      */
     turboPriceMultiplier: 2,
     /**
+     * Bounties (contracts/src/CubsBounties.sol): tasks with a $CUBS reward locked in this contract, which has no owner.
+     * The winner gets the reward minus 5%, half of that burned and half to payWallet. Shown at /bounties/.
+     */
+    bountiesContract: "0x8e066cA445BC4aa52AAD16031b4c530f8ED6E9eD",
+    /** The block the bounties contract was deployed in. Its events are read from here. */
+    bountiesContractBlock: 143_523_767,
+    /**
      * Buyback: every week, this share of what customers paid for credit in other coins (not $CUBS, which is burned at
      * 25% already) buys $CUBS on the market, and all of it goes to the dead address. Chosen by the owner, 18 Dec 2026,
      * and announced, so it is never lowered without saying so first.
