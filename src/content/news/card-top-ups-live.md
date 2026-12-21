@@ -19,7 +19,8 @@ Card payments run through [NOWPayments](https://nowpayments.io), the processor b
 
 ## Good to know
 
-- Card credit is the same credit as any other top-up, at the same prices. Card payments go from $15 to $1,000. In some countries the card partner's own minimum is higher, and the payment page shows it before you pay.
+- Card payments work in 175+ countries, in your local currency. The payment page shows the card fee and any minimum before you pay.
+- Card credit is the same credit as any other top-up, at the same prices.
 - Credit is added only once the payment is confirmed. If you close the page before you're sent back, nothing is lost: a confirmed payment is still credited.
 - The Add credit window now has two tabs, **Crypto** and **Card**. Crypto keeps USDC, USDT, ETH, SOL and $CUBS, and paying with $CUBS keeps its 25% discount.
 
