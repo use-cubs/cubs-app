@@ -1,27 +1,26 @@
 ---
-title: "You can now top up credit by card"
-description: "Add credit with a Visa or Mastercard: pick Card in the Add credit window and pay on the payment page."
+title: "Top up credit by card"
+description: "Add Cubs credit with a Visa or Mastercard. Open Add credit, pick the Card tab, and pay on the secure payment page."
 published: 2026-12-21
 order: -12
-summary: "Card is now a way to add credit. Pick Card in the Add credit window, and on the payment page choose Top up & Pay by card."
+summary: "Cubs credit can now be paid by card. Open Add credit, switch to the Card tab, and pay with a Visa or Mastercard on the secure payment page."
 ---
 
-You can now add Cubs credit with a Visa or Mastercard. No crypto wallet needed.
+Cubs credit can now be paid with a Visa or Mastercard. You don't need a crypto wallet or any coins.
 
 ## How it works
 
 1. In the app, open **Billing** and pick an amount.
-2. In the Add credit window, choose **Card** and press Continue.
-3. On the payment page, choose **Top up & Pay by card**. Your card tops up a wallet there, and that wallet pays the invoice.
-4. You come back to Cubs, which shows the credit once the payment is confirmed, usually within a few minutes.
+2. In the Add credit window, switch to the **Card** tab and press Continue.
+3. On the secure payment page, choose **Top up & Pay by card** and enter your card.
+4. You come back to Cubs, and the credit lands as soon as the payment is confirmed.
 
-The card wallet is run by ChangeNOW, the payment partner of our crypto checkout. It shows its card fee before you pay, and may ask you to verify your identity the first time.
+Card payments run through [NOWPayments](https://nowpayments.io), the processor behind our crypto checkout, with its card partner ChangeNOW. The partner shows its card fee before you pay, and checks your ID once, the first time you pay by card.
 
 ## Good to know
 
-- Card credit is the same credit as any other top-up, at the same prices, from $5 to $1,000.
-- Credit is added only once the payment is confirmed. Closing the page early cancels nothing: if the payment goes through, the credit still arrives.
-- Paying with $CUBS keeps its 25% discount, and paying with USDC, USDT, ETH or SOL works as before.
-- The two card options from [our last update](/news/card-payments-update/), buying $CUBS by card and paying by card without the wallet step, are still being reviewed by the providers.
+- Card credit is the same credit as any other top-up, at the same prices. Card payments go from $15 to $1,000.
+- Credit is added only once the payment is confirmed. If you close the page before you're sent back, nothing is lost: a confirmed payment is still credited.
+- The Add credit window now has two tabs, **Crypto** and **Card**. Crypto keeps USDC, USDT, ETH, SOL and $CUBS, and paying with $CUBS keeps its 25% discount.
 
 Something not right with a card payment? Email hi@usecubs.com with the time and amount.
