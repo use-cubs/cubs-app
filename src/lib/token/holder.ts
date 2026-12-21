@@ -63,11 +63,16 @@ export async function computerLimitFor(pool: Pool | null | undefined, userId: st
   return computerLimit((await holderStatus(pool, userId)).tier);
 }
 
-export async function holderStatus(pool: Pool | null | undefined, userId: string, now = Date.now()): Promise<HolderStatus> {
-  if (!pool) return { tier: "none", heldTokens: 0 };
+/** Every account's counted stake now, read at most once a minute. */
+export async function heldNow(pool: Pool, now = Date.now()): Promise<Map<string, bigint>> {
   if (!cache || cache.pool !== pool || now - cache.at > CACHE_MS || now < cache.at) {
     cache = { at: now, pool, held: await heldByAccount(pool, now) };
   }
-  const held = cache.held.get(userId) ?? 0n;
+  return cache.held;
+}
+
+export async function holderStatus(pool: Pool | null | undefined, userId: string, now = Date.now()): Promise<HolderStatus> {
+  if (!pool) return { tier: "none", heldTokens: 0 };
+  const held = (await heldNow(pool, now)).get(userId) ?? 0n;
   return { tier: tierFor(held), heldTokens: Number(held / UNIT) };
 }
