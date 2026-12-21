@@ -117,13 +117,14 @@ exec OctoBot
     category: "agents",
     logo: "elizaos.png",
     homepage: "https://elizaos.ai",
-    after: "Your agent project is in ~/my-agent. Put a model key (OPENAI_API_KEY or ANTHROPIC_API_KEY) in ~/my-agent/.env, then run: cd ~/my-agent && elizaos start",
+    after: "Your agent project is in ~/my-agent. Put one model key (OPENROUTER_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY) in ~/my-agent/.env, then run: cd ~/my-agent && elizaos start. Its chat and HTTP API are on port 3000: open it from Previews.",
     script: String.raw`#!/usr/bin/env bash
 # ElizaOS: an open-source framework for AI agents that chat, post and act on-chain (https://elizaos.ai).
-# Installs Bun and the elizaos command in your home folder, then makes a new agent project in ~/my-agent.
+# Installs Bun and the elizaos command in your home folder, then makes a new agent project in ~/my-agent
+# that answers through its HTTP API and works with an OpenRouter, OpenAI or Anthropic key.
 set -euo pipefail
 
-echo "==> 1/3  Bun, the JavaScript runtime ElizaOS uses"
+echo "==> 1/4  Bun, the JavaScript runtime ElizaOS uses"
 if ! command -v bun >/dev/null 2>&1 && [ ! -x "$HOME/.bun/bin/bun" ]; then
   # Bun's installer unpacks a zip. unzip is only needed for this step, so it is fine that it is gone after a pause.
   command -v unzip >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq unzip >/dev/null; }
@@ -131,20 +132,56 @@ if ! command -v bun >/dev/null 2>&1 && [ ! -x "$HOME/.bun/bin/bun" ]; then
 fi
 export PATH="$HOME/.bun/bin:$PATH"
 
-echo "==> 2/3  The elizaos command"
-bun install -g @elizaos/cli
+echo "==> 2/4  The elizaos command"
+# A second run finds the elizaos made below in bun's folder, and bun will not install over it.
+rm -f "$HOME/.bun/bin/elizaos"
+bun install -g @elizaos/cli@1
 # ~/.bun/bin is only on the PATH of interactive terminals. ~/.local/bin is on every shell's PATH, API calls included.
 mkdir -p "$HOME/.local/bin"
 ln -sf "$HOME/.bun/bin/bun" "$HOME/.local/bin/bun"
-ln -sf "$HOME/.bun/bin/elizaos" "$HOME/.local/bin/elizaos"
+# Run from an agent project, the home folder's elizaos cannot load the project's plugins, so the agent starts
+# with no model. This elizaos runs the project's own copy when there is one, and the home folder's copy elsewhere.
+rm -f "$HOME/.local/bin/elizaos"
+cat > "$HOME/.local/bin/elizaos" <<'WRAPPER'
+#!/usr/bin/env bash
+d="$PWD"
+while [ "$d" != "/" ]; do
+  if [ -x "$d/node_modules/.bin/elizaos" ]; then exec "$d/node_modules/.bin/elizaos" "$@"; fi
+  d="$(dirname "$d")"
+done
+exec "$HOME/.bun/install/global/node_modules/@elizaos/cli/dist/index.js" "$@"
+WRAPPER
+chmod +x "$HOME/.local/bin/elizaos"
+ln -sf "$HOME/.local/bin/elizaos" "$HOME/.bun/bin/elizaos"
 
-echo "==> 3/3  A new agent project in ~/my-agent"
+echo "==> 3/4  A new agent project in ~/my-agent"
 cd "$HOME"
 [ -d my-agent ] || elizaos create my-agent --yes
+cd "$HOME/my-agent"
+
+echo "==> 4/4  Model plugins and HTTP replies"
+# The project only ships the Ollama plugin. Adding these to the project lets the agent load the one that matches
+# your key. When elizaos tries to fetch a missing plugin at start, it installs it where the agent cannot load it.
+bun add @elizaos/plugin-openrouter@1 @elizaos/plugin-openai@1 @elizaos/plugin-anthropic@1
+# The generated .env has no newline at the end, so a key added on the last line would join the line above it.
+[ -f .env ] || touch .env
+[ -z "$(tail -c 1 .env)" ] || echo >> .env
+# Messages sent through the HTTP sessions API reach the agent as a group chat, and the agent then often decides
+# not to answer. This makes it always answer them. Discord and Telegram groups keep the normal rules.
+if ! grep -q "ALWAYS_RESPOND_SOURCES" src/character.ts; then
+  if grep -q "^    secrets: {},$" src/character.ts; then
+    sed -i "s|^    secrets: {},$|    secrets: {},\n    // Always answer messages sent through the HTTP API (sessions), not only DMs.\n    ALWAYS_RESPOND_SOURCES: 'user',|" src/character.ts
+  else
+    echo "Note: could not add ALWAYS_RESPOND_SOURCES to src/character.ts. Add it under settings if HTTP messages get no answer."
+  fi
+fi
+bun run build
+
 echo
 echo "Done. Next:"
-echo "  1. Add a model key: open ~/my-agent/.env and set OPENAI_API_KEY or ANTHROPIC_API_KEY."
+echo "  1. Add one model key: open ~/my-agent/.env and set OPENROUTER_API_KEY, OPENAI_API_KEY or ANTHROPIC_API_KEY."
 echo "  2. Start the agent:  cd ~/my-agent && elizaos start"
+echo "  3. Chat with it on port 3000 from Previews, or over HTTP: POST /api/messaging/sessions, then POST /api/messaging/sessions/<id>/messages."
 `,
   },
   {
