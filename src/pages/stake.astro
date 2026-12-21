@@ -26,9 +26,9 @@ const steps = [
 /* Holder status (src/lib/token/holder.ts): the smallest amount staked at any moment over the last holderDays days. */
 const microUsd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
 const tiers = [
-  { name: "Everyone", needs: "No stake", schedules: t.holderSchedules.none, reward: t.holderStoreRewardMicro.none, badge: "" },
-  { name: "Holder", needs: `${t.holderTokens.toLocaleString("en-US")} ${t.symbol} staked`, schedules: t.holderSchedules.holder, reward: t.holderStoreRewardMicro.holder, badge: "Holder" },
-  { name: "Whale", needs: `${t.whaleTokens.toLocaleString("en-US")} ${t.symbol} staked`, schedules: t.holderSchedules.whale, reward: t.holderStoreRewardMicro.whale, badge: "Whale" },
+  { name: "Everyone", needs: "No stake", computers: t.holderComputers.none, schedules: t.holderSchedules.none, reward: t.holderStoreRewardMicro.none, badge: "" },
+  { name: "Holder", needs: `${t.holderTokens.toLocaleString("en-US")} ${t.symbol} staked`, computers: t.holderComputers.holder, schedules: t.holderSchedules.holder, reward: t.holderStoreRewardMicro.holder, badge: "Holder" },
+  { name: "Whale", needs: `${t.whaleTokens.toLocaleString("en-US")} ${t.symbol} staked`, computers: t.holderComputers.whale, schedules: t.holderSchedules.whale, reward: t.holderStoreRewardMicro.whale, badge: "Whale" },
 ];
 
 const rules = [
@@ -176,16 +176,17 @@ const rules = [
       </ol>
     </section>
 
-    <section aria-labelledby="sk-tiers-h">
-      <h2 id="sk-tiers-h" class="sk-label">Holder perks</h2>
+    <section aria-labelledby="sk-tiers-h" id="pass">
+      <h2 id="sk-tiers-h" class="sk-label">Cubs Pass</h2>
       <p class="sk-tiers__lead">
-        Staking also sets your holder status. It counts the smallest amount you had staked at any moment in the last {t.holderDays} days,
+        Staking also sets your Cubs Pass: your holder status and what it unlocks. It counts the smallest amount you had staked at any moment in the last {t.holderDays} days,
         so a new stake counts once it has stayed in {t.holderDays} days, and unstaking lowers it right away.
       </p>
-      <div class="sk-tiers" role="table" aria-label="Holder perks by status">
+      <div class="sk-tiers" role="table" aria-label="Cubs Pass perks by status">
         <div class="sk-tiers__row sk-tiers__row--head" role="row">
           <span role="columnheader">Status</span>
           <span role="columnheader">Needs</span>
+          <span role="columnheader">Computers</span>
           <span role="columnheader">Schedules</span>
           <span role="columnheader">Store author reward</span>
           <span role="columnheader">Badge</span>
@@ -194,6 +195,7 @@ const rules = [
           <div class="sk-tiers__row" role="row">
             <span role="cell" class="sk-tiers__name">{tier.name}</span>
             <span role="cell">{tier.needs}</span>
+            <span role="cell">Up to <span class="mono">{tier.computers}</span> computers</span>
             <span role="cell"><span class="mono">{tier.schedules}</span> schedules</span>
             <span role="cell"><span class="mono">{microUsd(tier.reward)}</span> per new paying runner</span>
             <span role="cell">{tier.badge ? <span class={`sk-badge${tier.badge === "Whale" ? " sk-badge--whale" : ""}`}>{tier.badge}</span> : <span class="sk-tiers__none">No badge</span>}</span>
@@ -201,6 +203,7 @@ const rules = [
         ))}
       </div>
       <p class="sk-note">
+        Computers is how many your account can hold at once. Dropping a tier never deletes one; it only stops new ones until you are back under the limit.
         Schedules run Claude Code, Codex or a command on your computer every hour, day or week, from Agents &amp; Tools in the app.
         The badge shows there and on your author page in the <a href="/store/">Store</a>.
       </p>
@@ -736,7 +739,7 @@ const rules = [
 
   .sk-tiers__row {
     display: grid;
-    grid-template-columns: 0.8fr 1.3fr 0.9fr 1.6fr 0.7fr;
+    grid-template-columns: 0.8fr 1.3fr 0.8fr 0.9fr 1.6fr 0.7fr;
     gap: 1rem;
     align-items: center;
     padding: 0.85rem 1.1rem;

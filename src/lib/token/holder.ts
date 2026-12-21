@@ -53,6 +53,16 @@ export function clearHolderCache(): void {
   cache = null;
 }
 
+/** How many computers an account at this tier may hold at once. */
+export function computerLimit(tier: HolderTier): number {
+  return brand.token.holderComputers[tier];
+}
+
+/** The computer limit for one account, from its holder status. */
+export async function computerLimitFor(pool: Pool | null | undefined, userId: string): Promise<number> {
+  return computerLimit((await holderStatus(pool, userId)).tier);
+}
+
 export async function holderStatus(pool: Pool | null | undefined, userId: string, now = Date.now()): Promise<HolderStatus> {
   if (!pool) return { tier: "none", heldTokens: 0 };
   if (!cache || cache.pool !== pool || now - cache.at > CACHE_MS || now < cache.at) {

@@ -109,13 +109,15 @@ export const brand = {
     /**
      * Holder status, set on 20 Dec 2026: the smallest amount an account had staked at any moment in the last
      * `holderDays` days, summed over its wallets, so staking for a minute before a reward earns nothing. Holders get more
-     * schedules and a bigger Store author reward (src/lib/token/holder.ts).
+     * schedules, more computers and a bigger Store author reward (src/lib/token/holder.ts). Together these are Cubs Pass.
      */
     holderTokens: 1_000_000,
     whaleTokens: 10_000_000,
     holderDays: 7,
     /** Schedules an account may have (src/lib/schedules/schedules.ts) and what a Store author earns per paying runner, in micro-USD. */
     holderSchedules: { none: 3, holder: 10, whale: 25 },
+    /** Computers an account may hold at once (src/lib/billing/service.ts). Dropping a tier never deletes a computer: it only stops new ones. */
+    holderComputers: { none: 4, holder: 6, whale: 10 },
     holderStoreRewardMicro: { none: 500_000, holder: 750_000, whale: 1_000_000 },
     /** Notes the burn tracker shows beside particular splits, by transaction hash in lower case. */
     paySplitNotes: {

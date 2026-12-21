@@ -228,7 +228,9 @@ curl -X DELETE ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23 \\
   -d '{"confirm": "build-box"}'`}</code></pre>
   <p class="docs__p">
     Names use letters, digits and hyphens, up to 40 characters, starting and ending with a letter or digit. An account
-    holds up to 4 computers.
+    holds up to {brand.token.holderComputers.none} computers, or more with <a href="/stake/#pass">Cubs Pass</a>
+    ({brand.token.holderComputers.holder} for Holders, {brand.token.holderComputers.whale} for Whales). <code>maxComputers</code> in
+    the account answer is your own limit.
   </p>
 
   <h2 id="exec" class="docs__h2">Run a command</h2>
