@@ -76,6 +76,11 @@ const articleJsonLd = {
   <EditorialFoot next={more} />
 </Layout>
 
+<script>
+  // A table scrolls sideways on a narrow screen (see the styles below), so the keyboard must be able to reach it.
+  for (const table of document.querySelectorAll<HTMLTableElement>(".np-prose table")) table.tabIndex = 0;
+</script>
+
 <style>
   .np {
     width: min(100% - 3rem, 52rem);
