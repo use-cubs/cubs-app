@@ -5,6 +5,7 @@
  * checks, so the server reads ERC-20 Transfer logs from the chain's public RPC, from the launch block onward,
  * and keeps a running balance per address in memory. Each refresh reads only the blocks since the last one.
  */
+import { cursorFrom, scanBlocks, type Cursor } from "./scan.ts";
 
 /** keccak256("Transfer(address,address,uint256)") */
 export const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -88,8 +89,7 @@ interface IndexOptions {
 
 export class HolderIndex {
   private balances = new Map<string, bigint>();
-  private nextBlock: number;
-  private chunk: number;
+  private readonly cursor: Cursor;
   private snapshot: HolderSnapshot | null = null;
   private fetchedAt = 0;
   private inFlight: Promise<HolderSnapshot> | null = null;
@@ -99,8 +99,7 @@ export class HolderIndex {
 
   constructor(options: IndexOptions) {
     this.opts = { chunk: 400_000, maxAgeMs: 60_000, unit: 1n, fetchImpl: fetch, now: Date.now, ...options };
-    this.nextBlock = options.fromBlock;
-    this.chunk = this.opts.chunk;
+    this.cursor = cursorFrom(options.fromBlock, this.opts.chunk);
   }
 
   /** The latest snapshot, refreshing first when it is older than maxAgeMs. Concurrent callers share one refresh. */
@@ -133,21 +132,12 @@ export class HolderIndex {
 
   private async refresh(limit: number): Promise<HolderSnapshot> {
     const head = Number(BigInt(await this.rpc<string>("eth_blockNumber", [])));
-    let tries = 0;
-    while (this.nextBlock <= head) {
-      const to = Math.min(this.nextBlock + this.chunk - 1, head);
-      let logs: TransferLog[];
-      try {
-        logs = await this.rpc<TransferLog[]>("eth_getLogs", [{ address: this.opts.contract, topics: [TRANSFER_TOPIC], fromBlock: `0x${this.nextBlock.toString(16)}`, toBlock: `0x${to.toString(16)}` }]);
-      } catch (error) {
-        /* A node that refuses a wide range answers again for a narrower one; give up after a few halvings. */
-        if (++tries > 12 || this.chunk <= 50) throw error;
-        this.chunk = Math.floor(this.chunk / 2);
-        continue;
-      }
-      applyTransfers(this.balances, logs);
-      this.nextBlock = to + 1;
-    }
+    await scanBlocks(
+      this.cursor,
+      head,
+      (from, to) => this.rpc<TransferLog[]>("eth_getLogs", [{ address: this.opts.contract, topics: [TRANSFER_TOPIC], fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` }]),
+      (logs) => applyTransfers(this.balances, logs),
+    );
     const { holders, top } = rankHolders(this.balances, this.opts.supply, limit, this.opts.labels, this.opts.unit);
     for (const row of top) {
       /* A wallet can become a contract later (CREATE2 to a known address), so only "is a contract" is cached. */

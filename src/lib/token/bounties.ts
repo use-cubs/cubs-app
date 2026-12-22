@@ -6,6 +6,7 @@
  * blocks it has not seen. Titles and links are whatever the poster or solver typed: they are returned as plain text,
  * and a link is passed on only when it is an https:// address, so nothing here can become markup or a script link.
  */
+import { cursorFrom, scanBlocks, type Cursor } from "./scan.ts";
 
 export const BOUNTY_TOPICS = {
   posted: "0x62b22bcd75f98fd3953c79bd56733f4e5064393aecf96a65fffacd66b2c69eb6",
@@ -202,8 +203,7 @@ interface IndexOptions {
 
 export class BountyIndex {
   private state = emptyState();
-  private nextBlock: number;
-  private chunk: number;
+  private readonly cursor: Cursor;
   private snapshot: BountySnapshot | null = null;
   private fetchedAt = 0;
   private inFlight: Promise<BountySnapshot> | null = null;
@@ -211,8 +211,7 @@ export class BountyIndex {
 
   constructor(options: IndexOptions) {
     this.opts = { chunk: 400_000, maxAgeMs: 20_000, fetchImpl: fetch, now: Date.now, ...options };
-    this.nextBlock = options.fromBlock;
-    this.chunk = this.opts.chunk;
+    this.cursor = cursorFrom(options.fromBlock, this.opts.chunk);
   }
 
   /** The latest snapshot, refreshing first when it is older than maxAgeMs. Concurrent callers share one refresh. */
@@ -244,23 +243,12 @@ export class BountyIndex {
 
   private async refresh(): Promise<BountySnapshot> {
     const head = Number(BigInt(await this.rpc<string>("eth_blockNumber", [])));
-    let tries = 0;
-    while (this.nextBlock <= head) {
-      const to = Math.min(this.nextBlock + this.chunk - 1, head);
-      let logs: BountyLog[];
-      try {
-        logs = await this.rpc<BountyLog[]>("eth_getLogs", [
-          { address: this.opts.contract, fromBlock: `0x${this.nextBlock.toString(16)}`, toBlock: `0x${to.toString(16)}` },
-        ]);
-      } catch (error) {
-        /* A node that refuses a wide range answers again for a narrower one; give up after a few halvings. */
-        if (++tries > 12 || this.chunk <= 50) throw error;
-        this.chunk = Math.floor(this.chunk / 2);
-        continue;
-      }
-      applyBountyLogs(this.state, logs);
-      this.nextBlock = to + 1;
-    }
+    await scanBlocks(
+      this.cursor,
+      head,
+      (from, to) => this.rpc<BountyLog[]>("eth_getLogs", [{ address: this.opts.contract, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` }]),
+      (logs) => applyBountyLogs(this.state, logs),
+    );
     const bounties = [...this.state.byId.values()]
       .map((b) => ({ ...b, submissions: b.submissions.map((s) => ({ ...s })) }))
       .sort((a, b) => b.id - a.id);

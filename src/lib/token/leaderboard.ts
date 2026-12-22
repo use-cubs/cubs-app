@@ -10,6 +10,7 @@
 import type { Pool } from "pg";
 import { TRANSFER_TOPIC } from "./holders.ts";
 import type { Bounty } from "./bounties.ts";
+import { cursorFrom, scanBlocks, type Cursor } from "./scan.ts";
 
 /** CubsPaymentSplitter.BURN_BPS and CubsTurboSplitter.BURN_BPS. */
 export const PAY_BURN_BPS = 2500n;
@@ -137,14 +138,12 @@ interface SentOptions {
 /** Reads Transfer logs into the payment and Turbo contracts, from their deploy block, and each refresh only the new blocks. */
 export class SentIndex {
   readonly sent = emptySent();
-  private nextBlock: number;
-  private chunk: number;
+  private readonly cursor: Cursor;
   private readonly opts: SentOptions & { fetchImpl: typeof fetch };
 
   constructor(options: SentOptions) {
     this.opts = { fetchImpl: fetch, ...options };
-    this.nextBlock = options.fromBlock;
-    this.chunk = options.chunk ?? 400_000;
+    this.cursor = cursorFrom(options.fromBlock, options.chunk ?? 400_000);
   }
 
   private async rpc<T>(method: string, params: unknown[]): Promise<T> {
@@ -163,22 +162,11 @@ export class SentIndex {
   async refresh(): Promise<void> {
     const head = Number(BigInt(await this.rpc<string>("eth_blockNumber", [])));
     const into = [topicOf(this.opts.pay), topicOf(this.opts.turbo)];
-    let tries = 0;
-    while (this.nextBlock <= head) {
-      const to = Math.min(this.nextBlock + this.chunk - 1, head);
-      let logs: TransferLog[];
-      try {
-        logs = await this.rpc<TransferLog[]>("eth_getLogs", [
-          { address: this.opts.token, fromBlock: `0x${this.nextBlock.toString(16)}`, toBlock: `0x${to.toString(16)}`, topics: [TRANSFER_TOPIC, null, into] },
-        ]);
-      } catch (error) {
-        /* A node that refuses a wide range answers again for a narrower one; give up after a few halvings. */
-        if (++tries > 12 || this.chunk <= 50) throw error;
-        this.chunk = Math.floor(this.chunk / 2);
-        continue;
-      }
-      applySent(this.sent, logs, this.opts);
-      this.nextBlock = to + 1;
-    }
+    await scanBlocks(
+      this.cursor,
+      head,
+      (from, to) => this.rpc<TransferLog[]>("eth_getLogs", [{ address: this.opts.token, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}`, topics: [TRANSFER_TOPIC, null, into] }]),
+      (logs) => applySent(this.sent, logs, this.opts),
+    );
   }
 }

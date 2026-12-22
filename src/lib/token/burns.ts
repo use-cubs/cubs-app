@@ -8,6 +8,7 @@
  * the blocks since the last one.
  */
 import { TRANSFER_TOPIC } from "./holders.ts";
+import { cursorFrom, scanBlocks, type Cursor } from "./scan.ts";
 
 export interface PaymentLog {
   topics: string[];
@@ -163,8 +164,7 @@ interface IndexOptions extends Parties {
 
 export class BurnIndex {
   private ledger = emptyLedger();
-  private nextBlock: number;
-  private chunk: number;
+  private readonly cursor: Cursor;
   private snapshot: BurnSnapshot | null = null;
   private fetchedAt = 0;
   private inFlight: Promise<BurnSnapshot> | null = null;
@@ -174,8 +174,7 @@ export class BurnIndex {
 
   constructor(options: IndexOptions) {
     this.opts = { chunk: 400_000, maxAgeMs: 60_000, notes: {}, fetchImpl: fetch, now: Date.now, ...options };
-    this.nextBlock = options.fromBlock;
-    this.chunk = this.opts.chunk;
+    this.cursor = cursorFrom(options.fromBlock, this.opts.chunk);
   }
 
   /** The latest snapshot, refreshing first when it is older than maxAgeMs. Concurrent callers share one refresh. */
@@ -209,26 +208,19 @@ export class BurnIndex {
   private async refresh(limit: number): Promise<BurnSnapshot> {
     const head = Number(BigInt(await this.rpc<string>("eth_blockNumber", [])));
     const contractTopic = topicOf(this.opts.contract);
-    let tries = 0;
-    while (this.nextBlock <= head) {
-      const to = Math.min(this.nextBlock + this.chunk - 1, head);
-      const range = { address: this.opts.token, fromBlock: `0x${this.nextBlock.toString(16)}`, toBlock: `0x${to.toString(16)}` };
-      let logs: (PaymentLog & { logIndex?: string })[];
-      try {
+    await scanBlocks(
+      this.cursor,
+      head,
+      async (from, to) => {
+        const range = { address: this.opts.token, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` };
         const [outgoing, incoming] = await Promise.all([
           this.rpc<(PaymentLog & { logIndex?: string })[]>("eth_getLogs", [{ ...range, topics: [TRANSFER_TOPIC, contractTopic] }]),
           this.rpc<(PaymentLog & { logIndex?: string })[]>("eth_getLogs", [{ ...range, topics: [TRANSFER_TOPIC, null, contractTopic] }]),
         ]);
-        logs = [...incoming, ...outgoing];
-      } catch (error) {
-        /* A node that refuses a wide range answers again for a narrower one; give up after a few halvings. */
-        if (++tries > 12 || this.chunk <= 50) throw error;
-        this.chunk = Math.floor(this.chunk / 2);
-        continue;
-      }
-      applyPaymentLogs(this.ledger, logs, this.opts);
-      this.nextBlock = to + 1;
-    }
+        return [...incoming, ...outgoing];
+      },
+      (logs) => applyPaymentLogs(this.ledger, logs, this.opts),
+    );
     const rows = latestSplits(this.ledger, this.opts.unit, limit, this.opts.notes);
     for (const row of rows) {
       if (!this.blockTimes.has(row.block)) {

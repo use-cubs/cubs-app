@@ -64,7 +64,7 @@ const rules = [
 
 <script>
   interface Row { address: string; amount: number; label?: string; wins?: number }
-  interface Board { ok: boolean; stale?: boolean; stakers: Row[]; burners: Row[]; hunters: Row[]; updatedAt: string; error?: { message?: string } }
+  interface Board { ok: boolean; stale?: boolean; stakers: Row[]; burners: Row[]; hunters: Row[]; updatedAt: string; error?: { code?: string; message?: string } }
 
   const root = document.querySelector<HTMLElement>("[data-lb]");
   if (root) {
@@ -111,19 +111,25 @@ const rules = [
       });
     };
 
-    fetch("/api/leaderboard")
-      .then((response) => response.json() as Promise<Board>)
-      .then((board) => {
+    /* Right after a restart the server is still reading the chain's history, and says so: ask again until it is done. */
+    const load = async (left: number): Promise<void> => {
+      try {
+        const board = (await (await fetch("/api/leaderboard")).json()) as Board;
+        if (!board.ok && board.error?.code === "reading" && left > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 4_000));
+          return load(left - 1);
+        }
         if (!board.ok) throw new Error(board.error?.message ?? "");
         draw("stakers", board.stakers);
         draw("burners", board.burners);
         draw("hunters", board.hunters);
         const when = new Date(board.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         status.textContent = board.stale ? `The chain is slow to answer. Showing the boards from ${when}.` : `Updated ${when}.`;
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         status.textContent = error instanceof Error && error.message ? error.message : "The chain did not answer. Try again in a minute.";
-      });
+      }
+    };
+    void load(15);
   }
 </script>
 
