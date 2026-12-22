@@ -1,5 +1,7 @@
 # Cubs
 
+[![Open in Cubs](https://usecubs.com/badge/open-in-cubs.svg)](https://usecubs.com/open/?repo=github.com/use-cubs/cubs-app)
+
 Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for each developer, with Claude Code, Codex and other coding agents ready to run. It keeps working after you close the tab.
 
 ## What is in this repo
