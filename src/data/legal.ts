@@ -37,6 +37,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           { what: "Money movements", why: "Grants, top-ups, usage, refunds. Append-only, so a balance can always be explained.", where: "ledger" },
           { what: "Why a machine stopped", why: "A stop with no charge is otherwise unexplained.", where: "machine_events" },
           { what: "Which account emails were sent", why: "So each payment or deletion email goes out once. Ids only, no message text.", where: "account_mail" },
+          { what: "Your Telegram chat id, if you connect Telegram", why: "So the bot can answer you and send the messages you chose. Removed when you disconnect or delete your account.", where: "telegram_links" },
           { what: "A hash of each sign-in link", why: "To check the link once and expire it. The link itself is never stored.", where: "login_tokens.token_hash" },
         ],
       },
