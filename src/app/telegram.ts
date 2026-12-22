@@ -1,0 +1,105 @@
+/**
+ * Settings → Telegram: link this account to the Cubs bot (src/lib/telegram/bot.ts) through /api/telegram/link.
+ *
+ * Connect asks the server for a one-time code and shows it as a t.me link (a link the person presses, because a window
+ * opened after a network wait is blocked as a popup). While that link is out, the state is read again every few seconds
+ * so the panel says "Linked" as soon as Start is pressed in Telegram.
+ */
+type Answer<T> = { ok: true; data: T } | { ok: false; error?: { message?: string } };
+
+interface Alerts {
+  agents: boolean;
+  bounties: boolean;
+}
+
+async function call<T>(method: string, body: object = {}): Promise<Answer<T>> {
+  try {
+    const response = await fetch("/api/telegram/link", { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: method === "GET" ? undefined : JSON.stringify(body) });
+    return (await response.json()) as Answer<T>;
+  } catch {
+    return { ok: false, error: { message: "Could not reach Cubs. Check your connection and try again." } };
+  }
+}
+
+export function wireTelegram(): void {
+  const panel = document.querySelector<HTMLElement>("[data-tg]");
+  if (!panel) return;
+  const state = panel.querySelector<HTMLElement>("[data-tg-state]")!;
+  const connect = panel.querySelector<HTMLButtonElement>("[data-tg-connect]")!;
+  const open = panel.querySelector<HTMLAnchorElement>("[data-tg-open]")!;
+  const disconnect = panel.querySelector<HTMLButtonElement>("[data-tg-disconnect]")!;
+  const note = panel.querySelector<HTMLElement>("[data-tg-note]")!;
+  const alerts = panel.querySelector<HTMLElement>("[data-tg-alerts]")!;
+  const boxes = [...alerts.querySelectorAll<HTMLInputElement>("[data-tg-alert]")];
+  let watch: number | undefined;
+
+  const tick = (now: Alerts) => {
+    for (const box of boxes) box.checked = now[box.dataset.tgAlert as keyof Alerts];
+  };
+
+  const show = (linked: boolean, bot: string, now: Alerts | null) => {
+    alerts.hidden = !now;
+    if (now) tick(now);
+    state.textContent = linked ? `Linked to @${bot}. Send it /computers or /help.` : `Not linked. The bot is @${bot}.`;
+    connect.hidden = linked || !open.hidden;
+    disconnect.hidden = !linked;
+    if (linked) {
+      open.hidden = true;
+      note.hidden = true;
+      window.clearInterval(watch);
+    }
+  };
+
+  const read = async () => {
+    const answer = await call<{ linked: boolean; bot: string; alerts: Alerts | null }>("GET");
+    if (answer.ok) show(answer.data.linked, answer.data.bot, answer.data.alerts);
+    else state.textContent = answer.error?.message ?? "Could not read the link.";
+  };
+
+  connect.addEventListener("click", async () => {
+    connect.disabled = true;
+    const answer = await call<{ url: string; expiresAt: string }>("POST");
+    connect.disabled = false;
+    if (!answer.ok) {
+      state.textContent = answer.error?.message ?? "That did not work. Try again.";
+      return;
+    }
+    open.href = answer.data.url;
+    open.hidden = false;
+    note.hidden = false;
+    connect.hidden = true;
+    const until = Date.parse(answer.data.expiresAt);
+    window.clearInterval(watch);
+    watch = window.setInterval(() => {
+      if (Date.now() > until) {
+        window.clearInterval(watch);
+        open.hidden = true;
+        note.hidden = true;
+        connect.hidden = false;
+        return;
+      }
+      void read();
+    }, 4000);
+  });
+
+  for (const box of boxes) {
+    box.addEventListener("change", async () => {
+      box.disabled = true;
+      const answer = await call<{ alerts: Alerts }>("PATCH", { alert: box.dataset.tgAlert, on: box.checked });
+      box.disabled = false;
+      if (answer.ok) return tick(answer.data.alerts);
+      box.checked = !box.checked;
+      state.textContent = answer.error?.message ?? "That did not work. Try again.";
+    });
+  }
+
+  disconnect.addEventListener("click", async () => {
+    disconnect.disabled = true;
+    const answer = await call<{ done: boolean }>("DELETE");
+    disconnect.disabled = false;
+    if (!answer.ok) state.textContent = answer.error?.message ?? "That did not work. Try again.";
+    else void read();
+  });
+
+  void read();
+}

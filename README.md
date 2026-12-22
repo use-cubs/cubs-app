@@ -9,7 +9,7 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 | Folder | What it is |
 | --- | --- |
 | `src/pages`, `src/components`, `src/content`, `src/styles` | The website and docs: landing pages, pricing, comparisons, guides, news. Astro + Tailwind. |
-| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Database, Usage, Agents & Tools, hotkeys. |
+| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Database, Usage, Agents & Tools, the Store, Schedules, Settings, hotkeys. |
 | `machine` | What runs on every Cubs computer: the image (`Dockerfile`), the firewall that keeps other computers out (`outside.nft`), and the daemon that serves terminals, files, previews and backups. |
 | `desktop/mac` | The Mac app (Electron). Also at [use-cubs/cubs-mac](https://github.com/use-cubs/cubs-mac). |
 | `contracts` | The four contracts, with their tests: $CUBS payments (25% burned, 75% to the Cubs wallet), staking, Turbo and Bounties. Their addresses are in `brand.config.ts`. |
@@ -17,7 +17,7 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 
 ## What is not in this repo yet
 
-The billing and payment server (top-ups, the payment webhook, the credit ledger), the API routes, the relay and SSH gateway, and the server config. They are going through an outside security review, and they will be published once the fixes from that review are in. Until then, the parts of `src/` that import them will not build on their own.
+The billing and payment server (top-ups, the payment webhook, the credit ledger), the API routes, the relay and SSH gateway, and the server config. They are going through an outside security review, and they will be published once the fixes from that review are in. Until then, the parts of `src/` that import them will not build on their own, and the pages made mostly of that code are not here either: the app's own page, `/open/`, `/pay/`, `/vote/` and `/mcp`.
 
 ## Run the website locally
 
