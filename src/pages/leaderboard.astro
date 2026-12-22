@@ -1,0 +1,270 @@
+---
+/**
+ * /leaderboard/: the largest $CUBS stakes, the wallets whose use of Cubs burned the most, and the bounty winners.
+ * Drawn from GET /api/leaderboard (src/lib/token/leaderboard.ts), which reads the chain and the staking events; every
+ * row links to its wallet on the explorer so anyone can check it. The rules below say in words what that file counts.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+const t = brand.token;
+const boards = [
+  { key: "stakers", title: "Stakers", unit: `${t.symbol} staked now`, empty: `Nobody has staked ${t.symbol} yet.`, href: "/stake/", link: `Stake ${t.symbol}` },
+  { key: "burners", title: "Burners", unit: `${t.symbol} burned through use`, empty: `No ${t.symbol} has been burned through Cubs yet.`, href: "/token/", link: `Where ${t.symbol} is burned` },
+  { key: "hunters", title: "Bounty hunters", unit: `${t.symbol} won in bounties`, empty: "No bounty has been paid yet. The first winner goes here.", href: "/bounties/", link: "Open bounties" },
+];
+const rules = [
+  `Stakers: the ${t.symbol} each wallet has staked right now. Unstaking moves it down at once.`,
+  `Burners: 25% of the ${t.symbol} a wallet paid for credit, 50% of what it paid for Turbo, and half the fee of each bounty it posted and paid. Those are the shares the contracts burn, and neither contract has an owner who could change them. A payment counts when it is sent; the contract burns it at its next split.`,
+  `Bounty hunters: the ${t.symbol} each wallet received as a bounty winner, and how many bounties it won.`,
+  "Every row links to the wallet on the explorer. The top 10 are shown, refreshed every two minutes.",
+];
+---
+
+<Layout
+  title={`Leaderboard — ${brand.name}`}
+  description={`The largest ${t.symbol} stakes, the wallets whose use of ${brand.name} burned the most, and the bounty winners, read from the chain.`}
+  path="/leaderboard/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Leaderboard", href: "/leaderboard/" }]}
+    kicker="Leaderboard"
+    title={`Who stakes, burns and wins the most ${t.symbol}.`}
+    lead="Read from the chain, so every row can be checked. Refreshed every two minutes."
+  />
+
+  <div class="lb" data-lb data-explorer={t.explorer}>
+    <p class="lb-status" data-lb-status role="status" aria-live="polite">Reading the chain…</p>
+    <div class="lb-boards">
+      {
+        boards.map((board) => (
+          <section class="lb-board" aria-labelledby={`lb-${board.key}-h`} data-board={board.key}>
+            <header class="lb-board__head">
+              <h2 class="lb-board__title" id={`lb-${board.key}-h`}>{board.title}</h2>
+              <p class="lb-board__unit">{board.unit}</p>
+            </header>
+            <ol class="lb-rows" data-rows />
+            <p class="lb-empty" data-empty hidden>{board.empty}</p>
+            <a class="lb-board__link" href={board.href}>{board.link}</a>
+          </section>
+        ))
+      }
+    </div>
+
+    <section aria-labelledby="lb-rules-h">
+      <h2 id="lb-rules-h" class="lb-label">How it's counted</h2>
+      <ul class="lb-rules">
+        {rules.map((rule) => <li>{rule}</li>)}
+      </ul>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  interface Row { address: string; amount: number; label?: string; wins?: number }
+  interface Board { ok: boolean; stale?: boolean; stakers: Row[]; burners: Row[]; hunters: Row[]; updatedAt: string; error?: { message?: string } }
+
+  const root = document.querySelector<HTMLElement>("[data-lb]");
+  if (root) {
+    const explorer = root.dataset.explorer ?? "";
+    const status = root.querySelector<HTMLElement>("[data-lb-status]")!;
+    const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+    const num = (n: number) => n.toLocaleString("en-US");
+
+    const draw = (key: "stakers" | "burners" | "hunters", rows: Row[]) => {
+      const board = root.querySelector<HTMLElement>(`[data-board="${key}"]`)!;
+      const list = board.querySelector<HTMLOListElement>("[data-rows]")!;
+      list.replaceChildren();
+      board.querySelector<HTMLElement>("[data-empty]")!.hidden = rows.length > 0;
+      rows.forEach((row, i) => {
+        const item = document.createElement("li");
+        item.className = "lb-row";
+        const rankEl = document.createElement("span");
+        rankEl.className = "lb-row__rank mono";
+        rankEl.textContent = String(i + 1);
+        const who = document.createElement("a");
+        who.className = "lb-row__who mono";
+        who.href = `${explorer}/address/${row.address}`;
+        who.target = "_blank";
+        who.rel = "noopener nofollow";
+        who.textContent = short(row.address);
+        who.title = row.address;
+        if (row.label) {
+          const tag = document.createElement("span");
+          tag.className = "lb-row__tag";
+          tag.textContent = row.label;
+          who.append(" ", tag);
+        }
+        const amount = document.createElement("span");
+        amount.className = "lb-row__amount mono";
+        amount.textContent = num(row.amount);
+        if (key === "hunters" && row.wins) {
+          const wins = document.createElement("span");
+          wins.className = "lb-row__wins";
+          wins.textContent = row.wins === 1 ? "1 win" : `${row.wins} wins`;
+          amount.append(" ", wins);
+        }
+        item.append(rankEl, who, amount);
+        list.append(item);
+      });
+    };
+
+    fetch("/api/leaderboard")
+      .then((response) => response.json() as Promise<Board>)
+      .then((board) => {
+        if (!board.ok) throw new Error(board.error?.message ?? "");
+        draw("stakers", board.stakers);
+        draw("burners", board.burners);
+        draw("hunters", board.hunters);
+        const when = new Date(board.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        status.textContent = board.stale ? `The chain is slow to answer. Showing the boards from ${when}.` : `Updated ${when}.`;
+      })
+      .catch((error: unknown) => {
+        status.textContent = error instanceof Error && error.message ? error.message : "The chain did not answer. Try again in a minute.";
+      });
+  }
+</script>
+
+<style>
+  .lb {
+    width: min(100% - 2rem, 72rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 3rem);
+  }
+
+  .lb-status {
+    margin: 0;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .lb-boards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .lb-board {
+    display: flex;
+    flex-direction: column;
+    padding: 1.2rem 1.2rem 1.1rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .lb-board__title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 500;
+    letter-spacing: var(--track-heading);
+    color: var(--color-ink);
+  }
+
+  .lb-board__unit {
+    margin: 0.2rem 0 0;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .lb-rows {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    flex: 1;
+  }
+
+  /* The rows are made by the script below, so they carry no scope attribute: they are styled through the list. */
+  .lb-rows :global(.lb-row) {
+    display: grid;
+    grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--color-rule);
+    font-size: var(--text-small);
+  }
+
+  .lb-rows :global(.lb-row:first-child) {
+    border-top: 0;
+  }
+
+  .lb-rows :global(.lb-row__rank) {
+    color: var(--color-ink-faint);
+    font-size: var(--text-micro);
+  }
+
+  .lb-rows :global(.lb-row:nth-child(-n + 3) .lb-row__rank) {
+    color: var(--color-ink);
+  }
+
+  .lb-rows :global(.lb-row__who) {
+    color: var(--color-ink);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lb-rows :global(.lb-row__who:hover) {
+    text-decoration: underline;
+  }
+
+  .lb-rows :global(.lb-row__tag) {
+    font-family: var(--font-sans);
+    font-size: var(--text-micro);
+    color: var(--color-ink-soft);
+  }
+
+  .lb-rows :global(.lb-row__amount) {
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .lb-rows :global(.lb-row__wins) {
+    font-family: var(--font-sans);
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .lb-empty {
+    margin: 1rem 0 0;
+    flex: 1;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+  }
+
+  .lb-board__link {
+    margin-top: 1rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-soft);
+  }
+
+  .lb-label {
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.8rem;
+  }
+
+  .lb-rules {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: 0.5rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 56rem) {
+    .lb-boards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
