@@ -23,14 +23,9 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# Archived research about the product this is modelled on (spec Phase 0).
-# Never shipped, never copied into the product, never deployed.
+# Local notes, captures and backups. Never shipped.
 reference/
-
-# Local captures and screenshots used while building.
 screenshots/
-
-# Timestamped local backups taken before an edit. Never shipped.
 .backups/
 
 # Cubs for Mac build output (desktop/mac/build.sh)

@@ -1,0 +1,19 @@
+# Who can open a connection to this computer. Loaded by entrypoint.sh at every start, before anything listens.
+#
+# All computers share one private network at the provider, so without this a server that listens on every address, which
+# many dev servers do by default, could be opened from another customer's computer. From outside there are two doors: the
+# daemon, which asks for this computer's key, and the provider's own console, which asks for a certificate. Previews,
+# custom domains and SSH all come in through the daemon and reach a server over loopback.
+#
+# In prerouting and before address rewriting (dstnat, -100), so a port published by a container is closed as well.
+table inet cubs {
+  chain outside {
+    type filter hook prerouting priority mangle; policy accept;
+    iifname != "eth0" accept
+    ct state established,related accept
+    meta l4proto { 1, 58 } accept comment "ICMP and ICMPv6, by number: the image has no /etc/protocols"
+    meta nfproto ipv4 tcp dport 8080 accept
+    ip6 saddr fdaa::/16 tcp dport 22 accept
+    drop
+  }
+}

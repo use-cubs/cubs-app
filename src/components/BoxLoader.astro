@@ -4,16 +4,11 @@
  *
  * Four boxes travel around a 2x2 path on a 3D plane: each box slides one cell at
  * a time, half the cycle out, half the cycle across, so the group reads as a
- * machine shuffling work rather than a spinner. The motion is the original
- * mechanism (box1..box4 keyframes) rebuilt as an Astro component because Cubs is
- * Astro + Tailwind, not React: adding React and shadcn for one loader would put a
- * second render runtime on a page that hydrates nothing else.
- *
- * No image assets and no icon set are involved, so Unsplash and lucide-react are
- * not dependencies here.
+ * machine shuffling work rather than a spinner. Four keyframes (box1..box4), no
+ * script and no images.
  */
 interface Props {
-  /** Cube edge length. Any CSS length. */
+  /** Edge length of one box. Any CSS length. */
   size?: string;
   /** Full cycle duration. Slows automatically under prefers-reduced-motion. */
   duration?: string;

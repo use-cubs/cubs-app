@@ -6,17 +6,15 @@
  * honest:
  *
  *  - Our own row is NOT typed here. It is read from `priceFor()`, the one place a
- *    Cubs price is allowed to come from (rule #5), so this table can never claim a
+ *    Cubs price is allowed to come from, so this table can never claim a
  *    price the pricing test does not also prove.
  *  - Every competitor number is an external fact with a `source` URL and one
  *    `checkedOn` date for the whole table. These change often; the caption says so
- *    and the date is shown. Not invented (rule #2) — read from each provider's own
+ *    and the date is shown. Not invented — read from each provider's own
  *    price list, or an aggregator that cites it, on the date below.
  *  - All rows are one size — 4 vCPU and 8 GB RAM — because that is the only size
  *    every provider here publishes a directly comparable figure for. The heading
  *    states the size; the slider on the page sizes OUR machine, not this table.
- *  - The product this site is a clone of is deliberately absent: naming it would
- *    ship its identity (rule #1).
  */
 import { priceFor } from "../../brand.config";
 

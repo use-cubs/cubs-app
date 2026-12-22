@@ -24,26 +24,26 @@ export const launch = {
 
 export const brand = {
   name: "Cubs",
-  legalName: "Cubs", // supplied by the owner, 6 Dec 2026
+  legalName: "Cubs", // set 6 Dec 2026
   address: "", // not set yet
   domains: {
-    marketing: "usecubs.com", // supplied by the owner, 6 Dec 2026; DNS must point at the server before this serves
+    marketing: "usecubs.com", // set 6 Dec 2026; DNS must point at the server before this serves
     app: "", // not set yet
     docs: "", // not set yet
     ssh: "", // SSH hostname suffix, not set yet
   },
-  contactEmail: "hi@usecubs.com", // supplied by the owner, 6 Dec 2026
+  contactEmail: "hi@usecubs.com", // set 6 Dec 2026
   social: {
-    x: "use_cubs", // handle without "@", supplied by the owner, 13 Dec 2026
+    x: "use_cubs", // handle without "@", set 13 Dec 2026
     discord: "", // not set yet
-    github: "https://github.com/use-cubs", // the owner's account, asked for in the footer 15 Dec 2026
-    telegram: "https://t.me/cubsgroup", // community group, supplied by the owner, 18 Dec 2026
+    github: "https://github.com/use-cubs", // in the footer since 15 Dec 2026
+    telegram: "https://t.me/cubsgroup", // community group, set 18 Dec 2026
   },
   /**
    * The $CUBS token. Everything about it on the site reads from here.
    *
    * While `contract` is empty the token does not exist on the site at all: no /token/ page is built and the
-   * navbar and footer links do not render. Fill in the contract address from the owner and deploy, and all
+   * navbar and footer links do not render. Fill in the contract address and deploy, and all
    * three appear together. Never put a guessed or placeholder address here: people copy it to buy.
    */
   token: {
@@ -52,7 +52,7 @@ export const brand = {
     launchpad: "Pons",
     supply: 1_000_000_000, // read from the contract (totalSupply / 10^decimals), 17 Dec 2026
     decimals: 18,
-    contract: "0xf2883cc7f288d249eb8d707592bf262bc823b67c", // supplied by the owner at launch, 17 Dec 2026; checked on DexScreener
+    contract: "0xf2883cc7f288d249eb8d707592bf262bc823b67c", // set at launch, 17 Dec 2026; checked on DexScreener
     /** Block explorer base; the token page links to `${explorer}/token/${contract}`. */
     explorer: "https://robinhoodchain.blockscout.com",
     /** Optional direct links, shown only when set. */
@@ -68,7 +68,7 @@ export const brand = {
     buyUrl: "https://app.uniswap.org/swap?chain=robinhood&outputCurrency=0xf2883cc7f288d249eb8d707592bf262bc823b67c",
     /**
      * The Cubs payment contract (contracts/src/CubsPaymentSplitter.sol) customers send $CUBS to when they pay for credit.
-     * Empty until the owner deploys it: paying with $CUBS stays off, and the token page shows no address, until then.
+     * Empty until it is deployed: paying with $CUBS stays off, and the token page shows no address, until then.
      */
     payContract: "0x699812Fb26607478B9c1Ee5A765499c44131ee8f",
     /** The two addresses fixed in that contract: 25% of each split goes to the first, 75% to the second. Read back from the chain, 18 Dec 2026. */
@@ -102,12 +102,12 @@ export const brand = {
     bountiesContractBlock: 143_523_767,
     /**
      * Buyback: every week, this share of what customers paid for credit in other coins (not $CUBS, which is burned at
-     * 25% already) buys $CUBS on the market, and all of it goes to the dead address. Chosen by the owner, 18 Dec 2026,
+     * 25% already) buys $CUBS on the market, and all of it goes to the dead address. Set 18 Dec 2026,
      * and announced, so it is never lowered without saying so first.
      */
     buybackPercent: 10,
     /**
-     * The public buyback wallet, made for this alone on 18 Dec 2026. The owner funds it with ETH each week;
+     * The public buyback wallet, made for this alone on 18 Dec 2026. It is funded with ETH each week;
      * that ETH is swapped for $CUBS and all of it is sent to the dead address.
      */
     buybackWallet: "0xf30c34A402b67df7F40cF18f9A4Db7005b526D88",
@@ -123,7 +123,7 @@ export const brand = {
     /** The first UTC day paid, YYYY-MM-DD: the day after the contract was deployed. */
     stakeFirstDay: "2026-12-19",
     /**
-     * The reward, chosen by the owner on 19 Dec 2026 in place of a shared $5.00 daily pool: 15% a year of what an
+     * The reward, since 19 Dec 2026 in place of a shared $5.00 daily pool: 15% a year of what an
      * account's stake is worth in dollars, paid daily as credit. Under 100,000 $CUBS earns nothing; above $10,000 of
      * value counts as $10,000. Both per account, over all its wallets. Lowering the rate is announced on News first.
      */
@@ -220,7 +220,7 @@ export const brand = {
     startingCreditUsd: 0,
     /**
      * Referrals: the share of every paid top-up by a referred account that its referrer gets, as credit (never money
-     * or tokens). 10%, chosen by the owner, 18 Dec 2026. Credit costs us only the compute it buys.
+     * or tokens). 10%, since 18 Dec 2026. Credit costs us only the compute it buys.
      */
     referralSharePercent: 10,
     /** The range a single top-up may take. The payment route reads these, and so does every page that states them. */

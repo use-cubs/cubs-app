@@ -1,6 +1,10 @@
 #!/bin/sh
-# Start key-only SSH, then the terminal daemon in the foreground.
+# Close the computer to its neighbours, start key-only SSH, then the terminal daemon in the foreground.
 set -eu
+
+# First, before anything listens: outside.nft says who may connect. Not fatal, because a kernel that refused the rules
+# would otherwise stop every computer from starting; scripts/smoke-neighbours.mjs checks on real ones that they hold.
+nft -f /opt/cubs/outside.nft || echo "[entrypoint] outside.nft was not loaded: other computers can reach this one" >&2
 
 # Host keys are made here, not in the image, so no two machines share one (a shared host key lets one customer
 # impersonate another's machine). They are kept on the volume, because the root disk is rebuilt from the image on every

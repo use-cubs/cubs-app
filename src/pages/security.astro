@@ -1,0 +1,293 @@
+---
+/**
+ * /security/: where a customer's things are kept, who can open them, and where to report a hole.
+ *
+ * Every line describes what the code does today, and says where that ends. scripts/test-security-page.mjs ties the ones
+ * that can rot (times, the cipher, what a computer lets in, what the contracts can do) to the code they describe, and
+ * refuses words that promise more than that.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+const t = brand.token;
+const address = (a: string) => `${t.explorer}/address/${a}`;
+
+const things = [
+  { what: "Files on a computer", where: "On that computer's own disk, encrypted by our hosting provider.", who: "You, and any agent you run there." },
+  { what: "What a terminal shows", where: "Sent to your browser. Not kept in our database.", who: "You." },
+  { what: "A server you run", where: "On your computer, closed from outside.", who: "You, until you add a domain to it." },
+  { what: "Secrets you save", where: "In our database, encrypted. On your computers, in a plain file.", who: "Whatever you run on those computers. We never show them again." },
+  { what: "API keys you make", where: "Shown once. We keep only a hash.", who: "You." },
+  { what: "Your sign-in", where: "There is no password. We email you a link.", who: "Whoever can open that inbox." },
+  { what: "Card details", where: "With the payment provider.", who: "Not us. The number never reaches us." },
+];
+
+const sections = [
+  {
+    heading: "Your computer",
+    body: [
+      "Each computer is a virtual machine with its own disk. Nothing on it is shared with another customer.",
+      `From outside it answers only to ${brand.name}, over HTTPS, with a key made for that one computer. A server you start there stays closed to the internet and to other customers' computers. You can open it for yourself as a private preview, or for everyone by adding a domain.`,
+      "That rule is set when a computer starts. If yours has been running since before 24 December 2026, pause it and start it once.",
+      "SSH takes keys only, never a password. When you remove a key, new connections with it stop at once.",
+    ],
+  },
+  {
+    heading: "Signing in",
+    body: [
+      "The link we email works once, for 15 minutes, in the browser that asked for it.",
+      "You stay signed in for six hours. After that, open terminals close on your screen. Your agents keep working.",
+    ],
+  },
+  {
+    heading: "Secrets and GitHub",
+    body: [
+      "Saved secrets and your GitHub key are encrypted with AES-256-GCM. The key that opens them is kept outside the database.",
+      "On your computers the secrets sit in a plain file, so any agent or program running there can read them. Your GitHub key is there only while you clone or push, unless you let agents push from that computer.",
+    ],
+  },
+  {
+    heading: "Deleting",
+    body: [
+      "Deleting a computer deletes its disk. Our hosting provider erases it about a day later.",
+      "Deleting your account, in Settings, removes every computer, your saved secrets and your GitHub and Telegram links, and replaces your email and name. Payment records stay, without your name. A database backup made earlier still holds what was there that day.",
+    ],
+  },
+  {
+    heading: "What we can reach",
+    body: [
+      "We run the servers, so technically we could open a computer. We don't look inside one for any purpose other than running it for you.",
+      "We never ask for a password, a seed phrase, a private key or a sign-in link. Anyone who does isn't us.",
+    ],
+  },
+  {
+    heading: "Your side",
+    body: [
+      "An agent can do on its computer whatever you can: read every file and secret, and run any command. Give each one only what its job needs.",
+      "Don't keep the keys to a wallet with real money on a computer where agents run.",
+    ],
+  },
+];
+
+const contracts = [
+  { label: "Payment contract", address: t.payContract },
+  { label: "Staking contract", address: t.stakeContract },
+  { label: "Turbo contract", address: t.turboContract },
+  { label: "Bounties contract", address: t.bountiesContract },
+].filter((c) => c.address);
+---
+
+<Layout
+  title={`Security — ${brand.name}`}
+  description={`Where ${brand.name} keeps your files, secrets and sign-in, who can open them, what we can reach, and how to report a security problem.`}
+  path="/security/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Security", href: "/security/" }]}
+    kicker="Security"
+    title="Who can open your work."
+    lead="Where your files, secrets and sign-in are kept, who can open them, and where our part ends."
+  />
+
+  <div class="sc">
+    <section class="sc-things" aria-label="Where your things are">
+      <table class="sc-table">
+        <thead>
+          <tr>
+            <th scope="col">What</th>
+            <th scope="col">Where it is</th>
+            <th scope="col">Who can open it</th>
+          </tr>
+        </thead>
+        <tbody>
+          {things.map((row) => (
+            <tr>
+              <th scope="row">{row.what}</th>
+              <td><span class="sc-cell" aria-hidden="true">Where it is</span>{row.where}</td>
+              <td><span class="sc-cell" aria-hidden="true">Who can open it</span>{row.who}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    {sections.map((section, i) => (
+      <section class="sc-row" aria-labelledby={`sc-${i}`}>
+        <h2 id={`sc-${i}`} class="sc-h2">{section.heading}</h2>
+        <div class="sc-body">
+          {section.body.map((para) => <p>{para}</p>)}
+        </div>
+      </section>
+    ))}
+
+    <section class="sc-row" aria-labelledby="sc-check">
+      <h2 id="sc-check" class="sc-h2">Check it yourself</h2>
+      <div class="sc-body">
+        <p>You can read the code of the website, the app, the image every computer starts from, and the contracts. The billing server, the API and the server settings are going through an outside security review, and we will publish them once its fixes are in.</p>
+        {contracts.length > 0 && (
+          <p>The contracts have no owner and can't be paused. Staked {t.symbol} only goes back to the wallet that staked it. {brand.name} has one power, in Bounties: it can settle a bounty its poster left undecided, and can never name itself the winner.</p>
+        )}
+        <ul class="sc-links">
+          {brand.social.github && <li><a href="https://github.com/use-cubs/cubs-app" target="_blank" rel="noopener">The code on GitHub ↗</a></li>}
+          {contracts.map((c) => <li><a href={address(c.address)} target="_blank" rel="noopener">{c.label} ↗</a></li>)}
+          <li><a href="/stats/">Stats, and which of them anyone can check</a></li>
+        </ul>
+      </div>
+    </section>
+
+    {brand.contactEmail && (
+      <section class="sc-row" aria-labelledby="sc-report">
+        <h2 id="sc-report" class="sc-h2">Found a problem?</h2>
+        <div class="sc-body">
+          <p>Write to us and say how to repeat it. Test only on your own account and your own computers, and give us a chance to fix it before you post it.</p>
+          <p><a class="sc-mail" href={`mailto:${brand.contactEmail}?subject=Security`} data-no-i18n>{brand.contactEmail}</a></p>
+        </div>
+      </section>
+    )}
+  </div>
+</Layout>
+
+<style>
+  /* The same measure and columns as the page head, so the headings line up under the kicker and the text under the title. */
+  .sc {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+  }
+
+  .sc-things {
+    padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .sc-table {
+    width: 100%;
+    border-collapse: collapse;
+    line-height: 1.55;
+  }
+
+  .sc-table th,
+  .sc-table td {
+    padding: 1.1rem clamp(1.5rem, 4vw, 3rem) 1.1rem 0;
+    border-bottom: 1px solid var(--color-rule-strong);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+
+  .sc-table thead th {
+    padding-block: 0 0.8rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+  }
+
+  .sc-table tbody th {
+    width: 18rem;
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .sc-table td:last-child {
+    padding-right: 0;
+    color: var(--color-ink);
+  }
+
+  /* The first section's rule closes the table. */
+  .sc-table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .sc-cell {
+    display: none;
+  }
+
+  .sc-row {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(1.75rem, 3.5vw, 2.75rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .sc-h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.4;
+  }
+
+  .sc-body {
+    display: grid;
+    gap: 1rem;
+    max-width: 46rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+    color: var(--color-ink-soft);
+  }
+
+  .sc-links {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sc-links a,
+  .sc-mail {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  @media (max-width: 860px) {
+    .sc-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .sc-table tr {
+      display: block;
+      padding-block: 1.1rem;
+      border-bottom: 1px solid var(--color-rule-strong);
+    }
+
+    .sc-table tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    .sc-table tbody th,
+    .sc-table td {
+      display: grid;
+      grid-template-columns: 6.75rem minmax(0, 1fr);
+      column-gap: 0.75rem;
+      width: auto;
+      padding: 0.25rem 0;
+      border: 0;
+    }
+
+    .sc-table tbody th {
+      display: block;
+      padding-bottom: 0.4rem;
+    }
+
+    .sc-cell {
+      display: block;
+      font-size: var(--text-small);
+      line-height: 1.75;
+      color: var(--color-ink-faint);
+    }
+
+    .sc-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.75rem;
+    }
+  }
+</style>

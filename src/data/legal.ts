@@ -1,12 +1,13 @@
 /**
- * Legal document content (spec section 12).
+ * Legal document content.
  *
  * Every sentence here describes something the product does, and the privacy table is checked against the schema by
- * `scripts/test-legal.mjs`. Nothing invents a company name, an address, a jurisdiction, a liability cap or a refund
- * policy: those are the operator's to state, and this file says nothing where it has no fact.
+ * `scripts/test-legal.mjs`. Nothing invents a company name, an address, a jurisdiction or a liability cap: those are
+ * the operator's to state, and this file says nothing where it has no fact. The refund policy and the trading name
+ * were stated by the owner on 21 Dec 2026.
  */
 import { brand } from "../../brand.config";
-type Kind = "privacy" | "terms" | "legal";
+type Kind = "privacy" | "terms" | "legal" | "refunds";
 type Section = {
   heading: string;
   body: string[];
@@ -85,6 +86,12 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
     lead: "What you agree to when you create an account, what is expected of you, and what happens when credit runs out.",
     sections: [
       {
+        heading: "Who provides it",
+        body: [
+          `The service is provided under the name ${brand.legalName} at usecubs.com.${brand.contactEmail ? ` Contact: ${brand.contactEmail}.` : ""}`,
+        ],
+      },
+      {
         heading: "The service",
         body: [
           "A hosted Linux computer you size once, billed as prepaid credit consumed per second while it runs.",
@@ -105,6 +112,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           `Credit is prepaid and consumed per second. It does not expire: an unused balance stays on the account until computers use it. The smallest top-up is $${brand.pricing.minTopupUsd}.`,
           `When the balance reaches zero the machine pauses, and it does not resume by itself. A paused machine still bills for its disk, so a machine with no credit is deleted with its files ${brand.pricing.unpaidGraceHours} hours after the credit ran out.`,
           "Prices shown for a month are estimates over 730 hours of running, not a subscription.",
+          "Purchases of credit are final and are not refunded. The refund policy explains the exceptions.",
         ],
       },
       {
@@ -131,7 +139,8 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
       {
         heading: "The service",
         body: [
-          `${brand.name} is a hosted computer for running coding agents, billed from prepaid credit that is paid for in crypto.`,
+          `${brand.name} is a hosted computer for running coding agents, billed from prepaid credit.`,
+          `It is operated under the name ${brand.legalName} at usecubs.com.`,
         ],
       },
       {
@@ -143,7 +152,39 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
       {
         heading: "Documents",
         body: [
-          "The privacy policy and the terms of service, linked in the footer of every page.",
+          "The privacy policy, the terms of service and the refund policy, linked in the footer of every page.",
+        ],
+      },
+    ],
+  },
+  refunds: {
+    title: "Refunds",
+    description: "Purchases of credit are final. What that covers, and what is fixed when a payment goes wrong.",
+    lead: "Credit you buy is final and is not refunded. This page says what that covers and what happens when a payment goes wrong on our side.",
+    sections: [
+      {
+        heading: "Purchases are final",
+        body: [
+          "Credit is prepaid and does not expire, so an unused balance stays on your account until your computers use it. Because of that, purchases of credit are final and are not refunded, in whole or in part, whether the credit has been used or not.",
+          "Deleting a computer or your account does not turn the credit left on it into a refund.",
+        ],
+      },
+      {
+        heading: "When a payment goes wrong",
+        body: [
+          `If you were charged twice for the same top-up, or you paid and no credit arrived, write to ${brand.contactEmail || "us from inside the app"} with the date and the amount. The payment is checked, and either the missing credit is added or the duplicate charge is returned.`,
+        ],
+      },
+      {
+        heading: "Disputed payments",
+        body: [
+          "If a payment is disputed with your bank or card issuer, the credit it bought is taken back from your balance, even if it has already been used.",
+        ],
+      },
+      {
+        heading: "Your rights under law",
+        body: [
+          "Nothing on this page removes a right to a refund that the law of your country gives you and that cannot be waived.",
         ],
       },
     ],

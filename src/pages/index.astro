@@ -204,10 +204,9 @@ const useCases = [
                 only number in the row. The words come after the picture: the
                 visual carries the argument, the caption names it. */}
             <p class="works__n mono"><span class="works__num">{item.n}</span> <span class="works__label">{item.label}</span></p>
-            {/* Card 01 is the capture itself, pressable. The owner asked for
-                the layer 2 picture here, so the card opens the workspace
-                rather than describing it — the text and sub-text are gone
-                because the picture is the explanation. */}
+            {/* Card 01 is the capture itself, pressable: the picture is the
+                explanation, so the card opens the workspace rather than
+                describing it. */}
             {index === 0 ? (
               <a class="works__shot-link" href="#workspace-surface" aria-label="Open the workspace">
                 <img
@@ -689,8 +688,8 @@ const useCases = [
     color: var(--color-lamp-live);
   }
 
-  /* The name of the card, beside its number: the label the owner asked for in
-     place of a bare index, in the same soft ink as the rest of the kicker. */
+  /* The name of the card, beside its number, in the same soft ink as the rest
+     of the kicker. */
   .works__label {
     margin-left: 0.5rem;
     color: var(--color-ink-soft);

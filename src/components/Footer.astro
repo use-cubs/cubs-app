@@ -40,6 +40,7 @@ const columns = [
     title: "Company",
     links: [
       { label: "Contact", href: hasEmail ? `mailto:${brand.contactEmail}` : "/legal/" },
+      { label: "Security", href: "/security/" },
       ...(brand.social.github ? [{ label: "GitHub", href: brand.social.github, external: true }] : []),
     ],
   },
@@ -49,6 +50,7 @@ const columns = [
       { label: "Legal notice", href: "/legal/" },
       { label: "Privacy policy", href: "/privacy/" },
       { label: "Terms of service", href: "/terms/" },
+      { label: "Refund policy", href: "/refunds/" },
       { label: "Licenses", href: "/licenses/" },
     ],
   },

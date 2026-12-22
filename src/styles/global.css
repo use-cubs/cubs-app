@@ -53,14 +53,14 @@
 /**
  * Cubs design tokens.
  *
- * Direction: quiet, dark, and expensive. The reference point is a hardware company's product page, not a SaaS
+ * Direction: quiet, dark, and expensive. Closer to a hardware company's product page than to a SaaS
  * dashboard: one surface, almost no colour, and typography doing all of the work.
  *
  * The single most important number here is **weight 500, never 700**. Bold display type is the loudest tell of a
  * page assembled from a component library — it shouts where a considered page speaks. Every display size below is set
  * at medium, with negative tracking to close the gaps that open up at large sizes.
  *
-     * A neutral #171717 is now the chosen surface; the palette and the cube use luminance-only depth. Exactly one family of
+     * A neutral #171717 is now the chosen surface; the palette and the logo use luminance-only depth. Exactly one family of
      * charcoal tones carries the site — no colored accent or gradient wash.
  *
  * Surfaces are separated by a 1px rule and a barely-lighter fill, never by a shadow or a radius. Shadows on a dark
@@ -68,7 +68,7 @@
  */
 
 @theme {
-  /* The supplied swatch is #171717; every surface stays in neutral charcoal. */
+  /* The base is #171717; every surface stays in neutral charcoal. */
   --color-void: #111111;
   --color-night: #171717;
   --color-raised: #202020;
@@ -82,14 +82,12 @@
   --color-rule: #303030;
   --color-rule-strong: #414141;
 
-  /* State and cube highlights stay neutral; there is no second hue. */
+  /* State and logo highlights stay neutral; there is no second hue. */
   --color-live: #d6d6d6;
   --color-live-wash: #292929;
   /* The one warm accent: section numbers and kickers on the editorial pages. */
   --color-rose: #b99b8d;
   --color-rose-wash: #241f1d;
-  --color-cube-light: #e2e2e2;
-  --color-cube-mid: #333333;
 
   /* ── type ─────────────────────────────────────────────────────────── */
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

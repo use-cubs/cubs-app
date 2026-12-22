@@ -39,7 +39,7 @@ Pick a current Ubuntu LTS. Everything below assumes Debian packaging, sudo, and 
 
 ## Install it
 
-Use npm as the spec says, but check which npm you have first. A distribution's packaged Node is usually years behind, and a global install against it produces a CLI that fails at startup with a syntax error rather than a useful message.
+Install Codex with npm, but check which npm you have first. A distribution's packaged Node is usually years behind, and a global install against it produces a CLI that fails at startup with a syntax error rather than a useful message.
 
 ```bash
 # Base tools: git for the repo, tmux for the session, ripgrep because agents use it constantly

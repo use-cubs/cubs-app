@@ -21,7 +21,7 @@ const explorerHref = `${t.explorer}/token/${t.contract}`;
 /* Paying with $CUBS is live once its payment contract is set in brand.config.ts; until then this page says "Soon". */
 const payLive = Boolean(t.payContract);
 const payContractHref = payLive ? `${t.explorer}/address/${t.payContract}` : "";
-/* The weekly buyback has a tracker once the owner names its public wallet in brand.config.ts. */
+/* The weekly buyback has a tracker once its public wallet is set in brand.config.ts. */
 const buybackLive = Boolean(t.buybackWallet);
 /* Each provider's own mark, saved under public/brand/providers (the CSP serves images from this site only). */
 type Link = { label: string; href: string; icon: string; primary?: boolean };

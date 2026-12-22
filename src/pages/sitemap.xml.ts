@@ -20,7 +20,7 @@ export const prerender = true;
 const site = brand.domains.marketing ? `https://${brand.domains.marketing}` : "";
 
 /** Pages that should never be indexed: conversion steps and drafts. */
-const NOINDEX = new Set(["/getcubs/", "/legal/", "/privacy/", "/terms/"]);
+const NOINDEX = new Set(["/getcubs/", "/legal/", "/privacy/", "/terms/", "/refunds/"]);
 
 export async function allPaths(): Promise<string[]> {
   const guides = await getCollection("guides");
@@ -43,6 +43,7 @@ export async function allPaths(): Promise<string[]> {
     "/referrals/",
     "/open/",
     "/stats/",
+    "/security/",
     "/vs/",
     "/claude-code-cloud/",
     "/codex-cloud/",

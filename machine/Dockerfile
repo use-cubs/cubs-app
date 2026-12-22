@@ -6,7 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      openssh-server git tmux curl ca-certificates sudo procps less nano util-linux \
+      openssh-server git tmux curl ca-certificates sudo procps less nano util-linux nftables \
  && rm -rf /var/lib/apt/lists/*
 
 # The libraries Chrome for Testing links against, so a headless browser runs (agent-browser in the Agents list installs
@@ -39,6 +39,7 @@ COPY daemon/protocol.mjs daemon/files.mjs daemon/files-worker.mjs daemon/exec.mj
 COPY tmux.conf /etc/tmux.conf
 COPY sshd.conf /etc/ssh/sshd_config.d/cubs.conf
 COPY entrypoint.sh /opt/cubs/entrypoint.sh
+COPY outside.nft /opt/cubs/outside.nft
 COPY profile-paths.sh /etc/profile.d/cubs-paths.sh
 # A file checked out on Windows may carry carriage returns: they make the shebang fail at boot, and in tmux.conf they end
 # up in every terminal's TERM ("xterm-256color\r"), which no program finds, so bash treats the terminal as dumb.

@@ -4,7 +4,8 @@
  *
  * The product figures are read on the server from the database (src/lib/stats.ts, five-minute cache). The $CUBS
  * figures are read in the browser from the same public routes the token and stake pages use, which count from the
- * chain. Every figure is a count, never an estimate; one that does not load says so instead of showing a guess.
+ * chain. Every figure is a count, never an estimate; one that does not load says so instead of showing a guess. Each
+ * figure says whether anyone can count it from the chain or it comes from our own records.
  */
 import Layout from "../layouts/Layout.astro";
 import EditorialHead from "../components/EditorialHead.astro";
@@ -23,6 +24,12 @@ if (pool) {
 }
 const n = (v: number) => v.toLocaleString("en-US");
 
+const now = stats
+  ? [
+      { value: n(stats.activeAccounts), label: "Accounts active", note: "Ran a computer in the last seven days." },
+      { value: n(stats.computersOn), label: "Computers on now", note: "Running when these figures were read." },
+    ]
+  : [];
 const product = stats
   ? [
       { value: n(stats.accounts), label: "Accounts", note: "People signed up now." },
@@ -37,7 +44,7 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
 
 <Layout
   title={`Stats — ${brand.name}`}
-  description={`${brand.name} in numbers: accounts, computers, hours run, and ${t.symbol} burned and staked. Read live from our database and from the chain.`}
+  description={`${brand.name} in numbers: accounts active this week, computers, hours run, and ${t.symbol} burned and staked. Read live from our database and from the chain.`}
   path="/stats/"
   header="light"
 >
@@ -49,8 +56,30 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
   />
 
   <div class="st">
+    {stats && (
+      <section aria-labelledby="st-now-h">
+        <div class="st-head">
+          <h2 id="st-now-h" class="st-label">In use this week</h2>
+          <p class="st-aside">Our own account is not counted</p>
+        </div>
+        <ul class="st-grid st-grid--now">
+          {now.map((item) => (
+            <li class="st-tile">
+              <span class="st-tile__value" data-no-i18n>{item.value}</span>
+              <span class="st-tile__label">{item.label}</span>
+              <span class="st-tile__note">{item.note}</span>
+              <span class="st-tile__source">Our records</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
     <section aria-labelledby="st-product-h">
-      <h2 id="st-product-h" class="st-label">The product</h2>
+      <div class="st-head">
+        <h2 id="st-product-h" class="st-label">Since launch</h2>
+        {stats && <p class="st-aside">Our own account is counted</p>}
+      </div>
       {stats ? (
         <ul class="st-grid">
           {product.map((item) => (
@@ -58,6 +87,7 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
               <span class="st-tile__value" data-no-i18n>{item.value}</span>
               <span class="st-tile__label">{item.label}</span>
               <span class="st-tile__note">{item.note}</span>
+              <span class="st-tile__source">Our records</span>
             </li>
           ))}
         </ul>
@@ -68,44 +98,53 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
 
     {t.contract && (
       <section aria-labelledby="st-token-h" data-st-token>
-        <h2 id="st-token-h" class="st-label">{t.symbol} on chain</h2>
+        <div class="st-head">
+          <h2 id="st-token-h" class="st-label">{t.symbol}</h2>
+          <p class="st-aside">Our own wallet is counted</p>
+        </div>
         <ul class="st-grid">
           <li class="st-tile">
             <span class="st-tile__value" data-out="burned" data-no-i18n>…</span>
             <span class="st-tile__label">{t.symbol} burned</span>
             <span class="st-tile__note">Sent to the dead address by payments in {t.symbol} and by buybacks.</span>
+            <span class="st-tile__source st-tile__source--chain">On chain</span>
           </li>
           <li class="st-tile">
             <span class="st-tile__value" data-out="staked" data-no-i18n>…</span>
             <span class="st-tile__label">{t.symbol} staked</span>
             <span class="st-tile__note">Held by the staking contract now.</span>
+            <span class="st-tile__source st-tile__source--chain">On chain</span>
           </li>
           <li class="st-tile">
             <span class="st-tile__value" data-out="stakers" data-no-i18n>…</span>
             <span class="st-tile__label">Wallets staking</span>
             <span class="st-tile__note">Wallets with {t.symbol} in the staking contract.</span>
+            <span class="st-tile__source st-tile__source--chain">On chain</span>
           </li>
           <li class="st-tile">
             <span class="st-tile__value" data-out="paid" data-no-i18n>…</span>
             <span class="st-tile__label">Credit paid to stakers</span>
             <span class="st-tile__note">{brand.name} credit, all time.</span>
+            <span class="st-tile__source">Our records</span>
           </li>
         </ul>
-        <p class="st-msg" data-out="error" hidden>Some chain figures did not load. Try again in a minute.</p>
+        <p class="st-msg" data-out="error" hidden>Some of these figures did not load. Try again in a minute.</p>
       </section>
     )}
 
     <section aria-labelledby="st-check-h" class="st-check">
       <h2 id="st-check-h" class="st-label">Check them yourself</h2>
+      <p class="st-text">Anyone can count the figures marked On chain, starting from these links. The ones marked Our records come from our own database, and nobody outside can confirm them.</p>
       <ul class="st-links">
         {t.payContract && <li><a href={explorer("address", t.payContract)} target="_blank" rel="noopener">Payment contract, which burns 25% ↗</a></li>}
         {t.buybackWallet && <li><a href={explorer("address", t.buybackWallet)} target="_blank" rel="noopener">Buyback wallet ↗</a></li>}
         {t.stakeContract && <li><a href={explorer("address", t.stakeContract)} target="_blank" rel="noopener">Staking contract ↗</a></li>}
         <li><a href="/token/">The {t.symbol} page, with every burn and buyback</a></li>
+        <li><a href="/security/">Security: where your things are kept and who can open them</a></li>
       </ul>
       {readAt && (
         <p class="st-foot">
-          Product figures read <time datetime={readAt.toISOString()} data-no-i18n>{readAt.toISOString().slice(0, 16).replace("T", " ")} UTC</time>, and again every five minutes. Hours count the time a computer was running, from its start and pause events.
+          Our records were read <time datetime={readAt.toISOString()} data-no-i18n>{readAt.toISOString().slice(0, 16).replace("T", " ")} UTC</time>, and again every five minutes. Hours count the time a computer was running, from its start and pause events.
         </p>
       )}
     </section>
@@ -165,6 +204,20 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
     margin-bottom: 0.9rem;
   }
 
+  .st-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    column-gap: 1rem;
+  }
+
+  .st-aside {
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+    margin-bottom: 0.9rem;
+  }
+
   .st-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -177,6 +230,14 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
   @media (min-width: 900px) {
     .st-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .st-grid--now {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-grid--now .st-tile__value {
+      font-size: 4.5rem;
     }
   }
 
@@ -208,6 +269,24 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
   .st-tile__note {
     font-size: var(--text-small);
     line-height: 1.5;
+    color: var(--color-ink-soft);
+  }
+
+  .st-tile__source {
+    margin-top: auto;
+    padding-top: 0.9rem;
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .st-tile__source--chain {
+    color: var(--color-rose);
+  }
+
+  .st-text {
+    max-width: 44rem;
+    margin-bottom: 1.1rem;
+    line-height: 1.65;
     color: var(--color-ink-soft);
   }
 

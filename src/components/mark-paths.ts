@@ -1,7 +1,7 @@
 /**
  * The Cubs mark, as path data.
  *
- * Traced from the owner's artwork — a white glass-like form with a vertical slot
+ * Traced from the logo artwork — a white glass-like form with a vertical slot
  * down its lower half — by taking the PNG's own alpha channel and running it
  * through potrace. Tracing the alpha rather than the pixels matters: the artwork
  * is white on transparent, so the pixels carry no shape against a light

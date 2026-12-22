@@ -1,6 +1,6 @@
 ---
 /**
- * Legal pages, one template (spec section 12).
+ * Legal pages, one template.
  *
  * The words live in `src/data/legal.ts` and say only what the product does. The layout is the same ruled, numbered
  * document as the pricing page: the clause number in the left column, the clause beside it, and the legal documents
@@ -23,12 +23,13 @@ export function getStaticPaths() {
 
 const { kind } = Astro.props;
 const doc = docs[kind];
-const current = `/${kind}/` as "/legal/" | "/privacy/" | "/terms/";
+const current = `/${kind}/` as "/legal/" | "/privacy/" | "/terms/" | "/refunds/";
 
-/* The other two documents, offered as "read next". */
+/* The other legal documents, offered as "read next". */
 const others = [
   { href: "/privacy/", title: "Privacy", note: "What is collected and how long it is kept." },
   { href: "/terms/", title: "Terms", note: "Acceptable use, billing and liability." },
+  { href: "/refunds/", title: "Refunds", note: "Purchases of credit are final, and the exceptions." },
   { href: "/legal/", title: "Legal notice", note: "Who operates the service and how to reach them." },
   { href: "/licenses/", title: "Licenses", note: "The open-source packages that ship here." },
 ].filter((item) => item.href !== current);

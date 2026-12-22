@@ -100,7 +100,8 @@ export function wireChanges(): void {
       const pr = button("Open pull request", "", () => askPr());
       const drop = button("Discard", "wb-btn--danger", () => void discard());
       push.hidden = !repo.hasRemote;
-      pr.hidden = !repo.github;
+      /* A pull request needs an account connected on the GitHub page, which is there only once GitHub is switched on. */
+      pr.hidden = !repo.github || !document.querySelector('[data-wb="github"]');
       const sync = () => {
         all.checked = picked.size === repo.files.length;
         all.indeterminate = picked.size > 0 && !all.checked;

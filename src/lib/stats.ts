@@ -4,10 +4,18 @@
  * Hours are worked out from machine_events, because that is where every start, resume and pause is recorded: each
  * `started` or `resumed` runs until the computer's next event, and the last one runs until now only if the computer is
  * running now. Nothing is estimated or rounded up; a figure the database cannot give is left out, not guessed.
+ *
+ * The totals count our own account too, and the page says so. The two figures about use now leave it out, because they
+ * answer "is anyone using it?".
  */
 import type { Pool } from "pg";
+import { ownerEmails } from "./billing/owner.ts";
 
 export type ProductStats = {
+  /** Accounts with a computer that ran at any time in the last seven days. Ours are not counted. */
+  activeAccounts: number;
+  /** Computers running when the figures were read. Ours are not counted. */
+  computersOn: number;
   /** Accounts that exist now (deleted accounts are not counted). */
   accounts: number;
   /** Every computer ever created, deleted ones included. */
@@ -20,22 +28,32 @@ export type ProductStats = {
   at: string;
 };
 
+/** $1: the addresses of our own accounts, lower case (`CUBS_OWNER_EMAILS`). */
 export const STATS_SQL = `
 WITH ev AS (
-  SELECT m.kind, m.at, c.status,
+  SELECT m.kind, m.at, c.status, c.user_id,
          lead(m.at) OVER (PARTITION BY m.computer_id ORDER BY m.at, m.id) AS next_at
   FROM machine_events m
   JOIN computers c ON c.id = m.computer_id
+),
+runs AS (
+  SELECT user_id, at, coalesce(next_at, CASE WHEN status = 'running' THEN now() END) AS ended_at
+  FROM ev WHERE kind IN ('started', 'resumed')
+),
+customers AS (
+  SELECT id FROM users WHERE deleted_at IS NULL AND lower(email) <> ALL ($1::text[])
 )
 SELECT
+  (SELECT count(DISTINCT r.user_id) FROM runs r JOIN customers u ON u.id = r.user_id
+    WHERE r.ended_at > now() - interval '7 days') AS active_accounts,
+  (SELECT count(*) FROM computers c JOIN customers u ON u.id = c.user_id WHERE c.status = 'running') AS computers_on,
   (SELECT count(*) FROM users WHERE deleted_at IS NULL) AS accounts,
   (SELECT count(*) FROM computers) AS computers_made,
-  (SELECT coalesce(sum(extract(epoch FROM coalesce(next_at, CASE WHEN status = 'running' THEN now() END) - at)), 0)
-     FROM ev WHERE kind IN ('started', 'resumed')) AS running_seconds,
+  (SELECT coalesce(sum(extract(epoch FROM ended_at - at)), 0) FROM runs) AS running_seconds,
   (SELECT count(*) FROM payments WHERE status = 'paid') AS paid_topups,
   now() AS read_at`;
 
-type Row = { accounts: unknown; computers_made: unknown; running_seconds: unknown; paid_topups: unknown; read_at: unknown };
+type Row = { active_accounts: unknown; computers_on: unknown; accounts: unknown; computers_made: unknown; running_seconds: unknown; paid_topups: unknown; read_at: unknown };
 
 const count = (v: unknown): number => {
   const n = Number(v);
@@ -45,6 +63,8 @@ const count = (v: unknown): number => {
 export function rowToStats(row: Row): ProductStats {
   const at = row.read_at instanceof Date ? row.read_at : new Date(String(row.read_at));
   return {
+    activeAccounts: count(row.active_accounts),
+    computersOn: count(row.computers_on),
     accounts: count(row.accounts),
     computersMade: count(row.computers_made),
     computerHours: Math.floor(count(row.running_seconds) / 3600),
@@ -54,7 +74,7 @@ export function rowToStats(row: Row): ProductStats {
 }
 
 export async function readProductStats(pool: Pool): Promise<ProductStats> {
-  const { rows } = await pool.query<Row>(STATS_SQL);
+  const { rows } = await pool.query<Row>(STATS_SQL, [[...ownerEmails()]]);
   return rowToStats(rows[0]);
 }
 

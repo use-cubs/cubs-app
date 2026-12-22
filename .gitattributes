@@ -1,6 +1,7 @@
 # Files read on Linux by programs that take a carriage return as part of the line: keep them LF in every checkout.
 machine/*.conf text eol=lf
 machine/*.sh text eol=lf
+machine/*.nft text eol=lf
 deploy/*.sh text eol=lf
 desktop/mac/*.sh text eol=lf
 desktop/mac/*.py text eol=lf
