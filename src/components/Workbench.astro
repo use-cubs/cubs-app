@@ -226,7 +226,8 @@ const stopped = "This computer is not running. Start it, then come back here.";
   .wb-switch input { flex: none; width: 1.05rem; height: 1.05rem; margin: 0.15rem 0 0; accent-color: var(--wb-mark); }
   .wb-switch b { display: block; font-weight: 500; color: var(--color-ink); }
 
-  .wb-dlg { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; background: var(--a-card); color: var(--color-ink); border: 1px solid var(--a-line); border-radius: 12px; }
+  /* Placed in the middle here, because the site's reset takes away the browser's own `margin: auto` (see .ask in global.css). */
+  .wb-dlg { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; background: var(--a-card); color: var(--color-ink); border: 1px solid var(--a-line); border-radius: 12px; }
   .wb-dlg::backdrop { background: rgb(0 0 0 / 62%); }
   .wb-dlg__in { display: grid; gap: 1rem; padding: 1.35rem; }
   .wb-dlg__title { margin: 0; font-size: 1.1rem; font-weight: 500; }
