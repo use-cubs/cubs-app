@@ -19,6 +19,8 @@ export const dollars = (micro: number) => {
   const usd = micro / 1e6;
   return `$${usd.toFixed(usd === 0 || usd >= 0.01 ? 2 : 4)}`;
 };
+/** What the limit's field shows. The server keeps whole cents. */
+const inField = (micro: number | null) => (micro === null ? "" : (micro / 1e6).toFixed(2));
 const gigabytes = (mb: number) => `${(mb / 1024).toFixed(mb < 10240 ? 1 : 0)} GB`;
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((100 * part) / whole)}%` : "0%");
 
@@ -76,7 +78,7 @@ export function wireUsage(): void {
       drawSpend();
       if (document.activeElement !== pick) pick.value = String(shown.idlePauseMinutes ?? "");
       sayIdle();
-      if (document.activeElement !== usd) usd.value = shown.limit.limitMicro === null ? "" : String(shown.limit.limitMicro / 1e6);
+      if (document.activeElement !== usd) usd.value = inField(shown.limit.limitMicro);
       off.hidden = shown.limit.limitMicro === null;
       if (limitSay.textContent === "" && shown.limit.limitMicro !== null) say(limitSay, `${dollars(shown.limit.spentMicro)} of ${dollars(shown.limit.limitMicro)} spent today.`);
     }
@@ -122,7 +124,7 @@ export function wireUsage(): void {
       if (!got.ok) return say(limitSay, got.error.message, "bad");
       const { limitMicro, spentMicro } = got.data.limit;
       if (shown) shown.limit = got.data.limit;
-      usd.value = limitMicro === null ? "" : String(limitMicro / 1e6);
+      usd.value = inField(limitMicro);
       say(limitSay, limitMicro === null ? "No limit." : spentMicro >= limitMicro ? `Saved. You have already spent ${dollars(spentMicro)} today, so your computers will be paused within a minute.` : `Saved. ${dollars(spentMicro)} of ${dollars(limitMicro)} spent today.`);
       off.hidden = limitMicro === null;
       if (shown) drawSpend();

@@ -198,6 +198,7 @@ const stopped = "This computer is not running. Start it, then come back here.";
   .wb-empty { padding: 2.25rem 1rem; border: 1px dashed var(--a-line); border-radius: 10px; text-align: center; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
   .wb-empty p { max-width: 30rem; margin: 0 auto; }
   .wb-empty .wb-btn { margin-top: 1rem; }
+  .wb-empty .wb-status { margin-top: 0.75rem; }
   .wb-list { display: grid; gap: 0.6rem; }
   .wb-list:empty { display: none; }
   .wb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; min-width: 0; padding: 0.7rem 0.9rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 10px; }
@@ -274,7 +275,7 @@ const stopped = "This computer is not running. Start it, then come back here.";
 
   /* database and domains */
   .wb-copy { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-page); overflow: hidden; }
-  .wb-copy code { flex: 1; min-width: 0; padding: 0.55rem 0.75rem; font-size: var(--text-small); overflow-wrap: anywhere; }
+  .wb-copy code { flex: 1; min-width: 0; padding: 0.55rem 0.75rem; font-size: var(--text-small); word-break: break-all; }
   .wb-copy button { flex: none; padding: 0 0.85rem; border: 0; border-left: 1px solid var(--a-line); background: var(--a-head); font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
   .wb-copy button:hover { color: var(--color-ink); }
   .wb-table { width: 100%; border-collapse: collapse; font-size: var(--text-small); }
