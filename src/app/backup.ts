@@ -10,7 +10,7 @@ import { relayHttp } from "./relay-route.ts";
 /** What to tell a person for each way asking can fail. Nothing here names a server or a path. */
 export function explainBackup(status: number, error: string | undefined): string {
   if (error === "busy" || status === 429) return "A backup is already being made. Try again when it is done.";
-  if (error === "unsupported" || status === 501) return "This computer was made before backups existed. Create a new computer to use them.";
+  if (error === "unsupported" || status === 501) return "This computer was made before backups existed. Pause it and start it again to use them.";
   if (error === "not_running" || status === 409) return "Start the computer first. A backup reads its disk.";
   if (error === "signed_out" || status === 401) return "You are signed out. Sign in again.";
   if (error === "unreachable" || status === 0 || status === 503) return "The computer did not answer. Try again in a moment.";

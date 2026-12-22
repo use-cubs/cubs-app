@@ -74,7 +74,7 @@ export function stateLine(state: AgentState, signIn: SignIn): string {
 /** Why the computer could not be asked, in words for the banner above the list. */
 export function whyUnknown(status: number, error: string | undefined): string {
   if (error === "not_running" || status === 409) return "Start this computer to see which agents are installed and to install one.";
-  if (error === "unsupported" || status === 501) return "This computer was made before the agent check existed, so what is installed cannot be shown. Install and Run still work. Create a new computer to get the check.";
+  if (error === "unsupported" || status === 501) return "This computer was made before the agent check existed, so what is installed cannot be shown. Install and Run still work. Pause it and start it again to get the check.";
   if (error === "signed_out" || status === 401) return "Sign in again to see which agents are installed.";
   if (status === 0 || error === "unreachable") return "The computer did not answer. Check your connection, then press Check again.";
   return "Could not tell which agents are installed. Press Check again in a moment.";

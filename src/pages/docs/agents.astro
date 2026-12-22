@@ -37,8 +37,8 @@ const toc = [
 
   <h2 id="install" class="docs__h2">Install and run</h2>
   <p class="docs__p">
-    Open a computer and choose <strong>Agents &amp; Tools</strong>. Each agent shows what is true on that computer:
-    <strong>Not installed</strong> with an <strong>Install</strong> button, or <strong>Installed</strong> with a
+    Open a computer and choose <strong>Agents &amp; Tools</strong>. Each agent shows what is true on that computer:{" "}
+    <strong>Not installed</strong> with an <strong>Install</strong> button, or <strong>Installed</strong> with a{" "}
     <strong>Run</strong> button. {brand.name} asks the computer itself, so an agent you installed by hand in a terminal shows as
     installed too.
   </p>
@@ -52,7 +52,7 @@ const toc = [
   <p class="docs__p">
     A new computer installs Claude Code and Codex by itself on its first start, in the background, with the same vendor
     commands. They turn to <strong>Installed</strong> within a few minutes; sign in to the one you use from its row. If
-    one does not appear, its row still has <strong>Install</strong>, and what happened is in
+    one does not appear, its row still has <strong>Install</strong>, and what happened is in{" "}
     <code>~/.local/state/cubs/first-boot-agents.log</code>.
   </p>
   <ul class="docs__points">
@@ -73,19 +73,17 @@ const toc = [
   <ul class="docs__points">
     <li><strong>agent-browser</strong> is a headless browser your agent drives from the terminal: it opens pages, clicks,
     fills forms, reads text and takes screenshots. Install puts it in <code>~/.local/bin</code> and then downloads Chrome
-    for it once, about 400 MB of disk in <code>~/.agent-browser</code>. To show your agent how to use it, have it run
+    for it once, about 400 MB of disk in <code>~/.agent-browser</code>. To show your agent how to use it, have it run{" "}
     <code>agent-browser skills get core</code>.</li>
-    <li><strong>Foundry</strong> is the toolkit for Solidity smart contracts: <code>forge</code> builds and tests,
+    <li><strong>Foundry</strong> is the toolkit for Solidity smart contracts: <code>forge</code> builds and tests,{" "}
     <code>cast</code> talks to a chain, <code>anvil</code> runs a local chain and <code>chisel</code> is a Solidity
     shell. Install runs Foundry's installer and then <code>foundryup</code>, which puts them in <code>~/.foundry/bin</code>.
     Run <code>foundryup</code> again to update.</li>
   </ul>
   <p class="docs__p">
-    Both need a computer created on or after 19 December 2026, which carries Chrome's system libraries and has
-    <code>~/.foundry/bin</code> on its path. On an older computer, run <code>agent-browser install --with-deps</code> after
-    each start, since anything installed with <code>apt</code> is gone after a pause, and add Foundry to your path once:
+    Both need Chrome's system libraries and <code>~/.foundry/bin</code> on the path, which computers have had since
+    19 December 2026. If yours is older, pause it and start it again once; your files are kept.
   </p>
-  <pre tabindex="0"><code>echo 'export PATH="$PATH:$HOME/.foundry/bin"' &gt;&gt; ~/.bashrc</code></pre>
 
   <h2 id="failed" class="docs__h2">If an install does not finish</h2>
   <p class="docs__p">
@@ -103,7 +101,7 @@ const toc = [
   <p class="docs__p">
     Every terminal on a computer is the same user in the same home folder, whichever screen it is on. Sign an agent in once and
     every terminal, on every screen, uses that account. The row shows <em>Signed in</em> for Claude Code and Codex, whose vendors
-    name the file the sign-in lives in; for an agent you gave an API key through the Install window it shows
+    name the file the sign-in lives in; for an agent you gave an API key through the Install window it shows{" "}
     <em>API key saved</em> with the variable's name, never the key. For the other agents the page does not claim to know.
   </p>
   <p class="docs__p">
@@ -134,7 +132,7 @@ export CODEX_HOME=~/.codex-second &amp;&amp; codex login &amp;&amp; codex</code>
 
   <h2 id="tools" class="docs__h2">Your usual tools</h2>
   <p class="docs__p">
-    It is a normal Linux machine, so your usual setup works: a package manager, language runtimes,
+    It is a normal Linux machine, so your usual setup works: a package manager, language runtimes,{" "}
     <code>git</code>, a database running locally for tests. Install what a project needs the same way you
     would on any server. What the agent builds, you can run right there, in a terminal of its own.
   </p>

@@ -49,6 +49,7 @@ export function wireRepos(): void {
   let terms: Listed[] = [];
   let limit = MAX_TERMINALS;
   let reading = false;
+  let again = false;
   /** Repos folded shut by the person; everything else is open. */
   const folded = new Set<string>();
   /** Who git commits as on this computer, read from its `.gitconfig`; null when it has none. */
@@ -234,7 +235,12 @@ export function wireRepos(): void {
 
   /** Read `~/repos` and keep the folders that hold a `.git`. A computer that has no `repos` folder is asked nothing more. */
   async function refresh(): Promise<void> {
-    if (!running || !computerId || reading || demo) return;
+    if (!running || !computerId || demo) return;
+    /* Asked while already reading, for example right after a clone: what is being read may be from before it, so read once more. */
+    if (reading) {
+      again = true;
+      return;
+    }
     reading = true;
     try {
       const home = await ask(computerId, "files", "");
@@ -265,6 +271,10 @@ export function wireRepos(): void {
       draw();
     } finally {
       reading = false;
+      if (again) {
+        again = false;
+        void refresh();
+      }
     }
   }
 

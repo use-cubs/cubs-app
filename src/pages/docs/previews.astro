@@ -24,7 +24,7 @@ const toc = [
 >
   <h2 id="start" class="docs__h2">Run a dev server</h2>
   <p class="docs__p">
-    Press the sliders button beside <em>Create terminal</em>, choose <em>Dev server</em>, give it a name such as
+    Press the sliders button beside <em>Create terminal</em>, choose <em>Dev server</em>, give it a name such as{" "}
     <em>asok</em>, pick the repo's folder and the command (<code>npm run dev</code> is offered). The terminal opens in the
     repo, types the command, and keeps the server running when you hide the pane or close the page. It is listed under the
     repo in the sidebar by the name you gave it; rename it from the pane's menu, end it from the sidebar.
@@ -42,14 +42,14 @@ const toc = [
 
   <h2 id="ports" class="docs__h2">Open a port on your computer</h2>
   <p class="docs__p">
-    A terminal that runs a server shows its port in the sidebar. The globe button on that row gives the line that brings
-    the port to <code>localhost</code> on your own computer, through the same SSH as the editors (set it up once, as in
+    A terminal that runs a server shows its port in the sidebar. The globe button on that row opens it in a browser tab that
+    only you can see, or gives the line that brings the port to <code>localhost</code> on your own computer, through the same SSH as the editors (set it up once, as in{" "}
     <a href="/docs/ssh/">SSH</a>):
   </p>
   <pre tabindex="0"><code>ssh -N -L 5173:localhost:5173 cubs-{brand.exampleMachineName.replace(/^cubs-/, "")}</code></pre>
   <p class="docs__p">
     Keep it running and open <code>http://localhost:5173</code>. If that port is taken on your computer, change the first
-    number. VS Code and Cursor, connected over SSH, forward a port for you when the server starts. The server is never put
-    on a public address: only your SSH key reaches it.
+    number. VS Code and Cursor, connected over SSH, forward a port for you when the server starts. The server stays
+    private unless you give it a domain of its own.
   </p>
 </DocsLayout>

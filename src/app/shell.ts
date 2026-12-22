@@ -51,7 +51,8 @@ function closeSidebarOnPhone(): void {
 }
 
 /* The pages that replace the workspace: they get the bar with the computer's name and a way back. */
-const ABOUT_THE_COMPUTER = new Set(["machine", "keys"]);
+const WORKBENCH = ["changes", "github", "database", "domains", "secrets", "usage"];
+const ABOUT_THE_COMPUTER = new Set(["machine", "keys", ...WORKBENCH]);
 
 /**
  * Show one view and hide the rest. A name with no view behind it does nothing, so a stray `data-panel` can never leave
@@ -75,6 +76,8 @@ export function showView(name: string): void {
     if (on) control.setAttribute("aria-current", "page");
     else control.removeAttribute("aria-current");
   }
+  /* The workbench pages (wb-core.ts) read what they show when they are opened. */
+  document.dispatchEvent(new CustomEvent("cubs:view", { detail: name }));
 }
 
 /** Show a page and remember it in the address, as a click on a menu entry does. */
@@ -117,7 +120,7 @@ export function openSettings(tab?: string): void {
    after a key is added or a computer is started, returns to it instead of the first page. The computer itself is already
    in the address as ?c=. The form that makes a computer and the sign-in note are not remembered: they depend on the account,
    not on a choice. The default page leaves the address clean. */
-const REMEMBERED = new Set(["machine", "keys", "billing", "settings"]);
+const REMEMBERED = new Set(["machine", "keys", "billing", "settings", ...WORKBENCH]);
 
 function remember(view: string, tab?: string): void {
   if (!REMEMBERED.has(view)) {

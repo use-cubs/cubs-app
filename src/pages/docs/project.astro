@@ -1,0 +1,99 @@
+---
+/** Docs — Project tools: the six pages under Project in the app's sidebar (src/components/Workbench.astro). */
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+const toc = [
+  { label: "Changes", href: "#changes" },
+  { label: "GitHub", href: "#github" },
+  { label: "Database", href: "#database" },
+  { label: "Domains", href: "#domains" },
+  { label: "Secrets", href: "#secrets" },
+  { label: "Usage", href: "#usage" },
+];
+---
+
+<DocsLayout
+  heading="Project tools"
+  path="/docs/project/"
+  description="Review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
+  lead="Open a computer and look under Project in the sidebar. These pages do the work around the code: checking it, sending it to GitHub, and putting it online."
+  toc={toc}
+  next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
+  related={{ title: "Repos and worktrees", note: "Add a repo and work on two branches at once.", href: "/docs/repos/" }}
+>
+  <p class="docs__p">
+    On a computer made before 19 December 2026, pause it and start it again once: that brings it to the current version, and
+    your files are kept.
+  </p>
+
+  <h2 id="changes" class="docs__h2">Changes</h2>
+  <p class="docs__p">
+    <em>Changes</em> shows every file that differs from the last commit in the repos on this computer, with the lines that
+    were added and removed. Tick the files you want, write what changed, and
+    press <em>Commit</em>, <em>Commit and push</em> or <em>Open pull request</em>. A pull request gets a branch of its own.
+  </p>
+  <p class="docs__p">
+    <em>Discard</em> puts the ticked files back as they were. A copy of what you discarded stays
+    in <code>~/.cubs/discarded</code> for a week.
+  </p>
+
+  <h2 id="github" class="docs__h2">GitHub</h2>
+  <p class="docs__p">
+    To connect, press <em>Connect GitHub</em> and choose on GitHub which repos Cubs may use. They are then listed here, and
+    one press clones any of them into your repos folder. <em>Changes</em> can then push without a key. You can change the
+    choice on GitHub at any time, or press <em>Disconnect</em>.
+  </p>
+  <p class="docs__p">
+    Agents cannot push until you turn on <em>Let agents on this computer push</em>. That keeps a GitHub key on the computer,
+    which anything running there can use, for the repos you chose. <code>git push</code> then works in every terminal,
+    and <code>cubs-pr</code> opens a pull request:
+  </p>
+  <pre tabindex="0"><code>cubs-pr "Fix sign-in on Safari" "Sets the cookie before the redirect."</code></pre>
+
+  <h2 id="database" class="docs__h2">Database</h2>
+  <p class="docs__p">
+    <em>Create database</em> sets up Postgres 17 on the computer. Only programs on that computer can reach it, and they find
+    its address in <code>DATABASE_URL</code>. The data is on the computer's disk, so it is still there after a pause, and the
+    database starts again with the computer.
+  </p>
+  <p class="docs__p">
+    <em>Back up now</em> writes a dump to <code>~/backups</code>. Deleting the computer deletes the database and its backups,
+    so download one first if you need it.
+  </p>
+
+  <h2 id="domains" class="docs__h2">Domains</h2>
+  <p class="docs__p">
+    Show a website that runs on your computer at an address you own. Enter the domain and the port, make the DNS records the
+    page shows, and press <em>Check now</em>. The HTTPS certificate is made on the first visit.
+  </p>
+  <p class="docs__p">
+    The website is public, and it is online while the computer runs and something answers on the port. An account can have
+    five domains.
+  </p>
+
+  <h2 id="secrets" class="docs__h2">Secrets</h2>
+  <p class="docs__p">
+    Save an API key once and every computer you have gets it: running ones right away, paused ones when they start. New
+    terminals and agents find it under the name you gave, such as <code>OPENAI_API_KEY</code>. In a terminal that is already
+    open, run <code>source ~/.cubs/secrets.env</code>.
+  </p>
+  <p class="docs__p">
+    Values are encrypted in our database and the app never shows them again. On your computers they are in a file, because
+    your programs need to read them, so anything that runs there can too.
+  </p>
+
+  <h2 id="usage" class="docs__h2">Usage</h2>
+  <p class="docs__p">
+    CPU, memory and disk are read every five minutes and kept for seven days. Below them is what you spent on each of the
+    last 14 days, on all your computers.
+  </p>
+  <p class="docs__p">
+    <em>Pause when idle</em> pauses the computer after its terminals have been quiet for 30 minutes, 1, 2 or 4 hours. A dev
+    server, a program still running, an SSH connection, a schedule or a domain keeps it on, and the page says which. An agent
+    that is waiting for your answer does not.
+  </p>
+  <p class="docs__p">
+    <em>Daily limit</em> pauses all your computers when the day's spending reaches the amount you set. The day starts at 00:00
+    UTC, and paused disks still cost their small rate. Both are off until you turn them on.
+  </p>
+</DocsLayout>

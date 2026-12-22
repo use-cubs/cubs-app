@@ -52,7 +52,7 @@ cat ~/.ssh/id_ed25519.pub</code></pre>
 
   <h2 id="config" class="docs__h2">The config entry</h2>
   <p class="docs__p">
-    The Machine page shows this entry with your computer's names filled in, and a Copy button. Add it to
+    The Machine page shows this entry with your computer's names filled in, and a Copy button. Add it to{" "}
     <code>~/.ssh/config</code> once. The computer called <code>{brand.exampleMachineName.replace(/^cubs-/, "")}</code> looks like this:
   </p>
   <pre tabindex="0"><code>{`Host cubs-${brand.exampleMachineName.replace(/^cubs-/, "")}
@@ -82,7 +82,7 @@ cat ~/.ssh/id_ed25519.pub</code></pre>
 
   <h2 id="how" class="docs__h2">How it connects</h2>
   <p class="docs__p">
-    A computer has no public SSH port. Your ssh connects to the gateway at <code>{brand.sshGateway.host}</code>, port
+    A computer has no public SSH port. Your ssh connects to the gateway at <code>{brand.sshGateway.host}</code>, port{" "}
     <code>{brand.sshGateway.port}</code>, signs in with your key, and asks for a connection to your computer. The gateway
     checks that the key is on that computer and that the computer is running, then carries the connection through. It never
     opens a shell and cannot read what you type: the encryption runs from your ssh to the computer's own sshd, which checks
@@ -100,6 +100,6 @@ cat ~/.ssh/id_ed25519.pub</code></pre>
     <li><strong><code>Permission denied (publickey)</code> at the gateway.</strong> The key ssh offered is not on any computer. Check that the key you pasted is the one in <code>IdentityFile</code>, or add <code>IdentityFile ~/.ssh/id_ed25519</code> to the entry.</li>
     <li><strong><code>channel open failed</code>.</strong> The gateway refused the computer: it is not running, the key is not on that computer, or the <code>HostName</code> is not the one the Machine page shows.</li>
     <li><strong>A notice that the connection is not using a post-quantum key exchange.</strong> Newer OpenSSH prints it for the gateway, which does not offer one yet. The gateway only carries your connection to the computer, and that connection is encrypted between your ssh and the computer's own sshd.</li>
-    <li><strong>A computer made before SSH existed.</strong> It cannot take keys from outside. Back up its files, make a new computer and copy them across.</li>
+    <li><strong>A computer made before SSH existed.</strong> It cannot take keys from outside. Pause it and start it again to update it; your files are kept.</li>
   </ul>
 </DocsLayout>

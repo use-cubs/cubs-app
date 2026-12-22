@@ -34,7 +34,7 @@ export const prerender = true;
 
   <article class="recipes">
     <p class="recipes__setup">
-      Every command below uses <code>$ORIGIN</code> for the deployment address. Set it once in your shell:
+      Every command below uses <code>$ORIGIN</code> for the deployment address. Set it once in your shell:{" "}
       <code>ORIGIN=https://your-domain.example</code>
     </p>
 
@@ -60,7 +60,7 @@ open &quot;$(grep -o 'http[^ ]*token=[^ ]*' server.log | tail -1)&quot;</code></
 
       <p class="recipe__note">
         The callback sets <code>cubs_session</code>, an HttpOnly cookie. Every request below carries it,
-        which is what <code>-b jar.txt</code> is for. Requests without it answer
+        which is what <code>-b jar.txt</code> is for. Requests without it answer{" "}
         <code>401 unauthenticated</code>.
       </p>
     </section>
@@ -78,7 +78,7 @@ open &quot;$(grep -o 'http[^ ]*token=[^ ]*' server.log | tail -1)&quot;</code></
 
       <p class="recipe__note">
         The name must be a valid hostname: letters, digits and hyphens. <code>vcpus</code> is 2, 4, 6 or 8,
-        and the price per hour comes from the vCPU count. The response includes the
+        and the price per hour comes from the vCPU count. The response includes the{" "}
         <code>id</code> used by every later call.
       </p>
 
@@ -97,7 +97,7 @@ open &quot;$(grep -o 'http[^ ]*token=[^ ]*' server.log | tail -1)&quot;</code></
 
       <p class="recipe__note">
         Both take no body. The balance is checked on every metering pass; when it cannot cover the time
-        being billed the machine pauses itself and the event is recorded with the reason
+        being billed the machine pauses itself and the event is recorded with the reason{" "}
         <code>credit_exhausted</code>.
       </p>
     </section>
@@ -154,7 +154,7 @@ curl $ORIGIN/status/      # the same report, for a person</code></pre>
       <p class="recipe__note">
         The check that matters is <code>metering</code>. If the ticker has not completed a pass in three
         intervals, a running machine is not being charged, and health answers <code>503</code> with that
-        sentence. A status page that only tests the HTTP listener would have said
+        sentence. A status page that only tests the HTTP listener would have said{" "}
         <code>ok</code> throughout.
       </p>
     </section>

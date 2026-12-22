@@ -9,10 +9,10 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 | Folder | What it is |
 | --- | --- |
 | `src/pages`, `src/components`, `src/content`, `src/styles` | The website and docs: landing pages, pricing, comparisons, guides, news. Astro + Tailwind. |
-| `src/app` | The app's client code: terminals, panes, file browser, repos, Agents & Tools, hotkeys. |
+| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Database, Usage, Agents & Tools, hotkeys. |
 | `machine` | What runs on every Cubs computer: the image (`Dockerfile`), and the daemon that serves terminals, files, previews and backups. |
 | `desktop/mac` | The Mac app (Electron). Also at [use-cubs/cubs-mac](https://github.com/use-cubs/cubs-mac). |
-| `contracts` | `CubsPaymentSplitter`, the contract that will take $CUBS payments: 25% burned, 75% to the Cubs wallet. Not deployed yet. |
+| `contracts` | `CubsPaymentSplitter`, the contract that takes $CUBS payments: 25% burned, 75% to the Cubs wallet. Its address is `payContract` in `brand.config.ts`. |
 | `brand.config.ts` | Name, links, prices and the $CUBS token details, in one place. |
 
 ## What is not in this repo yet

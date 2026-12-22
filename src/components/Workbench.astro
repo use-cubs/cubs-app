@@ -1,0 +1,313 @@
+---
+/**
+ * Six pages of the open computer: Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
+ *
+ * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
+ */
+interface Props {
+  machine: { id: string; name: string };
+  running: boolean;
+  /** Whether the owner has set up GitHub on this deployment. */
+  github: boolean;
+}
+const { machine, running, github } = Astro.props;
+const stopped = "This computer is not running. Start it, then come back here.";
+---
+
+<section class="wb" data-view="changes" data-wb="changes" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-changes-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-changes-h">Changes</h2>
+        <p class="wb__sub">What is different since the last commit, file by file. Keep it, or put it back.</p>
+      </div>
+      <button class="wb-btn" type="button" data-wb-refresh>Refresh</button>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    <div class="wb-repos" data-ch-repos role="group" aria-label="Repos"></div>
+    <div data-ch-body></div>
+    <dialog class="wb-dlg" data-ch-discard aria-labelledby="wb-dis-h">
+      <form method="dialog" class="wb-dlg__in">
+        <h3 class="wb-dlg__title" id="wb-dis-h" data-ch-discard-title>Discard changes?</h3>
+        <p class="wb-dlg__text">Changed and deleted files go back to the last commit. New files are removed. Cubs keeps a copy in <code>~/.cubs/discarded</code> for 7 days.</p>
+        <div class="wb-dlg__acts"><button class="wb-btn" value="no">Keep them</button><button class="wb-btn wb-btn--danger" value="yes">Discard</button></div>
+      </form>
+    </dialog>
+    <dialog class="wb-dlg" data-ch-pr aria-labelledby="wb-pr-h">
+      <form class="wb-dlg__in" data-ch-pr-form novalidate>
+        <h3 class="wb-dlg__title" id="wb-pr-h">Open a pull request</h3>
+        <label class="wb-field"><span>Title</span><input name="title" maxlength="200" required autocomplete="off" /></label>
+        <label class="wb-field"><span>Description</span><textarea name="body" rows="4" maxlength="20000"></textarea></label>
+        <label class="wb-field"><span>Branch</span><input name="branch" class="wb-mono" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+        <p class="wb-status" data-ch-pr-status role="status" aria-live="polite"></p>
+        <div class="wb-dlg__acts"><button class="wb-btn" type="button" data-ch-pr-close>Cancel</button><button class="wb-btn wb-btn--main" type="submit">Commit, push and open</button></div>
+      </form>
+    </dialog>
+  </div>
+</section>
+
+{
+  github && (
+    <section class="wb" data-view="github" data-wb="github" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-github-h">
+      <div class="wb__in">
+        <header class="wb__head">
+          <div>
+            <h2 class="wb__title" id="wb-github-h">GitHub</h2>
+            <p class="wb__sub">Sign in once. Then clone your repos, push, and open pull requests without setting up a key.</p>
+          </div>
+        </header>
+        <p class="wb-note" data-wb-note role="status" hidden></p>
+        <div class="wb-list" data-gh-body></div>
+      </div>
+    </section>
+  )
+}
+
+<section class="wb" data-view="database" data-wb="database" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-db-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-db-h">Database</h2>
+        <p class="wb__sub">Postgres on this computer. The data stays when the computer is paused.</p>
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    <div data-db-body></div>
+    <dialog class="wb-dlg" data-db-remove aria-labelledby="wb-dbr-h">
+      <form class="wb-dlg__in" data-db-remove-form novalidate>
+        <h3 class="wb-dlg__title" id="wb-dbr-h">Delete the database?</h3>
+        <p class="wb-dlg__text">Every table and row on {machine.name} is removed. Backups in <code>~/backups</code> stay.</p>
+        <label class="wb-field"><span>Type delete to go on</span><input name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+        <p class="wb-status" data-db-remove-status role="status" aria-live="polite"></p>
+        <div class="wb-dlg__acts"><button class="wb-btn" type="button" data-db-remove-close>Cancel</button><button class="wb-btn wb-btn--danger" type="submit">Delete database</button></div>
+      </form>
+    </dialog>
+  </div>
+</section>
+
+<section class="wb" data-view="domains" data-wb="domains" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-dom-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-dom-h">Domains</h2>
+        <p class="wb__sub">Show a website that runs on {machine.name} at your own address, with HTTPS.</p>
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden></p>
+    <form class="wb-card wb-add" data-dom-form novalidate>
+      <label class="wb-field wb-field--grow"><span>Domain</span><input name="domain" class="wb-mono" placeholder="shop.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" /></label>
+      <label class="wb-field wb-field--port"><span>Port</span><input name="port" class="wb-mono" placeholder="3000" inputmode="numeric" maxlength="5" autocomplete="off" /></label>
+      <button class="wb-btn wb-btn--main" type="submit">Add domain</button>
+      <p class="wb-status" data-dom-status role="status" aria-live="polite"></p>
+    </form>
+    <div class="wb-list" data-dom-list></div>
+    <p class="wb-fine">Anyone with the address can open the website. It is online while this computer runs and something answers on the port. A computer with a domain is never paused for being idle.</p>
+  </div>
+</section>
+
+<section class="wb" data-view="secrets" data-wb="secrets" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-sec-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-sec-h">Secrets</h2>
+        <p class="wb__sub">Save an API key once and find it in the terminals of all your computers.</p>
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden></p>
+    <form class="wb-card wb-add" data-sec-form novalidate>
+      <label class="wb-field wb-field--name"><span>Name</span><input name="name" class="wb-mono" placeholder="OPENAI_API_KEY" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+      <label class="wb-field wb-field--grow"><span>Value</span><textarea name="value" class="wb-mono wb-secret" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"></textarea></label>
+      <button class="wb-btn wb-btn--main" type="submit">Save</button>
+      <p class="wb-status" data-sec-status role="status" aria-live="polite"></p>
+    </form>
+    <div class="wb-list" data-sec-list></div>
+    <p class="wb-fine">Values are encrypted here and never shown again. On your computers they are in <code>~/.cubs/secrets.env</code>, where your programs and agents can read them. Terminals that are already open see a change after you run <code>source ~/.cubs/secrets.env</code>.</p>
+  </div>
+</section>
+
+<section class="wb" data-view="usage" data-wb="usage" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-use-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-use-h">Usage</h2>
+        <p class="wb__sub">How hard {machine.name} works, what you spend, and when to stop.</p>
+      </div>
+      <div class="wb-seg" role="group" aria-label="Time range">
+        <button type="button" data-use-range="day" aria-pressed="true">24 hours</button>
+        <button type="button" data-use-range="week" aria-pressed="false">7 days</button>
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden></p>
+    <div class="wb-charts" data-use-charts></div>
+    <div class="wb-card" data-use-spend></div>
+    <div class="wb-rules">
+      <form class="wb-card" data-use-idle novalidate>
+        <h3 class="wb-card__title">Pause when idle</h3>
+        <p class="wb-card__text">Pauses {machine.name} when its terminals are quiet and nothing else is running. A dev server, a bot, a schedule or a domain keeps it on.</p>
+        <label class="wb-field"><span>Pause after</span>
+          <select name="minutes"><option value="">Never</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select>
+        </label>
+        <p class="wb-status" data-use-idle-status role="status" aria-live="polite"></p>
+      </form>
+      <form class="wb-card" data-use-limit novalidate>
+        <h3 class="wb-card__title">Daily limit</h3>
+        <p class="wb-card__text">Pauses all your computers when the day's spending reaches this. A day starts at 00:00 UTC. Paused disks still cost their small rate.</p>
+        <div class="wb-inline">
+          <label class="wb-field wb-field--grow"><span>Dollars a day</span><input name="usd" class="wb-mono" inputmode="decimal" placeholder="No limit" maxlength="7" autocomplete="off" /></label>
+          <button class="wb-btn wb-btn--main" type="submit">Save</button>
+          <button class="wb-btn" type="button" data-use-limit-off hidden>Remove</button>
+        </div>
+        <p class="wb-status" data-use-limit-status role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .wb { --wb-mark: #33a872; --wb-add: #7fd3a6; --wb-add-bg: rgb(51 168 114 / 14%); --wb-del: #e39a8f; --wb-del-bg: rgb(210 90 75 / 14%); flex: 1; min-height: 0; overflow-y: auto; background: var(--a-page); color: var(--color-ink); }
+  :root[data-theme="light"] .wb { --wb-mark: #157a49; --wb-add: #0f5f38; --wb-add-bg: #e4f4ea; --wb-del: #96301f; --wb-del-bg: #fbe9e6; }
+  .wb [hidden], .wb[hidden] { display: none !important; }
+  .wb__in { display: grid; gap: 1rem; max-width: 60rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 3vw, 2.25rem) 3rem; align-content: start; }
+  .wb__in > * { min-width: 0; }
+  .wb__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 0.25rem; }
+  .wb__title { margin: 0 0 0.35rem; font-size: 1.75rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; }
+  .wb__sub { margin: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .wb code, .wb-mono { font-family: var(--font-mono); font-size: 0.92em; }
+  .wb-fine { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-faint); overflow-wrap: anywhere; }
+
+  .wb-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.4rem 0.95rem; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-small); line-height: 1.2; text-decoration: none; cursor: pointer; transition: border-color 140ms ease, background 140ms ease; }
+  .wb-btn:hover { border-color: var(--color-ink-faint); }
+  .wb-btn--main { border-color: var(--color-ink); background: var(--color-ink); color: var(--a-page); }
+  .wb-btn--main:hover { border-color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 86%, var(--a-page)); }
+  .wb-btn--danger { color: var(--wb-del); }
+  .wb-btn--danger:hover { border-color: var(--wb-del); background: var(--wb-del-bg); }
+  .wb-btn--small { min-height: 1.85rem; padding: 0.2rem 0.7rem; }
+  .wb-btn:disabled { opacity: 0.5; cursor: default; }
+  .wb :is(button, a, input, textarea, select, summary):focus-visible, .wb-dlg :is(button, input, textarea):focus-visible { outline: 2px solid var(--color-ink-soft); outline-offset: 2px; }
+
+  .wb-note { margin: 0; padding: 0.7rem 0.9rem; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-card); font-size: var(--text-small); line-height: 1.55; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+  .wb-note[data-tone="bad"] { border-color: color-mix(in srgb, var(--wb-del) 55%, var(--a-line)); color: var(--color-ink); }
+  .wb-status { margin: 0; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+  .wb-status:empty { display: none; }
+  .wb-status[data-tone="bad"] { color: var(--wb-del); }
+  .wb-card { display: grid; gap: 0.75rem; align-content: start; min-width: 0; padding: 1rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 10px; }
+  .wb-card__title { margin: 0; font-size: 0.9375rem; font-weight: 500; }
+  .wb-card__text { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
+  .wb-card__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; min-width: 0; }
+  .wb-empty { padding: 2.25rem 1rem; border: 1px dashed var(--a-line); border-radius: 10px; text-align: center; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
+  .wb-empty p { max-width: 30rem; margin: 0 auto; }
+  .wb-empty .wb-btn { margin-top: 1rem; }
+  .wb-list { display: grid; gap: 0.6rem; }
+  .wb-list:empty { display: none; }
+  .wb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; min-width: 0; padding: 0.7rem 0.9rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 10px; }
+  .wb-row__main { flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.15rem; }
+  .wb-row__name { overflow-wrap: anywhere; font-size: var(--text-small); }
+  .wb-row__sub { font-size: var(--text-micro); color: var(--color-ink-faint); overflow-wrap: anywhere; }
+  .wb-tag { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.1rem 0.55rem; border: 1px solid var(--a-line); border-radius: 999px; font-size: var(--text-micro); color: var(--color-ink-soft); white-space: nowrap; }
+  .wb-tag::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--color-ink-faint); }
+  .wb-tag[data-tone="good"]::before { background: var(--wb-mark); }
+  .wb-tag[data-tone="bad"]::before { background: var(--wb-del); }
+
+  .wb-field { display: grid; gap: 0.35rem; min-width: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .wb-field--grow { flex: 1 1 12rem; }
+  .wb-field :is(input, textarea, select) { width: 100%; min-width: 0; padding: 0.55rem 0.75rem; background: var(--a-page); border: 1px solid var(--color-rule-strong); border-radius: 8px; font: inherit; font-size: var(--text-small); color: var(--color-ink); }
+  .wb-field textarea { resize: vertical; line-height: 1.5; min-height: 2.35rem; }
+  .wb-field .wb-mono { font-family: var(--font-mono); }
+  .wb-field ::placeholder { color: var(--color-ink-faint); opacity: 0.8; }
+  .wb-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; }
+  .wb-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+  .wb-add > .wb-status { flex: 1 0 100%; }
+  .wb-field--port { flex: 0 1 6.5rem; }
+  .wb-field--name { flex: 1 1 13rem; max-width: 20rem; }
+  .wb-secret { -webkit-text-security: disc; }
+  .wb-secret:focus { -webkit-text-security: none; }
+  .wb-switch { display: flex; align-items: flex-start; gap: 0.65rem; font-size: var(--text-small); line-height: 1.55; color: var(--color-ink-soft); cursor: pointer; }
+  .wb-switch input { flex: none; width: 1.05rem; height: 1.05rem; margin: 0.15rem 0 0; accent-color: var(--wb-mark); }
+  .wb-switch b { display: block; font-weight: 500; color: var(--color-ink); }
+
+  .wb-dlg { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; background: var(--a-card); color: var(--color-ink); border: 1px solid var(--a-line); border-radius: 12px; }
+  .wb-dlg::backdrop { background: rgb(0 0 0 / 62%); }
+  .wb-dlg__in { display: grid; gap: 1rem; padding: 1.35rem; }
+  .wb-dlg__title { margin: 0; font-size: 1.1rem; font-weight: 500; }
+  .wb-dlg__text { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
+  .wb-dlg__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+
+  /* changes */
+  .wb-repos { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .wb-repos:empty { display: none; }
+  .wb-repo { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-height: 2.1rem; padding: 0.3rem 0.8rem; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-card); font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .wb-repo:hover { color: var(--color-ink); border-color: var(--color-ink-faint); }
+  .wb-repo[aria-pressed="true"] { color: var(--color-ink); border-color: var(--color-ink-soft); }
+  .wb-repo__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wb-repo__n { padding: 0 0.4rem; border-radius: 999px; background: var(--a-head); font-family: var(--font-mono); font-size: var(--text-micro); color: var(--color-ink); }
+  .wb-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1.1rem; margin: 0 0 0.75rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .wb-sum b { font-weight: 500; color: var(--color-ink); }
+  .wb-plus { color: var(--wb-add); font-family: var(--font-mono); font-size: var(--text-small); white-space: nowrap; }
+  .wb-minus { color: var(--wb-del); font-family: var(--font-mono); font-size: var(--text-small); white-space: nowrap; }
+  .wb-files { border: 1px solid var(--a-line); border-radius: 10px; background: var(--a-card); overflow: hidden; }
+  .wb-files__all { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--a-soft); background: var(--a-head); font-size: var(--text-small); color: var(--color-ink-soft); }
+  .wb-files__all label { display: flex; align-items: center; gap: 0.7rem; flex: 1; cursor: pointer; }
+  .wb-files input[type="checkbox"] { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--wb-mark); cursor: pointer; }
+  .wb-file + .wb-file { border-top: 1px solid var(--a-soft); }
+  .wb-file__row { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.9rem; }
+  .wb-file__open { flex: 1; display: flex; align-items: center; gap: 0.7rem; min-width: 0; min-height: 2.5rem; padding: 0.35rem 0; border: 0; background: none; font: inherit; font-size: var(--text-small); color: var(--color-ink); text-align: left; cursor: pointer; }
+  .wb-file__open:hover .wb-file__path { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-ink-faint); }
+  .wb-file__path { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--text-small); overflow-wrap: anywhere; }
+  .wb-file__kind { flex: none; width: 4.4rem; font-size: var(--text-micro); color: var(--color-ink-faint); }
+  .wb-file__n { flex: none; display: inline-flex; gap: 0.5rem; }
+  .wb-diff { border-top: 1px solid var(--a-soft); background: var(--a-page); overflow-x: auto; }
+  .wb-diff table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; }
+  .wb-diff td { padding: 0 0.6rem; vertical-align: top; white-space: pre; tab-size: 4; }
+  .wb-diff td:nth-child(-n + 2) { width: 1%; min-width: 2.4rem; padding: 0 0.4rem; text-align: right; color: var(--color-ink-faint); user-select: none; }
+  .wb-diff tr[data-k="+"] { background: var(--wb-add-bg); }
+  .wb-diff tr[data-k="-"] { background: var(--wb-del-bg); }
+  .wb-diff tr[data-k="@"] td { padding-top: 0.35rem; padding-bottom: 0.35rem; color: var(--color-ink-faint); background: var(--a-card); }
+  .wb-diff__say { margin: 0; padding: 0.8rem 0.9rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .wb-commit { margin-top: 0.75rem; }
+  .wb-commit__acts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .wb-commit__acts .wb-btn--danger { margin-left: auto; }
+
+  /* github */
+  .wb-gh__list { max-height: 26rem; overflow-y: auto; }
+
+  /* database and domains */
+  .wb-copy { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-page); overflow: hidden; }
+  .wb-copy code { flex: 1; min-width: 0; padding: 0.55rem 0.75rem; font-size: var(--text-small); overflow-wrap: anywhere; }
+  .wb-copy button { flex: none; padding: 0 0.85rem; border: 0; border-left: 1px solid var(--a-line); background: var(--a-head); font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .wb-copy button:hover { color: var(--color-ink); }
+  .wb-table { width: 100%; border-collapse: collapse; font-size: var(--text-small); }
+  .wb-table th { padding: 0.35rem 0.75rem 0.35rem 0; text-align: left; font-weight: 400; font-size: var(--text-micro); color: var(--color-ink-faint); }
+  .wb-table td { padding: 0.45rem 0.75rem 0.45rem 0; border-top: 1px solid var(--a-soft); overflow-wrap: anywhere; }
+  .wb-table :is(th, td).wb-num { padding-right: 0; text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+  .wb-recs { display: grid; gap: 0.6rem; }
+  .wb-rec { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.5rem; align-items: center; font-size: var(--text-small); }
+  .wb-rec__type { font-family: var(--font-mono); color: var(--color-ink-soft); }
+  .wb-recs__or { margin: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+
+  /* usage */
+  .wb-seg { display: inline-flex; padding: 0.2rem; border: 1px solid var(--a-line); border-radius: 999px; background: var(--a-card); }
+  .wb-seg button { padding: 0.3rem 0.85rem; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .wb-seg button[aria-pressed="true"] { background: var(--a-head); color: var(--color-ink); box-shadow: 0 0 0 1px var(--a-line); }
+  .wb-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; }
+  .wb-charts:empty { display: none; }
+  .wb-chart { position: relative; gap: 0.35rem; }
+  .wb-chart__label { margin: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .wb-chart__value { margin: 0; color: var(--color-ink); font-size: 1.6rem; line-height: 1.2; font-weight: 500; letter-spacing: -0.02em; }
+  .wb-chart__of { margin-left: 0.35rem; font-size: var(--text-small); font-weight: 400; letter-spacing: 0; color: var(--color-ink-faint); }
+  .wb-chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+  .wb-chart text { font-family: var(--font-sans); font-size: 10px; fill: var(--color-ink-faint); }
+  .wb-tip { position: absolute; z-index: 3; pointer-events: none; max-width: 14rem; padding: 0.4rem 0.6rem; background: var(--a-head); border: 1px solid var(--color-rule-strong); border-radius: 7px; font-size: var(--text-micro); line-height: 1.45; color: var(--color-ink-soft); white-space: nowrap; }
+  .wb-tip b { display: block; font-size: var(--text-small); font-weight: 500; color: var(--color-ink); }
+  .wb-more summary { width: fit-content; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .wb-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.75rem; }
+
+  @media (max-width: 640px) {
+    .wb-rec { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+    .wb-file__kind { display: none; }
+    .wb-commit__acts .wb-btn { flex: 1 1 auto; }
+    .wb-commit__acts .wb-btn--danger { margin-left: 0; }
+    .wb-add .wb-btn { flex: 1 1 100%; }
+    .wb-field--name { max-width: none; }
+  }
+</style>

@@ -211,7 +211,7 @@ const desktop = `{
   "priceUsd": { "runningPerHour": 0.0466, "pausedPerMonth": 7 }
 }`}</code></pre>
   <p class="docs__p">
-    <code>status</code> is one of <code>setting_up</code>, <code>running</code>, <code>paused</code> or
+    <code>status</code> is one of <code>setting_up</code>, <code>running</code>, <code>paused</code> or{" "}
     <code>needs_attention</code>. A new computer starts as <code>setting_up</code> and turns <code>running</code> on its
     own; billing starts when it is running. Poll <code>GET /computers/{"{id}"}</code> to wait for it.
   </p>
@@ -319,7 +319,7 @@ curl -X PUT "${api}/computers/{id}/file?path=app/.env.local" \\
   <pre tabindex="0"><code>{topupOpen}</code></pre>
   <p class="docs__p">
     The amount carries a unique tail of decimals, and credit is added only when we read that exact transfer to the
-    payment contract on the chain. Send it from any wallet in one transfer: a different amount is not matched. Use
+    payment contract on the chain. Send it from any wallet in one transfer: a different amount is not matched. Use{" "}
     <code>idempotencyKey</code> when an agent may retry, so a retry returns the same top-up instead of opening another.
     Credit from $CUBS is capped at $100 a day per account, and three top-ups can wait at once.
   </p>
@@ -351,7 +351,7 @@ curl -X PUT "${api}/computers/{id}/file?path=app/.env.local" \\
     <tbody>{tools.map(([n, s, d]) => <tr><td><code>{n}</code></td><td>{s}</td><td>{d}</td></tr>)}</tbody>
   </table>
   <p class="docs__p">
-    Each tool is marked for the client: the ones that only read are marked read-only, and <code>delete_computer</code>,
+    Each tool is marked for the client: the ones that only read are marked read-only, and <code>delete_computer</code>,{" "}
     <code>run_command</code> and <code>write_file</code> are marked destructive, so clients that ask before such calls
     will ask. A tool that fails returns its reason as text, with the same codes as the REST API, so the agent can act on
     it.
@@ -363,7 +363,7 @@ run the tests and tell me what fails. Pause it when you are done.`}</code></pre>
   <h2 id="older" class="docs__h2">Older computers</h2>
   <p class="docs__p">
     Running commands and writing files need the version of the computer's software from 19 December 2026. On a computer
-    made before then, those two answer 409 <code>computer_too_old</code>; everything else works. Make a new computer to
-    use them, or ask us to update an existing one at <a href={`mailto:${brand.contactEmail}`}>{brand.contactEmail}</a>.
+    made before then, those two answer 409 <code>computer_too_old</code>; everything else works. Pause the computer
+    and start it again: a start brings it to the current version, and your files are kept.
   </p>
 </DocsLayout>

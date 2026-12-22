@@ -37,6 +37,7 @@ export const docsNav: DocsNavGroup[] = [
       { label: "Files and terminals", href: "/docs/terminals/", icon: "terminal" },
       { label: "The main tab", href: "/docs/screens/", icon: "window" },
       { label: "Previews", href: "/docs/previews/", icon: "globe" },
+      { label: "Project tools", href: "/docs/project/", icon: "code" },
     ],
   },
   {

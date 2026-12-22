@@ -111,7 +111,7 @@ export function explainMake(status: number, error: string | undefined, what: "ma
   if (error === "no_space") return "The computer's disk is full.";
   if (error === "denied") return what === "delete" ? "Your account cannot delete that." : what === "rename" ? "Your account cannot rename that." : "That folder cannot be written to by your account.";
   if (error === "too_large") return `That file is over ${formatSize(UPLOAD_LIMIT)}. Use a terminal to bring it in.`;
-  if (error === "unsupported") return what === "make" ? "This computer was made before uploads existed. Create a new computer to use them." : "This computer was made before renaming and deleting existed. Create a new computer to use them.";
+  if (error === "unsupported") return what === "make" ? "This computer was made before uploads existed. Pause it and start it again to use them." : "This computer was made before renaming and deleting existed. Pause it and start it again to use them.";
   if (error === "slow_down") return "That is a lot of files at once. Wait a moment and try again.";
   if (error === "not_running") return "Resume the computer first.";
   if (error === "signed_out" || status === 401) return "You are signed out. Sign in again.";

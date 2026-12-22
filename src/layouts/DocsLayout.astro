@@ -527,6 +527,9 @@ const icons: Record<string, string> = {
   .docs__body pre code { font-family: var(--font-mono); color: var(--color-ink); }
 
   .docs__body :not(pre) > code {
+    /* A path keeps its order inside Arabic text. */
+    direction: ltr;
+    unicode-bidi: isolate;
     font-family: var(--font-mono);
     font-size: 0.86em;
     background: var(--color-raised);

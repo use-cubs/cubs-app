@@ -27,6 +27,11 @@ if [ ! -e /home/ubuntu/.bashrc ]; then
   FIRST_BOOT=1
 fi
 chown ubuntu:ubuntu /home/ubuntu
+# The copies above belong to root, and installers and the Agents page add lines to them as the customer's user. On every
+# boot, because computers made before this line have them that way too. -h: never what a link points to.
+for file in .bashrc .profile .bash_logout; do
+  if [ -e "/home/ubuntu/$file" ]; then chown -h ubuntu:ubuntu "/home/ubuntu/$file"; fi
+done
 
 # On a first boot only, Claude Code and Codex are installed with each vendor's own installer, the same lines the Agents
 # page shows. Both put their program in ~/.local/bin on the volume, so it survives Pause and updates itself, and both
