@@ -640,12 +640,12 @@ const roadmap = [
     };
     try {
       const response = await fetch("/api/token/holders");
-      const body = (await response.json()) as { ok: boolean; holders?: number; block?: number; updatedAt?: string; top?: { address: string; amount: number; percent: number; label?: string; contract?: boolean }[] };
+      const body = (await response.json()) as { ok: boolean; holders?: number; block?: number; updatedAt?: string; top?: { address: string; amount: number; percent: number; label?: string; contract?: boolean }[]; burned?: { percent: number } };
       if (!body.ok || !body.top) return say("Holders could not be counted right now. Try again in a minute.");
       if (count && body.holders) count.replaceChildren(fixed(body.holders.toLocaleString("en-US")), " holders");
       const note = section.querySelector<HTMLElement>("[data-holders-when]");
       if (note && body.block && body.updatedAt) readAt(note, body.block, body.updatedAt);
-      showSupply(body.top);
+      showSupply(body.top, body.burned?.percent ?? 0);
       const max = Math.max(...body.top.map((row) => row.percent), 1);
       list.replaceChildren(...body.top.map((row, i) => {
         const li = document.createElement("li");
@@ -736,16 +736,16 @@ const roadmap = [
     }
   }
 
-  /* The supply split from the live holders read: the pool and the burn address are labelled by the
-     server; the rest of the top list is the largest wallets; everything else is spread across the others. */
-  function showSupply(top: { percent: number; label?: string }[]): void {
+  /* The supply split from the live holders read: the pool is labelled by the server; the burned share comes on its
+     own, because the burn address can drop out of the top list; the rest of that list is the largest wallets;
+     everything else is spread across the others. */
+  function showSupply(top: { percent: number; label?: string }[], burned: number): void {
     const box = document.querySelector<HTMLElement>("[data-supply]");
     const bar = box?.querySelector<HTMLElement>("[data-supply-bar]");
     const keys = box?.querySelector<HTMLElement>("[data-supply-keys]");
     if (!box || !bar || !keys) return;
     const sum = (rows: { percent: number }[]) => rows.reduce((total, row) => total + row.percent, 0);
     const pool = sum(top.filter((row) => row.label === "Uniswap v4 pool"));
-    const burned = sum(top.filter((row) => row.label === "Burned"));
     const wallets = sum(top.filter((row) => !row.label).slice(0, 10));
     const parts = [
       { tone: "pool", name: "In the Uniswap pool", pct: pool },

@@ -29,6 +29,8 @@ export interface HolderRow {
 export interface HolderSnapshot {
   holders: number;
   top: HolderRow[];
+  /** Everything at the burn address, whoever sent it. Kept apart from `top`, which that address can drop out of. */
+  burned: Pick<HolderRow, "amount" | "percent">;
   block: number;
   updatedAt: string;
 }
@@ -57,13 +59,15 @@ export function applyTransfers(balances: Map<string, bigint>, logs: readonly Tra
   }
 }
 
+const shareOf = (balance: bigint, supply: bigint, unit: bigint) => ({ amount: Number(balance / unit), percent: Number((balance * 1_000_000n) / supply) / 10_000 });
+
 /** The largest holders as shares of `supply`. The zero address is the mint source, not a holder. */
 export function rankHolders(balances: ReadonlyMap<string, bigint>, supply: bigint, limit: number, labels: Readonly<Record<string, string>> = {}, unit = 1n): { holders: number; top: HolderRow[] } {
   const zero = "0x0000000000000000000000000000000000000000";
   const held = [...balances].filter(([address, balance]) => address !== zero && balance > 0n);
   held.sort((a, b) => (a[1] === b[1] ? a[0].localeCompare(b[0]) : a[1] > b[1] ? -1 : 1));
   const top = held.slice(0, limit).map(([address, balance]) => {
-    const row: HolderRow = { address, amount: Number(balance / unit), percent: Number((balance * 1_000_000n) / supply) / 10_000 };
+    const row: HolderRow = { address, ...shareOf(balance, supply, unit) };
     const label = labels[address];
     if (label) row.label = label;
     return row;
@@ -79,6 +83,7 @@ interface IndexOptions {
   /** 10^decimals, so amounts are whole tokens. */
   unit?: bigint;
   labels: Readonly<Record<string, string>>;
+  burnAddress: string;
   /** Largest block range asked for in one eth_getLogs. Halved when the node refuses. */
   chunk?: number;
   /** A snapshot younger than this is served without asking the chain. */
@@ -151,7 +156,8 @@ export class HolderIndex {
       }
       if (this.hasCode.get(row.address)) row.contract = true;
     }
-    this.snapshot = { holders, top, block: head, updatedAt: new Date(this.opts.now()).toISOString() };
+    const burned = shareOf(this.balances.get(this.opts.burnAddress.toLowerCase()) ?? 0n, this.opts.supply, this.opts.unit);
+    this.snapshot = { holders, top, burned, block: head, updatedAt: new Date(this.opts.now()).toISOString() };
     this.fetchedAt = this.opts.now();
     return this.snapshot;
   }

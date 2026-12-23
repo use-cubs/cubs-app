@@ -102,11 +102,11 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
           <h2 id="st-token-h" class="st-label">{t.symbol}</h2>
           <p class="st-aside">Our own wallet is counted</p>
         </div>
-        <ul class="st-grid">
+        <ul class="st-grid st-grid--chain">
           <li class="st-tile">
             <span class="st-tile__value" data-out="burned" data-no-i18n>…</span>
             <span class="st-tile__label">{t.symbol} burned</span>
-            <span class="st-tile__note">Sent to the dead address by payments in {t.symbol} and by buybacks.</span>
+            <span class="st-tile__note">Everything at the dead address: from payments, buybacks and burns by hand.</span>
             <span class="st-tile__source st-tile__source--chain">On chain</span>
           </li>
           <li class="st-tile">
@@ -136,6 +136,7 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
       <h2 id="st-check-h" class="st-label">Check them yourself</h2>
       <p class="st-text">Anyone can count the figures marked On chain, starting from these links. The ones marked Our records come from our own database, and nobody outside can confirm them.</p>
       <ul class="st-links">
+        <li><a href={`${explorer("token", t.contract)}?tab=holders`} target="_blank" rel="noopener">Dead address, in the list of {t.symbol} holders ↗</a></li>
         {t.payContract && <li><a href={explorer("address", t.payContract)} target="_blank" rel="noopener">Payment contract, which burns 25% ↗</a></li>}
         {t.buybackWallet && <li><a href={explorer("address", t.buybackWallet)} target="_blank" rel="noopener">Buyback wallet ↗</a></li>}
         {t.stakeContract && <li><a href={explorer("address", t.stakeContract)} target="_blank" rel="noopener">Staking contract ↗</a></li>}
@@ -171,11 +172,10 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
       if (!r.ok || !body.ok) throw new Error(url);
       return body;
     };
-    Promise.allSettled([read("/api/token/burns"), read("/api/token/buybacks")]).then(([pay, buy]) => {
-      if (pay.status !== "fulfilled") return fail(["burned"]);
-      const bought = buy.status === "fulfilled" ? Number(buy.value.burned) || 0 : 0;
-      set("burned", whole((Number(pay.value.burned) || 0) + bought));
-    });
+    read("/api/token/holders").then(
+      (h) => set("burned", whole(h.burned.amount)),
+      () => fail(["burned"]),
+    );
     read("/api/stake/summary").then(
       (s) => {
         /* totalStaked is in the token's smallest unit (18 decimals); whole tokens are enough here. */
@@ -227,9 +227,20 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
     margin: 0;
   }
 
+  /* A token amount can run to ten digits, too long for half a phone screen. */
+  @media (max-width: 599px) {
+    .st-grid--chain .st-tile:nth-child(-n + 2) {
+      grid-column: 1 / -1;
+    }
+  }
+
   @media (min-width: 900px) {
     .st-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .st-grid .st-tile__value {
+      font-size: 2rem;
     }
 
     .st-grid--now {
