@@ -131,6 +131,29 @@ export const brand = {
     stakeMinTokens: 100_000,
     stakeMaxUsd: 10_000,
     /**
+     * Trading fees for holders (contracts/src/CubsHolderShare.sol, src/lib/token/holder-share.ts), decided 23 Dec 2026.
+     * Pons pays the creator's part of every trading fee to this contract. It sends 75% on to payWallet and keeps 25% for
+     * the people who hold $CUBS, sent to their wallets once a day. Both parts are fixed in the contract. Empty until it is
+     * deployed.
+     */
+    shareContract: "0xCC2D799426eb6bC40B539F69Ea6C7c8e00C5481e",
+    /**
+     * The UTC day Pons started paying the fees to the contract, YYYY-MM-DD. Until it is set, only /holders/ itself knows
+     * about the share: the menu, the $CUBS page, Stake, Stats and Security say nothing about it, because nothing is shared yet.
+     */
+    shareSince: "2026-12-23",
+    sharePercent: 25,
+    /** A wallet has to have this much for the whole 24 hours, wallet and stake added up. The same amount as for staking. */
+    shareMinTokens: 100_000,
+    /** The wallet that sends the payouts. It can do nothing else with the contract. */
+    sharePayer: "0x689D59A671A36542022293721A0b864608d0e993",
+    /** Pons' own contracts: the escrow keeps creator fees until they are claimed, the factory records who they go to. */
+    ponsEscrow: "0xBb7CfC31ce0f041D8C63C6A21d8C1076e29EE95C",
+    ponsFactory: "0x134216dE473810945cD63d6c874e7a5c42E64ced",
+    /** What a $CUBS trade pays in fees, and the part of that which is the creator's, in percent of the trade. Set at launch and fixed. */
+    tradeFeePercent: 3,
+    creatorFeePercent: 2.7,
+    /**
      * Holder status, set on 20 Dec 2026: the smallest amount an account had staked at any moment in the last
      * `holderDays` days, summed over its wallets, so staking for a minute before a reward earns nothing. Holders get more
      * schedules, more computers and a bigger Store author reward (src/lib/token/holder.ts). Together these are Cubs Pass.

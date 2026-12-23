@@ -102,7 +102,7 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
           <h2 id="st-token-h" class="st-label">{t.symbol}</h2>
           <p class="st-aside">Our own wallet is counted</p>
         </div>
-        <ul class="st-grid st-grid--chain">
+        <ul class:list={["st-grid st-grid--chain", { "st-grid--five": t.shareSince }]}>
           <li class="st-tile">
             <span class="st-tile__value" data-out="burned" data-no-i18n>…</span>
             <span class="st-tile__label">{t.symbol} burned</span>
@@ -115,6 +115,14 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
             <span class="st-tile__note">Held by the staking contract now.</span>
             <span class="st-tile__source st-tile__source--chain">On chain</span>
           </li>
+          {t.shareSince && (
+            <li class="st-tile">
+              <span class="st-tile__value" data-out="shared" data-no-i18n>…</span>
+              <span class="st-tile__label">ETH sent to holders</span>
+              <span class="st-tile__note">{t.sharePercent}% of the trading fees that reach {brand.name}, every day. None of it goes to our own wallets.</span>
+              <span class="st-tile__source st-tile__source--chain">On chain</span>
+            </li>
+          )}
           <li class="st-tile">
             <span class="st-tile__value" data-out="stakers" data-no-i18n>…</span>
             <span class="st-tile__label">Wallets staking</span>
@@ -139,6 +147,7 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
         <li><a href={`${explorer("token", t.contract)}?tab=holders`} target="_blank" rel="noopener">Dead address, in the list of {t.symbol} holders ↗</a></li>
         {t.payContract && <li><a href={explorer("address", t.payContract)} target="_blank" rel="noopener">Payment contract, which burns 25% ↗</a></li>}
         {t.buybackWallet && <li><a href={explorer("address", t.buybackWallet)} target="_blank" rel="noopener">Buyback wallet ↗</a></li>}
+        {t.shareSince && <li><a href={explorer("address", t.shareContract)} target="_blank" rel="noopener">Contract that pays holders ↗</a></li>}
         {t.stakeContract && <li><a href={explorer("address", t.stakeContract)} target="_blank" rel="noopener">Staking contract ↗</a></li>}
         <li><a href="/token/">The {t.symbol} page, with every burn and buyback</a></li>
         <li><a href="/security/">Security: where your things are kept and who can open them</a></li>
@@ -153,6 +162,8 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
 </Layout>
 
 <script>
+  import { fmtEth } from "../lib/token/share-format.ts";
+
   const root = document.querySelector<HTMLElement>("[data-st-token]");
   if (root) {
     const out = (key: string) => root.querySelector<HTMLElement>(`[data-out="${key}"]`);
@@ -176,6 +187,12 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
       (h) => set("burned", whole(h.burned.amount)),
       () => fail(["burned"]),
     );
+    if (out("shared")) {
+      read("/api/token/share").then(
+        (s) => set("shared", fmtEth(s.wei).replace(" ETH", "")),
+        () => fail(["shared"]),
+      );
+    }
     read("/api/stake/summary").then(
       (s) => {
         /* totalStaked is in the token's smallest unit (18 decimals); whole tokens are enough here. */
@@ -234,6 +251,11 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
     }
   }
 
+  /* Five cards: the last one is never alone at the side of an empty row. */
+  .st-grid--five .st-tile:last-child {
+    grid-column: 1 / -1;
+  }
+
   @media (min-width: 900px) {
     .st-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -249,6 +271,20 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
 
     .st-grid--now .st-tile__value {
       font-size: 4.5rem;
+    }
+
+    /* Two wide cards, then three. */
+    .st-grid--five {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .st-grid--five .st-tile,
+    .st-grid--five .st-tile:last-child {
+      grid-column: span 2;
+    }
+
+    .st-grid--five .st-tile:nth-child(-n + 2) {
+      grid-column: span 3;
     }
   }
 

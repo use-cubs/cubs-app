@@ -75,6 +75,7 @@ const contracts = [
   { label: "Staking contract", address: t.stakeContract },
   { label: "Turbo contract", address: t.turboContract },
   { label: "Bounties contract", address: t.bountiesContract },
+  { label: "Contract that pays holders", address: t.shareSince ? t.shareContract : "" },
 ].filter((c) => c.address);
 ---
 
@@ -127,7 +128,10 @@ const contracts = [
       <div class="sc-body">
         <p>You can read the code of the website, the app, the image every computer starts from, and the contracts. The billing server, the API and the server settings are going through an outside security review, and we will publish them once its fixes are in.</p>
         {contracts.length > 0 && (
-          <p>The contracts have no owner and can't be paused. Staked {t.symbol} only goes back to the wallet that staked it. {brand.name} has one power, in Bounties: it can settle a bounty its poster left undecided, and can never name itself the winner.</p>
+          <p>None of the contracts can be paused or rewritten, and {brand.name} has no power over the payment, staking and Turbo contracts. Staked {t.symbol} only goes back to the wallet that staked it. In Bounties, {brand.name} can settle a bounty its poster left undecided, and can never name itself the winner.</p>
+        )}
+        {t.shareSince && (
+          <p>In the contract that pays holders, {brand.name} can change the wallet that sends the payouts, and can end the sharing by sending the trading fees somewhere else.</p>
         )}
         <ul class="sc-links">
           {brand.social.github && <li><a href="https://github.com/use-cubs/cubs-app" target="_blank" rel="noopener">The code on GitHub ↗</a></li>}

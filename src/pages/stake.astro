@@ -33,6 +33,7 @@ const tiers = [
 
 const rules = [
   "Unstake whenever you want. There is no lock and no fee from Cubs, only the network's gas.",
+  ...(t.shareSince ? [`Staked ${t.symbol} still counts for the holders' part of the trading fees, sent in ETH every day.`] : []),
   "A stake made today counts from tomorrow. If you unstake during a day, that day counts only what stayed in the whole time.",
   `Every account earns its own reward: ${apr}% a year of what its stake is worth in US dollars, paid daily. It does not shrink when more people stake.`,
   `The worth uses the ${t.symbol} price ${brand.name} records for each day, so a short spike up or down changes nothing.`,

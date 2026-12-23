@@ -1,0 +1,637 @@
+---
+/**
+ * /holders/: the part of the $CUBS trading fees that is sent to the people who hold $CUBS.
+ *
+ * The rules here are the ones in src/lib/token/holder-share.ts and contracts/src/CubsHolderShare.sol: change them
+ * together. The figures come from /api/token/share: the pot is read from the chain, the payouts from our copy of the
+ * contract's events.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+
+const t = brand.token;
+const min = t.shareMinTokens.toLocaleString("en-US");
+const address = (a: string) => `${t.explorer}/address/${a}`;
+
+/* What $1,000 of trading pays, and who gets it. */
+const TRADE = 1000;
+const usd = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0 })}`;
+const fee = (TRADE * t.tradeFeePercent) / 100;
+const creator = (TRADE * t.creatorFeePercent) / 100;
+const holders = (creator * t.sharePercent) / 100;
+const parts = [
+  { tone: "holders", name: "Holders", amount: holders },
+  { tone: "cubs", name: brand.name, amount: creator - holders },
+  { tone: "pons", name: t.launchpad, amount: fee - creator },
+];
+
+const steps = [
+  {
+    title: "Hold it for 24 hours",
+    text: "Each payout looks at the 24 hours before 12:00 UTC and counts the lowest amount a wallet had in that time. Buying just before a payout earns nothing. If you sell a part, only what stayed the whole time counts.",
+  },
+  {
+    title: `Have at least ${min} ${t.symbol}`,
+    text: `What is in the wallet and what it has staked are added up. Staking and unstaking don't interrupt the 24 hours.`,
+  },
+  {
+    title: "Get your part in ETH",
+    text: `A wallet with 2% of all the ${t.symbol} that counts gets 2% of the pot. The ETH is sent to that wallet on ${t.chain}. There is nothing to claim.`,
+  },
+];
+
+const rules = [
+  `Only the trading fees of ${t.symbol} are shared. What people pay for ${brand.name} credit is not part of it.`,
+  "Only ordinary wallets count, such as MetaMask or Rabby. The trading pool, the staking contract and every other contract are left out, and so are wallets that are contracts themselves, such as a Safe.",
+  `Moving ${t.symbol} to another wallet starts the 24 hours again for that wallet.`,
+  `If an exchange or an app holds your ${t.symbol} for you, the ETH goes to their wallet. Hold it in your own.`,
+  "The amount depends on trading. A quiet day pays less, and without trades there is nothing to send.",
+  "The network fees for sending come out of the pot, and never more than 5% of a payout. If they would be more, the pot waits for the next day.",
+  "If a wallet can't take ETH, its part stays in the pot for the next payout.",
+];
+const limits = [
+  `The ${t.sharePercent}% for holders and the ${100 - t.sharePercent}% for ${brand.name} are fixed in the contract, and so is the wallet our part goes to. Nobody can change them.`,
+  `${brand.name} can end this by sending the trading fees somewhere else. That shows on the chain at once, and we would say it on News. The pot can still be paid out after that.`,
+  `Our server works out who gets what by the rules above and sends it from a wallet that can only pay out the pot. ${brand.name} can replace that wallet with another. The contract does not check the list, but every payment is on the chain, so anyone can.`,
+  `${t.launchpad}, where ${t.symbol} trades, can also change who receives a token's creator fees.`,
+  `The contract is tested, including against the real ${t.launchpad} contracts, but not audited by an outside firm.`,
+];
+const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].filter(Boolean);
+---
+
+<Layout
+  title={`Trading fees for ${t.symbol} holders — ${brand.name}`}
+  description={`${t.sharePercent}% of the ${t.symbol} trading fees that reach ${brand.name} are sent to holders' wallets in ETH, once a day. See the pot, every payout, and what your wallet gets.`}
+  path="/holders/"
+  header="light"
+  noindex={!t.shareSince}
+>
+  <EditorialHead
+    crumbs={[{ label: t.symbol, href: "/token/" }, { label: "Holders", href: "/holders/" }]}
+    kicker="Holders"
+    title="A quarter of our trading fees goes to holders."
+    lead={`Every ${t.symbol} trade pays a fee. ${t.sharePercent}% of what reaches ${brand.name} is sent to the wallets that hold ${t.symbol}, in ETH, once a day.`}
+  />
+
+  <div class="hd" data-hd data-explorer={t.explorer} data-symbol={t.symbol} data-decimals={t.decimals}>
+    <section aria-label="Right now">
+      <div class="hd-stats">
+        <div class="hd-stat">
+          <p class="hd-stat__label">In the pot now</p>
+          <p class="hd-stat__value" data-no-i18n data-out="pot">…</p>
+        </div>
+        <div class="hd-stat">
+          <p class="hd-stat__label">Next payout, 12:00 UTC</p>
+          <p class="hd-stat__value" data-no-i18n data-out="next">…</p>
+        </div>
+        <div class="hd-stat">
+          <p class="hd-stat__label">Sent so far</p>
+          <p class="hd-stat__value" data-no-i18n data-out="sent">…</p>
+        </div>
+        <div class="hd-stat">
+          <p class="hd-stat__label">Wallets paid</p>
+          <p class="hd-stat__value" data-no-i18n data-out="wallets">…</p>
+        </div>
+      </div>
+      <p class="hd-state" data-state="on" hidden><span class="hd-dot" aria-hidden="true"></span>{t.launchpad} pays the trading fees to the contract.</p>
+      <p class="hd-state" data-state="off" hidden>Not started yet. It starts when {brand.name} hands the trading fees to the contract.</p>
+      <p class="hd-state" data-state="error" hidden>The figures did not load. Try again in a minute.</p>
+    </section>
+
+    <section aria-labelledby="hd-fee-h">
+      <h2 id="hd-fee-h" class="hd-label">Where the fees go</h2>
+      <p class="hd-lead">{usd(TRADE)} of {t.symbol} traded pays {usd(fee)} in fees.</p>
+      <div class="hd-bar" aria-hidden="true">
+        {parts.map((p) => <span data-tone={p.tone} style={`flex-grow:${p.amount}`}></span>)}
+      </div>
+      <dl class="hd-parts">
+        {parts.map((p) => (
+          <div>
+            <dt><i data-tone={p.tone} aria-hidden="true"></i>{p.name}</dt>
+            <dd data-no-i18n>{usd(p.amount)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section aria-labelledby="hd-how-h">
+      <h2 id="hd-how-h" class="hd-label">Who gets it</h2>
+      <ol class="hd-steps">
+        {steps.map((step, i) => (
+          <li class="hd-step">
+            <span class="hd-step__n mono" aria-hidden="true">{i + 1}</span>
+            <p class="hd-step__title">{step.title}</p>
+            <p class="hd-step__text">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="hd-panel" aria-labelledby="hd-check-h">
+      <h2 id="hd-check-h" class="hd-label">Check a wallet</h2>
+      <form class="hd-form" data-form novalidate>
+        <label class="sr-only" for="hd-wallet">Wallet address</label>
+        <input id="hd-wallet" class="hd-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x…" data-no-i18n data-in="wallet" />
+        <button class="btn btn--lg" type="submit">Check</button>
+        <button class="btn btn--quiet btn--lg" type="button" data-act="connect" hidden>Use my wallet</button>
+      </form>
+      <p class="hd-msg" role="status" aria-live="polite" data-out="msg"></p>
+      <div class="hd-result" data-result hidden>
+        <p class="hd-verdict" data-verdict="counts" hidden>This wallet has enough. It counts once it has had it for the whole 24 hours.</p>
+        <p class="hd-verdict" data-verdict="few" hidden>This wallet has less than {min} {t.symbol}, so it doesn't count yet.</p>
+        <p class="hd-verdict" data-verdict="contract" hidden>This address is a contract, so it doesn't count.</p>
+        <p class="hd-verdict" data-verdict="left_out" hidden>This is one of the addresses that never count.</p>
+        <dl class="hd-facts">
+          <div><dt>In the wallet</dt><dd data-no-i18n data-out="held">—</dd></div>
+          <div><dt>Staked</dt><dd data-no-i18n data-out="staked">—</dd></div>
+          <div data-fact="part" hidden><dt>Its part of the pot now, about</dt><dd data-no-i18n data-out="part">—</dd></div>
+          <div><dt>Received so far</dt><dd data-no-i18n data-out="received">—</dd></div>
+        </dl>
+        <ol class="hd-list" data-payments></ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="hd-paid-h">
+      <h2 id="hd-paid-h" class="hd-label">Every payout</h2>
+      <ol class="hd-list" data-rounds>
+        <li class="hd-none">The first payout will show here.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="hd-rules-h">
+      <h2 id="hd-rules-h" class="hd-label">Good to know</h2>
+      <ul class="hd-rules">{rules.map((rule) => <li>{rule}</li>)}</ul>
+    </section>
+
+    <section aria-labelledby="hd-limits-h">
+      <h2 id="hd-limits-h" class="hd-label">What can change, and what can't</h2>
+      <ul class="hd-rules">{limits.map((limit) => <li>{limit}</li>)}</ul>
+      <dl class="hd-addresses">
+        <div><dt>The contract</dt><dd><a class="mono" href={address(t.shareContract)} target="_blank" rel="noopener">{t.shareContract}</a></dd></div>
+        <div><dt>Never counted</dt><dd>{leftOut.map((a) => <a class="mono" href={address(a)} target="_blank" rel="noopener">{a}</a>)}</dd></div>
+      </dl>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { fmtTokens, short, walletError, type Provider } from "../lib/token/evm-client.ts";
+  import { fmtEth, timeLeft } from "../lib/token/share-format.ts";
+
+  interface Round { day: string; wei: string; wallets: number; txs: string[] }
+  interface Summary { live: { on: boolean; potWei: string; nextAt: string } | null; wei: string; wallets: number; rounds: Round[] }
+  interface Found { standing: string; held: string; staked: string; percent: number | null; wei: string; payments: Array<{ day: string; wei: string; tx: string }> }
+
+  const root = document.querySelector<HTMLElement>("[data-hd]");
+  if (root) {
+    const page = root;
+    const { explorer, decimals } = page.dataset as { explorer: string; decimals: string };
+    const q = <T extends HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
+    const out = (key: string, text: string) => (q(`[data-out="${key}"]`).textContent = text);
+    const show = (attribute: string, value: string | null) =>
+      page.querySelectorAll<HTMLElement>(`[data-${attribute}]`).forEach((node) => (node.hidden = node.getAttribute(`data-${attribute}`) !== value));
+    const el = (tag: string, className: string, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
+    const date = (day: string) => {
+      const node = el("span", "hd-row__day", new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
+      node.dataset.noI18n = "";
+      return node;
+    };
+    const amount = (wei: string) => {
+      const node = el("span", "hd-row__eth", fmtEth(wei));
+      node.dataset.noI18n = "";
+      return node;
+    };
+    const proof = (tx: string, label: string) => {
+      const link = el("a", "hd-row__tx", label) as HTMLAnchorElement;
+      link.href = `${explorer}/tx/${tx}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      return link;
+    };
+
+    let live: Summary["live"] = null;
+    const tick = () => live && out("next", timeLeft(live.nextAt));
+
+    async function load() {
+      const body = (await fetch("/api/token/share").then((r) => r.json()).catch(() => null)) as (Summary & { ok: boolean }) | null;
+      if (!body?.ok) return show("state", "error");
+      live = body.live;
+      show("state", live ? (live.on ? "on" : "off") : "error");
+      if (live) out("pot", fmtEth(live.potWei));
+      tick();
+      out("sent", fmtEth(body.wei));
+      out("wallets", body.wallets.toLocaleString("en-US"));
+      if (body.rounds.length === 0) return;
+      q("[data-rounds]").replaceChildren(
+        ...body.rounds.map((round) => {
+          const row = el("li", "hd-row");
+          const people = el("span", "hd-row__people");
+          const count = el("span", "", round.wallets.toLocaleString("en-US"));
+          count.dataset.noI18n = "";
+          people.append(count, " ", el("span", "", round.wallets === 1 ? "wallet" : "wallets"));
+          const links = el("span", "hd-row__links");
+          links.append(...round.txs.map((tx) => proof(tx, "Transaction ↗")));
+          row.append(date(round.day), amount(round.wei), people, links);
+          return row;
+        }),
+      );
+    }
+
+    const input = q<HTMLInputElement>('[data-in="wallet"]');
+    async function check(wallet: string) {
+      out("msg", "Looking it up…");
+      q("[data-result]").hidden = true;
+      const body = (await fetch(`/api/token/share?wallet=${encodeURIComponent(wallet)}`).then((r) => r.json()).catch(() => null)) as (Found & { ok: boolean; error?: { message: string } }) | null;
+      if (!body?.ok) return out("msg", body?.error?.message ?? "That didn't work. Try again in a minute.");
+      out("msg", "");
+      show("verdict", body.standing);
+      out("held", fmtTokens(BigInt(body.held), Number(decimals)));
+      out("staked", fmtTokens(BigInt(body.staked), Number(decimals)));
+      const part = live && body.percent !== null ? (Number(live.potWei) * body.percent) / 100 : null;
+      q('[data-fact="part"]').hidden = part === null;
+      if (part !== null) out("part", fmtEth(String(part)));
+      out("received", fmtEth(body.wei));
+      q("[data-payments]").replaceChildren(
+        ...body.payments.map((payment) => {
+          const row = el("li", "hd-row hd-row--mine");
+          row.append(date(payment.day), amount(payment.wei), proof(payment.tx, "Transaction ↗"));
+          return row;
+        }),
+      );
+      q("[data-result]").hidden = false;
+    }
+
+    q<HTMLFormElement>("[data-form]").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const wallet = input.value.trim();
+      if (wallet) void check(wallet);
+      else input.focus();
+    });
+
+    const eth = (window as unknown as { ethereum?: Provider }).ethereum;
+    const connect = q<HTMLButtonElement>('[data-act="connect"]');
+    connect.hidden = !eth;
+    connect.addEventListener("click", async () => {
+      try {
+        const [account] = (await eth!.request({ method: "eth_requestAccounts" })) as string[];
+        if (!account) return;
+        input.value = account;
+        connect.title = short(account);
+        await check(account);
+      } catch (error) {
+        out("msg", walletError(error, "The wallet did not connect."));
+      }
+    });
+
+    void load();
+    setInterval(tick, 30_000);
+    setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
+  }
+</script>
+
+<style>
+  .hd {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    /* minmax(0, …) so a long address can never push the page wider than a phone. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .hd [hidden] {
+    display: none;
+  }
+
+  .hd-label {
+    margin-bottom: 0.8rem;
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+  }
+
+  .hd-stats {
+    display: grid;
+    grid-template-columns: 1.4fr repeat(3, 1fr);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .hd-stat {
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.5rem);
+  }
+
+  .hd-stat + .hd-stat {
+    border-left: 1px solid var(--color-rule);
+  }
+
+  .hd-stat__label {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .hd-stat__value {
+    margin-top: 0.35rem;
+    color: var(--color-ink);
+    font-size: clamp(1.2rem, 2.6vw, 1.6rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hd-state {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .hd-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-rose);
+  }
+
+  .hd-lead {
+    margin-bottom: 1rem;
+    color: var(--color-ink);
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .hd-bar {
+    display: flex;
+    gap: 3px;
+    height: 2.5rem;
+  }
+
+  .hd-bar span {
+    min-width: 0;
+    border-radius: 4px;
+  }
+
+  [data-tone="holders"] {
+    background: var(--color-rose);
+  }
+
+  [data-tone="cubs"] {
+    background: var(--color-ink-faint);
+  }
+
+  [data-tone="pons"] {
+    background: var(--color-rule-strong);
+  }
+
+  .hd-parts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 2.25rem;
+    margin-top: 0.9rem;
+  }
+
+  .hd-parts div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .hd-parts dt {
+    color: var(--color-ink-soft);
+    font-size: var(--text-small);
+  }
+
+  .hd-parts dt i {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-inline-end: 0.5rem;
+    border-radius: 2px;
+  }
+
+  .hd-parts dd {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hd-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .hd-step {
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .hd-step__n {
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+  }
+
+  .hd-step__title {
+    margin-top: 0.5rem;
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .hd-step__text {
+    margin-top: 0.4rem;
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .hd-panel {
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .hd-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .hd-input {
+    flex: 1 1 18rem;
+    min-width: 0;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-night);
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+  }
+
+  .hd-msg {
+    margin-top: 0.8rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .hd-msg:empty {
+    display: none;
+  }
+
+  .hd-result {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .hd-verdict {
+    color: var(--color-ink);
+    font-size: 1.1rem;
+    font-weight: 500;
+  }
+
+  .hd-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1rem;
+    margin-top: 1.1rem;
+  }
+
+  .hd-facts dt {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .hd-facts dd {
+    margin-top: 0.25rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .hd-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .hd-result .hd-list:not(:empty) {
+    margin-top: 1.25rem;
+  }
+
+  .hd-none {
+    font-size: var(--text-small);
+    color: var(--color-ink-faint);
+  }
+
+  /* The rows are made by the script above, so they are styled through the list. */
+  .hd-list :global(.hd-row) {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.4rem 1rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--color-rule);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hd-list :global(.hd-row--mine) {
+    grid-template-columns: 8rem minmax(0, 1fr) auto;
+  }
+
+  .hd-list :global(.hd-row__day),
+  .hd-list :global(.hd-row__people) {
+    color: var(--color-ink-soft);
+  }
+
+  .hd-list :global(.hd-row__eth) {
+    font-weight: 600;
+  }
+
+  .hd-list :global(.hd-row__links) {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .hd-list :global(.hd-row__tx) {
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  .hd-rules {
+    display: grid;
+    gap: 0.65rem;
+    max-width: var(--measure-text);
+    margin: 0;
+    list-style: disc;
+    /* Both sides: in Arabic the dots are on the right. */
+    padding-inline: 1.1rem;
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .hd-addresses {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .hd-addresses dt {
+    font-size: var(--text-micro);
+    color: var(--color-ink-faint);
+  }
+
+  .hd-addresses dd {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+    font-size: var(--text-small);
+  }
+
+  .hd-addresses a {
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 760px) {
+    .hd-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hd-stat:nth-child(odd) {
+      border-left: 0;
+    }
+
+    .hd-stat:nth-child(n + 3) {
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .hd-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hd-list :global(.hd-row) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .hd-list :global(.hd-row > :nth-child(even)) {
+      text-align: end;
+    }
+
+    .hd-list :global(.hd-row--mine > :nth-child(3)) {
+      grid-column: 1 / -1;
+      text-align: start;
+    }
+  }
+</style>

@@ -23,6 +23,8 @@ const payLive = Boolean(t.payContract);
 const payContractHref = payLive ? `${t.explorer}/address/${t.payContract}` : "";
 /* The weekly buyback has a tracker once its public wallet is set in brand.config.ts. */
 const buybackLive = Boolean(t.buybackWallet);
+/* Trading fees are shared with holders from the day Pons pays them to the contract (src/pages/holders.astro). */
+const shareLive = Boolean(t.shareSince);
 /* Each provider's own mark, saved under public/brand/providers (the CSP serves images from this site only). */
 type Link = { label: string; href: string; icon: string; primary?: boolean };
 const buys = [
@@ -47,7 +49,9 @@ const tokenomics = [
   { term: "Launch", value: `On ${t.launchpad}, ${t.chain}. No presale and no VC allocation.` },
   { term: "Contract", value: "No owner. Nobody can mint more, pause transfers or change fees." },
   { term: "Team tokens", value: "None. The deployer wallet bought 1.17% in the launch block and burned all of it.", href: `${t.explorer}/tx/${DEPLOYER_BURN_TX}`, linkText: "See the burn" },
-  { term: "Trading fees", value: `The creator share of ${t.launchpad} trading fees goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` },
+  shareLive
+    ? { term: "Trading fees", value: `Every trade pays ${t.tradeFeePercent}%. ${t.launchpad} keeps a tenth of that. Of the rest, ${t.sharePercent}% is sent to holders in ETH every day, and ${100 - t.sharePercent}% goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` }
+    : { term: "Trading fees", value: `The creator share of ${t.launchpad} trading fees goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` },
   { term: "Use", value: payLive ? `Paying for ${brand.name} credit at 25% off. See how below.` : `Paying for ${brand.name} credit at 25% off, once it opens. See how it will work below.` },
   { term: "Buyback", value: `Every week, ${t.buybackPercent}% of what customers pay for ${brand.name} credit in other coins buys ${t.symbol} on the market, and all of it is burned.` },
   { term: "Decimals", value: String(t.decimals) },
@@ -60,6 +64,7 @@ const flywheel = [
   { title: `Pay with ${t.symbol}, 25% off`, text: `${t.symbol} paid for credit goes to the payment contract, which burns 25% of it and sends 75% to the ${brand.name} wallet.`, stage: payLive ? "Live" : "Soon" },
   { title: `${t.buybackPercent}% of coin sales buy ${t.symbol} back`, text: `Every week, ${t.buybackPercent}% of what customers pay for credit in other coins buys ${t.symbol} on the market, and all of it is burned. Payments in ${t.symbol} are left out: they burn 25% already.`, stage: buybackLive ? "Live" : "Starts soon" },
   { title: "Referrals pay in credit", text: `Share your link from the Credit page in the app. You get ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as ${brand.name} credit.`, stage: "Live" },
+  ...(shareLive ? [{ title: `Hold ${t.symbol}, get part of the trading fees`, text: `${t.sharePercent}% of the trading fees that reach ${brand.name} are sent to holders' wallets in ETH every day. It counts from ${t.shareMinTokens.toLocaleString("en-US")} ${t.symbol} held for 24 hours.`, stage: "Live" }] : []),
   { title: `Stake ${t.symbol} for daily credit`, text: `Earn ${t.stakeAprPercent}% a year on what your stake is worth, paid in ${brand.name} credit every day. Unstake any time, from a contract nobody owns.`, stage: t.stakeContract ? "Live" : "Soon" },
 ];
 
@@ -107,6 +112,7 @@ const roadmap = [
       "Every payment and every split is public on the chain, and every burn is listed on this page.",
       `Referrals: ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as credit.`,
       ...(t.stakeContract ? [`Staking: stake ${t.symbol} and earn ${t.stakeAprPercent}% a year in credit, paid every day. Unstake any time.`] : []),
+      ...(shareLive ? [`Trading fees shared: ${t.sharePercent}% of what reaches ${brand.name} goes to holders' wallets in ETH, every day.`] : []),
       ...(buybackLive ? [`The weekly buyback: ${t.buybackPercent}% of credit paid in other coins goes to a public wallet as ETH. Once a day the ${brand.name} server swaps it for ${t.symbol} and burns all of it, and each buyback is listed on this page.`] : []),
     ],
   } : {
@@ -213,6 +219,21 @@ const roadmap = [
       </ol>
       <p class="tk-chain" data-holders-note><span data-holders-when></span>Counted from every {t.symbol} transfer on {t.chain} since launch; addresses with code are marked as contracts. Full list on <a href={`${explorerHref}?tab=holders`} target="_blank" rel="noopener">Blockscout</a>.</p>
     </section>
+
+    {shareLive && (
+      <section aria-labelledby="tk-share-h" data-share="/api/token/share">
+        <div class="tk-holders__head">
+          <h2 id="tk-share-h" class="tk-label">Trading fees for holders</h2>
+          <span class="tk-badge">Live</span>
+        </div>
+        <dl class="tk-burn__stats tk-burn__stats--three">
+          <div><dt>In the pot now</dt><dd><span data-share-out="pot" data-no-i18n>…</span></dd></div>
+          <div><dt>Sent so far</dt><dd><span data-share-out="sent" data-no-i18n>…</span></dd></div>
+          <div><dt>Wallets paid</dt><dd><span data-share-out="wallets" data-no-i18n>…</span></dd></div>
+        </dl>
+        <p class="tk-chain">{t.sharePercent}% of the {t.symbol} trading fees that reach {brand.name} are sent to holders' wallets in ETH, once a day. <a href="/holders/">See every payout and check your wallet</a>.</p>
+      </section>
+    )}
 
     <section aria-labelledby="tk-econ-h">
       <h2 id="tk-econ-h" class="tk-label">Tokenomics</h2>
@@ -346,11 +367,25 @@ const roadmap = [
 </Layout>
 
 <script>
+  import { fmtEth } from "../lib/token/share-format.ts";
+
   const holders = document.querySelector<HTMLElement>("[data-holders]");
   if (holders) void loadHolders(holders);
   for (const section of document.querySelectorAll<HTMLElement>("[data-burns]")) void loadBurns(section, section.dataset.burns ?? "");
+  const share = document.querySelector<HTMLElement>("[data-share]");
+  if (share) void loadShare(share);
   const chart = document.querySelector<HTMLElement>("[data-chart]");
   if (chart) setUpChart(chart);
+
+  /* ------------------------------------------------------------ the holders' part of the trading fees */
+
+  async function loadShare(section: HTMLElement): Promise<void> {
+    const body = await fetch(section.dataset.share!).then((r) => r.json()).catch(() => null);
+    const out = (key: string, text: string) => (section.querySelector<HTMLElement>(`[data-share-out="${key}"]`)!.textContent = text);
+    out("pot", body?.live ? fmtEth(body.live.potWei) : "—");
+    out("sent", body?.ok ? fmtEth(body.wei) : "—");
+    out("wallets", body?.ok ? body.wallets.toLocaleString("en-US") : "—");
+  }
 
   interface Candle {
     t: number;

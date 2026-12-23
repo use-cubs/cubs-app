@@ -45,7 +45,7 @@ export function isContractCode(code: string): boolean {
   return !(hex.startsWith("0xef0100") && hex.length === 2 + 46);
 }
 
-const addressOf = (topic: string) => `0x${topic.slice(-40).toLowerCase()}`;
+export const addressOf = (topic: string) => `0x${topic.slice(-40).toLowerCase()}`;
 
 /** Apply Transfer logs to a balance map. Logs that are not a standard Transfer (three topics) are skipped. */
 export function applyTransfers(balances: Map<string, bigint>, logs: readonly TransferLog[]): void {

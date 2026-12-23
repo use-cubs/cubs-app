@@ -28,7 +28,7 @@ Every payment is split by the contract itself:
 - **25% is burned.** Sent to the dead address, for good. Every burn is a public transaction, and we will list each one on [usecubs.com/token](/token/).
 - **75% goes to the Cubs wallet**, the wallet that deployed $CUBS. It pays for marketing (listings, campaigns, partnerships) and for the servers your computers run on, and can be sold to cover those costs.
 
-The split is written into the contract, so nobody has to do it by hand. This is separate from the creator share of Pons trading fees, which already goes to running and building Cubs.
+The split is written into the contract, so nobody has to do it by hand. This is separate from the creator share of Pons trading fees, which already goes to running and building Cubs. (Update, 23 December: a quarter of that share now goes to holders. See [A quarter of our trading fees goes to holders](/news/trading-fees-for-holders/).)
 
 ## The order we will do it in
 

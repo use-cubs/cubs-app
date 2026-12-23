@@ -12,7 +12,7 @@
  * exactly what happened the first time a section was added below the hero. So a
  * scroll state swaps in a page-coloured bar once the hero leaves the viewport.
  *
- * Docs, News, the token page (only once its contract address is set), Stake (once the staking contract is), Referrals and Get started. Pricing, Guides and Compare still exist as
+ * Docs, News, the token page (only once its contract address is set), Holders (once trading fees are shared), Stake (once the staking contract is), Referrals and Get started. Pricing, Guides and Compare still exist as
  * routes; they are simply not in the nav, which is a navigation decision, not a
  * deletion.
  */
@@ -30,6 +30,7 @@ const domain = Astro.props.domain ?? brand.domains.marketing;
 
 const current = Astro.url.pathname;
 const hasToken = Boolean(brand.token.contract);
+const hasShare = Boolean(brand.token.shareSince);
 const hasStake = Boolean(brand.token.stakeContract);
 const isCurrent = (href: string) => current === href || (href !== "/" && current.startsWith(href));
 ---
@@ -54,12 +55,12 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
             Docs
           </a>
         </li>
-        <li>
+        <li class="site-nav__item--news">
           <a class="site-nav__link" href="/news/" aria-current={isCurrent("/news/") ? "page" : undefined}>
             News
           </a>
         </li>
-        <li class="site-nav__item--ref">
+        <li class="site-nav__item--extra">
           <a class="site-nav__link" href="/store/" aria-current={isCurrent("/store/") ? "page" : undefined}>
             Store
           </a>
@@ -71,6 +72,13 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
             </a>
           </li>
         )}
+        {hasShare && (
+          <li class="site-nav__item--ref">
+            <a class="site-nav__link" href="/holders/" aria-current={isCurrent("/holders/") ? "page" : undefined}>
+              Holders
+            </a>
+          </li>
+        )}
         {hasStake && (
           <li class="site-nav__item--ref">
             <a class="site-nav__link" href="/stake/" aria-current={isCurrent("/stake/") ? "page" : undefined}>
@@ -78,7 +86,7 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
             </a>
           </li>
         )}
-        <li class="site-nav__item--ref">
+        <li class="site-nav__item--extra">
           <a class="site-nav__link" href="/referrals/" aria-current={isCurrent("/referrals/") ? "page" : undefined}>
             Referrals
           </a>
@@ -238,8 +246,15 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
 
   /* With the token link the row has four items, which does not fit a phone. Docs gives way: it is
      still one tap away in the footer, and the token link is the one people arrive looking for. */
-  /* Stake and Referrals are the first links to go on a phone; both stay in the footer. */
-  @media (max-width: 640px) {
+  /* The links that give way as the row runs out of room: Store and Referrals first, then Holders and Stake. All of
+     them stay in the footer. */
+  @media (max-width: 960px) {
+    .site-nav__item--extra {
+      display: none;
+    }
+  }
+
+  @media (max-width: 800px) {
     .site-nav__item--ref {
       display: none;
     }
@@ -247,6 +262,31 @@ const isCurrent = (href: string) => current === href || (href !== "/" && current
 
   @media (max-width: 480px) {
     .site-nav__item--docs {
+      display: none;
+    }
+  }
+
+  /* Russian and Spanish words are longer, so the same links give way earlier. */
+  @media (max-width: 1140px) {
+    .site-nav__item--extra:is(:lang(ru), :lang(es)) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 920px) {
+    .site-nav__item--ref:is(:lang(ru), :lang(es)) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .site-nav__item--docs:is(:lang(ru), :lang(es)) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 350px) {
+    .site-nav__item--news:is(:lang(ru), :lang(es)) {
       display: none;
     }
   }

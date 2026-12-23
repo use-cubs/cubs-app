@@ -26,6 +26,7 @@ const columns = [
       { label: "News", href: "/news/" },
       { label: "Store", href: "/store/" },
       ...(brand.token.contract ? [{ label: brand.token.symbol, href: "/token/" }] : []),
+      ...(brand.token.shareSince ? [{ label: "Holders", href: "/holders/" }] : []),
       ...(brand.token.stakeContract ? [{ label: "Stake", href: "/stake/" }, { label: "Vote", href: "/vote/" }] : []),
       ...(brand.token.bountiesContract ? [{ label: "Bounties", href: "/bounties/" }] : []),
       ...(brand.token.turboContract ? [{ label: "Leaderboard", href: "/leaderboard/" }] : []),

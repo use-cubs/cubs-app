@@ -82,22 +82,22 @@ export async function readProductStats(pool: Pool): Promise<ProductStats> {
  * One read per `ttlMs` however many visitors there are; callers waiting on the same read share it. A failed read keeps
  * serving the last good figures (marked stale by the caller) rather than nothing.
  */
-export class StatsCache {
-  private value: ProductStats | null = null;
+export class StatsCache<T = ProductStats> {
+  private value: T | null = null;
   private readAt = 0;
-  private inflight: Promise<ProductStats> | null = null;
+  private inflight: Promise<T> | null = null;
 
-  private readonly load: () => Promise<ProductStats>;
+  private readonly load: () => Promise<T>;
   private readonly ttlMs: number;
   private readonly now: () => number;
 
-  constructor(load: () => Promise<ProductStats>, ttlMs = 5 * 60_000, now: () => number = Date.now) {
+  constructor(load: () => Promise<T>, ttlMs = 5 * 60_000, now: () => number = Date.now) {
     this.load = load;
     this.ttlMs = ttlMs;
     this.now = now;
   }
 
-  async get(): Promise<ProductStats> {
+  async get(): Promise<T> {
     if (this.value && this.now() - this.readAt < this.ttlMs) return this.value;
     this.inflight ??= this.load()
       .then((v) => {
@@ -111,7 +111,7 @@ export class StatsCache {
     return this.inflight;
   }
 
-  latest(): ProductStats | null {
+  latest(): T | null {
     return this.value;
   }
 }

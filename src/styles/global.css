@@ -490,6 +490,11 @@ a.plate-link {
 .prose ul,
 .prose ol {
   padding-left: 1.35em;
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
 }
 
 .prose li + li {

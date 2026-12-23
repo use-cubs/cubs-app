@@ -28,3 +28,5 @@ The same address is on the [$CUBS page](/token/), linked from the top of every p
 Today $CUBS is the community token for Cubs. It does not pay for Cubs yet: computers are still paid for with credit, the same as before. Paying with $CUBS is the next thing we are building. Read [what is coming](/news/pay-with-cubs-token/).
 
 $CUBS carries no share of Cubs' revenue and no claim on the business. Nothing here is financial advice, and token prices can go to zero.
+
+**Update, 23 December:** the trading fees of $CUBS are now shared: [A quarter of our trading fees goes to holders](/news/trading-fees-for-holders/). What people pay for Cubs is still not, and $CUBS is still no claim on the business.
