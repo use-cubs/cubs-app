@@ -227,9 +227,9 @@ const roadmap = [
           <span class="tk-badge">Live</span>
         </div>
         <dl class="tk-burn__stats tk-burn__stats--three">
+          <div><dt>Next payout, 12:00 UTC</dt><dd><span data-share-out="next" data-no-i18n role="timer">…</span></dd></div>
           <div><dt>In the pot now</dt><dd><span data-share-out="pot" data-no-i18n>…</span></dd></div>
           <div><dt>Sent so far</dt><dd><span data-share-out="sent" data-no-i18n>…</span></dd></div>
-          <div><dt>Wallets paid</dt><dd><span data-share-out="wallets" data-no-i18n>…</span></dd></div>
         </dl>
         <p class="tk-chain">{t.sharePercent}% of the {t.symbol} trading fees that reach {brand.name} are sent to holders' wallets in ETH, once a day. <a href="/holders/">See every payout and check your wallet</a>.</p>
       </section>
@@ -367,7 +367,7 @@ const roadmap = [
 </Layout>
 
 <script>
-  import { fmtEth } from "../lib/token/share-format.ts";
+  import { fmtEth, timeLeft } from "../lib/token/share-format.ts";
 
   const holders = document.querySelector<HTMLElement>("[data-holders]");
   if (holders) void loadHolders(holders);
@@ -384,7 +384,14 @@ const roadmap = [
     const out = (key: string, text: string) => (section.querySelector<HTMLElement>(`[data-share-out="${key}"]`)!.textContent = text);
     out("pot", body?.live ? fmtEth(body.live.potWei) : "—");
     out("sent", body?.ok ? fmtEth(body.wei) : "—");
-    out("wallets", body?.ok ? body.wallets.toLocaleString("en-US") : "—");
+    let nextAt: string | undefined = body?.live?.nextAt;
+    /* Once a payout time has passed, count to the next day's. */
+    const tick = () => {
+      while (nextAt && Date.parse(nextAt) <= Date.now()) nextAt = new Date(Date.parse(nextAt) + 86_400_000).toISOString();
+      out("next", nextAt ? timeLeft(nextAt) : "—");
+    };
+    tick();
+    if (nextAt) setInterval(tick, 1_000);
   }
 
   interface Candle {

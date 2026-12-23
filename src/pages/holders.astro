@@ -78,20 +78,16 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     <section aria-label="Right now">
       <div class="hd-stats">
         <div class="hd-stat">
+          <p class="hd-stat__label">Next payout, 12:00 UTC</p>
+          <p class="hd-stat__value" data-no-i18n data-out="next" role="timer">…</p>
+        </div>
+        <div class="hd-stat">
           <p class="hd-stat__label">In the pot now</p>
           <p class="hd-stat__value" data-no-i18n data-out="pot">…</p>
         </div>
         <div class="hd-stat">
-          <p class="hd-stat__label">Next payout, 12:00 UTC</p>
-          <p class="hd-stat__value" data-no-i18n data-out="next">…</p>
-        </div>
-        <div class="hd-stat">
           <p class="hd-stat__label">Sent so far</p>
           <p class="hd-stat__value" data-no-i18n data-out="sent">…</p>
-        </div>
-        <div class="hd-stat">
-          <p class="hd-stat__label">Wallets paid</p>
-          <p class="hd-stat__value" data-no-i18n data-out="wallets">…</p>
         </div>
       </div>
       <p class="hd-state" data-state="on" hidden><span class="hd-dot" aria-hidden="true"></span>{t.launchpad} pays the trading fees to the contract.</p>
@@ -221,18 +217,13 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       if (live) out("pot", fmtEth(live.potWei));
       tick();
       out("sent", fmtEth(body.wei));
-      out("wallets", body.wallets.toLocaleString("en-US"));
       if (body.rounds.length === 0) return;
       q("[data-rounds]").replaceChildren(
         ...body.rounds.map((round) => {
           const row = el("li", "hd-row");
-          const people = el("span", "hd-row__people");
-          const count = el("span", "", round.wallets.toLocaleString("en-US"));
-          count.dataset.noI18n = "";
-          people.append(count, " ", el("span", "", round.wallets === 1 ? "wallet" : "wallets"));
           const links = el("span", "hd-row__links");
           links.append(...round.txs.map((tx) => proof(tx, "Transaction ↗")));
-          row.append(date(round.day), amount(round.wei), people, links);
+          row.append(date(round.day), amount(round.wei), links);
           return row;
         }),
       );
@@ -285,7 +276,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     });
 
     void load();
-    setInterval(tick, 30_000);
+    setInterval(tick, 1_000);
     setInterval(() => document.visibilityState === "visible" && void load(), 60_000);
   }
 </script>
@@ -313,7 +304,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
 
   .hd-stats {
     display: grid;
-    grid-template-columns: 1.4fr repeat(3, 1fr);
+    grid-template-columns: 1.4fr repeat(2, 1fr);
     border: 1px solid var(--color-rule-strong);
     border-radius: var(--radius-plate);
     background: var(--color-raised);
@@ -537,7 +528,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
   /* The rows are made by the script above, so they are styled through the list. */
   .hd-list :global(.hd-row) {
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: 8rem minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 0.4rem 1rem;
     padding: 0.8rem 0;
@@ -546,12 +537,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     font-variant-numeric: tabular-nums;
   }
 
-  .hd-list :global(.hd-row--mine) {
-    grid-template-columns: 8rem minmax(0, 1fr) auto;
-  }
-
-  .hd-list :global(.hd-row__day),
-  .hd-list :global(.hd-row__people) {
+  .hd-list :global(.hd-row__day) {
     color: var(--color-ink-soft);
   }
 
@@ -609,11 +595,15 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .hd-stat:nth-child(odd) {
+    .hd-stat:first-child {
+      grid-column: 1 / -1;
+    }
+
+    .hd-stat:nth-child(2) {
       border-left: 0;
     }
 
-    .hd-stat:nth-child(n + 3) {
+    .hd-stat:nth-child(n + 2) {
       border-top: 1px solid var(--color-rule);
     }
 
@@ -629,7 +619,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       text-align: end;
     }
 
-    .hd-list :global(.hd-row--mine > :nth-child(3)) {
+    .hd-list :global(.hd-row > :nth-child(3)) {
       grid-column: 1 / -1;
       text-align: start;
     }

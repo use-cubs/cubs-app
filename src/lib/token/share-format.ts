@@ -8,8 +8,9 @@ export function fmtEth(wei: string): string {
   return `${eth.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: decimals })} ETH`;
 }
 
-/** "5h 12m" until then, and "0m" once it has passed. */
+/** "05:12:00" until then, and "00:00:00" once it has passed. */
 export function timeLeft(iso: string, now = Date.now()): string {
-  const minutes = Math.max(0, Math.ceil((Date.parse(iso) - now) / 60_000));
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+  const seconds = Math.max(0, Math.ceil((Date.parse(iso) - now) / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(Math.floor(seconds / 3600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
 }
