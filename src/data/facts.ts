@@ -1,0 +1,180 @@
+/**
+ * What Cubs is, in facts anyone can check. /facts/ and /llms.txt are both drawn from this list, so a person and a
+ * program read the same thing.
+ *
+ * Prices, sizes, percentages and addresses come from brand.config.ts. A figure that moves (accounts, burned tokens,
+ * payouts) is not written here: the row links to the page that counts it. scripts/test-facts.mjs ties the rest to the
+ * code. What Cubs does not have is listed too.
+ */
+import { brand, priceFor, sizes } from "../../brand.config.ts";
+import { AGENTS } from "./agents.ts";
+
+export interface Proof {
+  label: string;
+  href: string;
+}
+
+export interface Fact {
+  name: string;
+  text: string;
+  proof: Proof[];
+}
+
+export interface FactGroup {
+  heading: string;
+  facts: Fact[];
+}
+
+const t = brand.token;
+const p = brand.pricing;
+const REPO = "https://github.com/use-cubs/cubs-app";
+const address = (a: string) => `${t.explorer}/address/${a}`;
+const count = (n: number) => n.toLocaleString("en-US");
+
+const sold = sizes();
+const least = sold[0];
+const most = sold[sold.length - 1];
+const smallest = priceFor(p.vcpuMin);
+
+export const factGroups: FactGroup[] = [
+  {
+    heading: "The computer",
+    facts: [
+      {
+        name: "What it is",
+        text: "A Linux computer in the cloud, made for running coding agents. Each one is a virtual machine with its own disk.",
+        proof: [{ label: "Docs", href: "/docs/" }],
+      },
+      {
+        name: "Sizes",
+        text: `${least.vcpus} to ${most.vcpus} vCPU, ${least.ramGb} to ${most.ramGb} GB of RAM, ${least.ssdGb} to ${most.ssdGb} GB of disk.`,
+        proof: [{ label: "Pricing", href: "/pricing/" }],
+      },
+      {
+        name: "Price",
+        text: `From $${smallest.runningMonth} a month running and $${smallest.pausedMonth} paused, billed by the second from prepaid credit. You can start with $${p.minTopupUsd}.`,
+        proof: [{ label: "Pricing", href: "/pricing/" }],
+      },
+      {
+        name: "When you close the tab",
+        text: "It keeps running until you pause it or your credit runs out. You can also set it to pause when idle.",
+        proof: [{ label: "Terminals docs", href: "/docs/terminals/" }],
+      },
+      {
+        name: "Agents",
+        text: `Claude Code and Codex are installed on the first start. ${AGENTS.length} agents and tools install from one list, and you sign in with your own accounts.`,
+        proof: [{ label: "Agents docs", href: "/docs/agents/" }],
+      },
+      {
+        name: "Not included",
+        text: "There is no graphical desktop and no free plan.",
+        proof: [],
+      },
+    ],
+  },
+  {
+    heading: "Ways to use it",
+    facts: [
+      {
+        name: "MCP server",
+        text: `Live since 19 December 2026 at ${brand.domains.marketing}/mcp. An agent can make computers, start and pause them, run commands, and read and write files. It needs an API key.`,
+        proof: [{ label: "API and MCP docs", href: "/docs/api/" }],
+      },
+      {
+        name: "REST API",
+        text: `Live since 19 December 2026 at ${brand.domains.marketing}/api/v1, with the same API keys.`,
+        proof: [{ label: "API and MCP docs", href: "/docs/api/" }],
+      },
+      {
+        name: "Apps and editors",
+        text: "Any browser, a phone, a Mac app, SSH, VS Code and Cursor.",
+        proof: [{ label: "SSH docs", href: "/docs/ssh/" }, { label: "Get the app", href: "/getcubs/" }],
+      },
+      {
+        name: "Previews and domains",
+        text: "Open a port as a private preview, or put your own domain on it for everyone.",
+        proof: [{ label: "Previews docs", href: "/docs/previews/" }, { label: "Project docs", href: "/docs/project/" }],
+      },
+      {
+        name: "Project tools",
+        text: "Review what an agent changed, add a Postgres database, save secrets, and set a daily spending limit.",
+        proof: [{ label: "Project docs", href: "/docs/project/" }],
+      },
+    ],
+  },
+  {
+    heading: `The ${t.symbol} token`,
+    facts: [
+      {
+        name: "Contract",
+        text: `${t.contract} on ${t.chain}. Supply: ${count(t.supply)}.`,
+        proof: [{ label: "Token on the explorer", href: `${t.explorer}/token/${t.contract}` }, { label: `${t.symbol} page`, href: "/token/" }],
+      },
+      {
+        name: "Burn on payments",
+        text: `25% of every ${t.symbol} payment for credit is burned. The share is fixed in the contract, which nobody can change.`,
+        proof: [{ label: "Payment contract", href: address(t.payContract) }, { label: "Its code", href: `${REPO}/blob/main/contracts/src/CubsPaymentSplitter.sol` }],
+      },
+      {
+        name: "Weekly buyback",
+        text: `${t.buybackPercent}% of what customers pay for credit in other coins buys ${t.symbol} on the market every week, and all of it is burned.`,
+        proof: [{ label: "Buyback wallet", href: address(t.buybackWallet) }, { label: "Every buyback", href: "/token/" }],
+      },
+      {
+        name: "Trading fees for holders",
+        text: `${t.sharePercent}% of the trading fees Cubs earns on ${t.symbol} goes to holders in ETH, once a day. A wallet needs ${count(t.shareMinTokens)} ${t.symbol} for the whole day.`,
+        proof: [{ label: "Every payout", href: "/holders/" }, { label: "Holder contract", href: address(t.shareContract) }],
+      },
+      {
+        name: "Staking",
+        text: `${t.stakeAprPercent}% a year of the stake's value, paid daily as Cubs credit. It starts at ${count(t.stakeMinTokens)} ${t.symbol}, counts up to $${count(t.stakeMaxUsd)} per account, and you can unstake at any time.`,
+        proof: [{ label: "Stake", href: "/stake/" }, { label: "Staking contract", href: address(t.stakeContract) }],
+      },
+      {
+        name: "Other uses",
+        text: "Turbo makes a computer bigger for a few hours, and half of what it costs is burned. Bounties pay for coding tasks. Stakers can vote and get higher limits.",
+        proof: [{ label: "Bounties", href: "/bounties/" }, { label: "Vote", href: "/vote/" }],
+      },
+    ],
+  },
+  {
+    heading: "The code",
+    facts: [
+      {
+        name: "Public",
+        text: "The website, the app's client code, the image and daemon every computer runs, the Mac app, and all five contracts. The repository opened on 18 December 2026.",
+        proof: [{ label: "github.com/use-cubs/cubs-app", href: REPO }],
+      },
+      {
+        name: "Not public yet",
+        text: "The billing server, the API and the gateways. They are going through an outside security review, and we will publish them once its fixes are in.",
+        proof: [{ label: "Security", href: "/security/" }],
+      },
+      {
+        name: "Licence",
+        text: "Public to read and check. Not licensed for reuse.",
+        proof: [{ label: "Repository", href: REPO }],
+      },
+    ],
+  },
+  {
+    heading: "Live numbers",
+    facts: [
+      {
+        name: "Usage",
+        text: "Accounts active this week, computers on now, and hours run. These come from our own records.",
+        proof: [{ label: "Stats", href: "/stats/" }, { label: "As JSON", href: "/api/stats" }],
+      },
+      {
+        name: "Burns and buybacks",
+        text: "Counted from the chain, with a transaction for each.",
+        proof: [{ label: `${t.symbol} page`, href: "/token/" }, { label: "Burns as JSON", href: "/api/token/burns" }, { label: "Buybacks as JSON", href: "/api/token/buybacks" }],
+      },
+      {
+        name: "Payouts to holders",
+        text: "Every daily payout, how many wallets it reached, and its transactions.",
+        proof: [{ label: "Holders", href: "/holders/" }, { label: "As JSON", href: "/api/token/share" }],
+      },
+    ],
+  },
+];

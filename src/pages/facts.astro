@@ -1,0 +1,150 @@
+---
+/**
+ * /facts/: what Cubs is, one fact to a row, each with a place to check it. The rows live in src/data/facts.ts, which
+ * /llms.txt reads too.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+import { factGroups } from "../data/facts";
+
+const outside = (href: string) => href.startsWith("http");
+---
+
+<Layout
+  title={`Facts — ${brand.name}`}
+  description={`What ${brand.name} is, what it costs, how ${brand.token.symbol} works and which code is public, with a link to check each one.`}
+  path="/facts/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Facts", href: "/facts/" }]}
+    kicker="Facts"
+    title={`${brand.name}, in facts you can check.`}
+    lead="Writing about us or comparing us? Start here. The links under each fact open the page, contract or code behind it."
+  />
+
+  <div class="ft">
+    {factGroups.map((group, i) => (
+      <section class="ft-group" aria-labelledby={`ft-${i}`}>
+        <h2 id={`ft-${i}`} class="ft-h2">{group.heading}</h2>
+        <dl class="ft-list">
+          {group.facts.map((fact) => (
+            <div class="ft-row">
+              <dt>{fact.name}</dt>
+              <dd>
+                <p>{fact.text}</p>
+                {fact.proof.length > 0 && (
+                  <ul class="ft-links">
+                    {fact.proof.map((p) => (
+                      <li>
+                        {outside(p.href)
+                          ? <a href={p.href} target="_blank" rel="noopener">{p.label} ↗</a>
+                          : <a href={p.href}>{p.label}</a>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    ))}
+    <p class="ft-foot">For AI tools, the same list is at <a href="/llms.txt">{brand.domains.marketing}/llms.txt</a>.</p>
+  </div>
+</Layout>
+
+<style>
+  /* The same measure and columns as the page head, so the headings line up under the kicker and the facts under the title. */
+  .ft {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+  }
+
+  .ft-group {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: clamp(1.75rem, 3.5vw, 2.75rem);
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .ft-h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.4;
+  }
+
+  .ft-list {
+    margin: 0;
+  }
+
+  .ft-row {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    column-gap: clamp(1rem, 3vw, 2rem);
+    padding-block: 1.1rem;
+    border-top: 1px solid var(--color-rule);
+    line-height: 1.6;
+  }
+
+  .ft-row:first-child {
+    padding-top: 0.15rem;
+    border-top: 0;
+  }
+
+  .ft-row dt {
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .ft-row dd {
+    margin: 0;
+    max-width: 40rem;
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .ft-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-small);
+  }
+
+  .ft-links a,
+  .ft-foot a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--color-rule-strong);
+  }
+
+  .ft-foot {
+    margin: 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-rule-strong);
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 860px) {
+    .ft-group {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1rem;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .ft-row {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.25rem;
+    }
+  }
+</style>

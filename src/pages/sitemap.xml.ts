@@ -45,6 +45,7 @@ export async function allPaths(): Promise<string[]> {
     "/open/",
     "/stats/",
     "/security/",
+    "/facts/",
     "/vs/",
     "/claude-code-cloud/",
     "/codex-cloud/",

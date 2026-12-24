@@ -4,6 +4,17 @@
 
 Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for each developer, with Claude Code, Codex and other coding agents ready to run. It keeps working after you close the tab.
 
+## What Cubs does
+
+- **Computers from 1 to 8 vCPU** that keep running until you pause them or your credit runs out. Billed by the second.
+- **MCP server** at `usecubs.com/mcp`: an agent can make computers, run commands, and read and write files.
+- **REST API** at `usecubs.com/api/v1`, with the same API keys. [Docs for both](https://usecubs.com/docs/api/)
+- **Browser, phone, Mac app, SSH, VS Code and Cursor**, all on the same computer.
+- **Port previews, your own domains, Postgres, secrets and a daily spending limit.**
+- **$CUBS**: 25% of each $CUBS payment is burned, a weekly buyback is burned in full, and 25% of our trading fees goes to holders in ETH.
+
+There is no graphical desktop and no free plan. Every claim, with a link to check it: [usecubs.com/facts](https://usecubs.com/facts/)
+
 ## What is in this repo
 
 | Folder | What it is |
