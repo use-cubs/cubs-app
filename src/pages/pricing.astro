@@ -198,6 +198,12 @@ const productJsonLd = {
           the balance is held against the machines you run.
         </p>
 
+        {/* Shown by the script below, and only when /api/bonus says there is a place left. */}
+        <p class="pr-bonus" data-bonus hidden>
+          <strong>Christmas bonus: ${p.bonus.creditUsd} extra credit.</strong> Add ${p.bonus.minUsd} or more in one payment by 31 December. For the first {p.bonus.accounts} accounts.{" "}
+          <a href="/news/christmas-bonus/">See the rules</a>
+        </p>
+
         <div class="pr-credit">
           <ul class="pr-list">
             <li>Presets of {p.topupPresetsUsd.map((v) => `$${v}`).join(", ")}, or any whole-dollar amount from ${p.minTopupUsd} to ${p.maxTopupUsd.toLocaleString("en-US")}.</li>
@@ -250,6 +256,17 @@ const productJsonLd = {
 <script>
   import { bindSizePickers } from "../scripts/price-ui";
   bindSizePickers();
+
+  /* The bonus line stays hidden unless the server says it is on now and has a place left. */
+  const offer = document.querySelector<HTMLElement>("[data-bonus]");
+  if (offer) {
+    void fetch("/api/bonus")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((bonus) => {
+        if (bonus?.ok && bonus.open) offer.hidden = false;
+      })
+      .catch(() => {});
+  }
 </script>
 
 <style>
@@ -411,6 +428,10 @@ const productJsonLd = {
   }
 
   /* 03: list on the left, the starting-credit figure on the right */
+  .pr-bonus { margin: 1.75rem 0 0; padding: 0.9rem 1.1rem; border: 1px solid var(--color-rule-strong); border-radius: 10px; color: var(--color-ink-soft); line-height: 1.55; }
+  .pr-bonus strong { font-weight: 500; color: var(--color-ink); }
+  .pr-bonus[hidden] { display: none; }
+
   .pr-credit {
     margin-top: 2rem;
     display: grid;

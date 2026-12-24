@@ -246,6 +246,20 @@ export const brand = {
      * or tokens). 10%, since 18 Dec 2026. Credit costs us only the compute it buys.
      */
     referralSharePercent: 10,
+    /**
+     * The Christmas bonus: a top-up of at least `minUsd` brings `creditUsd` of extra credit, once
+     * per account, for the first `accounts` accounts, when the payment is confirmed from `from` up to `until`. Not for
+     * $CUBS payments, which are already 25% off. At most `creditUsd` times `accounts` is ever given.
+     */
+    bonus: {
+      id: "christmas-2026",
+      name: "Christmas bonus",
+      minUsd: 20,
+      creditUsd: 5,
+      accounts: 20,
+      from: "2026-12-24T17:00:00Z", // the first hour of 25 December in Jakarta, so it was on when it was announced
+      until: "2027-01-01T00:00:00Z",
+    },
     /** The range a single top-up may take. The payment route reads these, and so does every page that states them. */
     minTopupUsd: 5,
     maxTopupUsd: 1000,

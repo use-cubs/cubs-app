@@ -18,6 +18,7 @@ const toc = [
   { label: "Metered per second", href: "#meter" },
   { label: "Pausing", href: "#pause" },
   { label: "Topping up", href: "#topup" },
+  { label: "Christmas bonus", href: "#bonus" },
   ...(payContract ? [{ label: `Paying with ${t.symbol}`, href: "#cubs" }] : []),
 ];
 ---
@@ -69,6 +70,13 @@ const toc = [
     Credit is added only when the network has confirmed the payment, and only for the amount that was asked
     for. Send only the coin and network the screen names: anything else sent to that address is lost.
   </div>
+
+  <h2 id="bonus" class="docs__h2">Christmas bonus</h2>
+  <p class="docs__p">
+    Until the end of 31 December 2026 (UTC), one payment of {money(p.bonus.minUsd)} or more brings {money(p.bonus.creditUsd)} of
+    extra credit. It is once per account, for the first {p.bonus.accounts} accounts, and not for {t.symbol} payments, which are
+    already 25% off. <a href="/news/christmas-bonus/">The full rules</a>.
+  </p>
 
   {payContract && (
     <>

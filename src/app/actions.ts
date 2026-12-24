@@ -194,6 +194,9 @@ function openPayDialog(usd: number): boolean {
     payNow.usd = amount;
     error.textContent = "";
     q("[data-pay-usd]").textContent = "$" + String(amount);
+    /* The line is on the page only while this account can still get the bonus. */
+    const bonus = dialog.querySelector<HTMLElement>("[data-pay-bonus]");
+    if (bonus) bonus.hidden = !(amount >= Number(dialog.dataset.bonusMin));
     show("choose");
   };
 
