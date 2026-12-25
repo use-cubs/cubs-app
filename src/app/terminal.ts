@@ -20,6 +20,7 @@
  * xterm is loaded when the first terminal is opened, not with the page: it is a few hundred kilobytes that most visits
  * never need.
  */
+import { ansiFor } from "./palettes";
 import { goTo } from "./shell";
 import { layoutFor, orderPanes } from "./panes-core";
 import { buildPinPane, MAX_PINS, type PinData } from "./files.ts";
@@ -99,6 +100,13 @@ export function freshState(): State {
 
 const validKey = (key: unknown): key is string =>
   typeof key === "string" && (key === "files" || (key.startsWith("term:") && NAME.test(key.slice(5))));
+
+/** The terminal measures each letter once, so both weights must be there first: measured in a stand-in font, bold text
+    is drawn too wide and the end of the row is cut off. A font that never comes holds a terminal back 2 seconds at most. */
+function fontsReady(): Promise<unknown> {
+  const wanted = Promise.all(["400", "700"].map((weight) => document.fonts.load(`${weight} 13px "Geist Mono"`))).catch(() => null);
+  return Promise.race([wanted, new Promise((resolve) => setTimeout(resolve, 2_000))]);
+}
 
 /** What was remembered for this computer. Anything that is not the right shape is dropped, never trusted. */
 export function parseState(raw: string | null): State {
@@ -235,8 +243,9 @@ export function wireWorkspace(): void {
     return {
       background: read("--a-term-bg", "#0e0e0e"),
       foreground: read("--a-term-fg", "#ececec"),
-      cursor: read("--a-term-fg", "#ececec"),
+      cursor: read("--a-term-cursor", "") || read("--a-term-fg", "#ececec"),
       selectionBackground: "rgba(255,255,255,0.22)",
+      ...ansiFor(document.documentElement.dataset.palette ?? ""),
     };
   };
 
@@ -293,6 +302,11 @@ export function wireWorkspace(): void {
       pane.term.options.fontSize = fontSizeNow();
       fitPane(pane);
     }
+  });
+
+  /* Another set of colours under Settings: what is open changes with it. */
+  document.addEventListener("cubs:colors", () => {
+    for (const pane of panes.values()) if (pane.term) pane.term.options.theme = themeFor();
   });
 
   const fitPane = (pane: TermPane) => {
@@ -440,7 +454,7 @@ export function wireWorkspace(): void {
     }
 
     if (!loaded) {
-      const [xterm, fit] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit")]);
+      const [xterm, fit] = await Promise.all([import("@xterm/xterm"), import("@xterm/addon-fit"), fontsReady()]);
       loaded = { Terminal: xterm.Terminal, FitAddon: fit.FitAddon };
     }
     const stage = el("div", "term-stage");
