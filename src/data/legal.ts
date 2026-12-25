@@ -40,6 +40,12 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           { what: "Which account emails were sent", why: "So each payment or deletion email goes out once. Ids only, no message text.", where: "account_mail" },
           { what: "Your Telegram chat id, if you connect Telegram", why: "So the bot can answer you and send the messages you chose. Removed when you disconnect or delete your account.", where: "telegram_links" },
           { what: "How much processor, memory and disk each running computer uses, every five minutes", why: "To draw the graphs under Usage. Deleted after seven days.", where: "computer_samples" },
+          { what: "The name of a program that mines cryptocurrency, if one runs on your computer", why: "Mining is not allowed. Running programs are checked every five minutes, by their name and start command. Only a match is kept, for a person to look at. Your files are not read.", where: "misuse_flags" },
+          { what: "Why an account was blocked or unblocked, by whom and when", why: "So each decision can be explained and checked later. Kept as a record, also after the account is deleted.", where: "misuse_cases" },
+          /* Only once card purchases are open. */
+          ...(brand.token.cardBuy
+            ? [{ what: "Card purchases of the token we refused: the wallet, the country and the time", why: "To keep to sanctions law and to the countries where card purchases are offered. Your IP address is not stored with it.", where: "card_refusals" }]
+            : []),
           { what: "The secrets you save, encrypted", why: "So your computers can have them. Never shown again, and removed when you remove them or delete your account.", where: "user_secrets" },
           { what: "Your GitHub name and an encrypted key, if you connect GitHub", why: "To list, clone and push the repos you chose. Removed when you disconnect or delete your account.", where: "github_links" },
           { what: "The domains you add", why: "So visitors reach the right computer. Removed when you remove them or delete your account.", where: "custom_domains" },
@@ -60,7 +66,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           "Machine data is kept while the account exists. Deleting a computer deletes its disk.",
           "Billing records are kept, because they are the record of what was owed and what was paid.",
           "Deleting your account removes every machine and every file on it, and replaces your email address, display name and sign-in identifier with placeholders. The account can no longer be used to sign in.",
-          "The one thing that stays is the money trail: grants, top-ups, usage and refunds, now attached to a row that no longer names you. It is kept because those rows are the record that proves what was owed and what was paid. Deleting them would destroy an accounting record, not protect a person.",
+          "If the account was ever blocked, the record of that decision stays, attached to a row that no longer names you. The money trail stays too: grants, top-ups, usage and refunds, now attached to a row that no longer names you. It is kept because those rows are the record that proves what was owed and what was paid. Deleting them would destroy an accounting record, not protect a person.",
         ],
       },
       {
@@ -103,7 +109,9 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
         body: [
           "One person per account. You are responsible for activity under your account.",
           "No using the machine to attack others, mine cryptocurrency, send unsolicited bulk messages, host material that is illegal in the operating jurisdiction, or evade a provider's terms.",
-          "Resource use must be proportionate. A computer that is abused can be paused, and an account that keeps abusing the service can be closed.",
+          "Resource use must be proportionate. A computer that is abused can be paused.",
+          "An account that breaks these rules can be blocked. It then cannot sign in or use its API keys, and its computers are paused. A person decides this, not a program.",
+          ...(brand.contactEmail ? [`If your account was blocked by mistake, write to ${brand.contactEmail}.`] : []),
         ],
       },
       {
