@@ -161,6 +161,11 @@ export const factGroups: FactGroup[] = [
     heading: "Live numbers",
     facts: [
       {
+        name: "Check it yourself",
+        text: "Your own browser reads the supply, the burns, the buybacks and the payouts from the chain, and compares them with this site.",
+        proof: [{ label: "Check the figures", href: "/check/" }, { label: "Its code", href: `${REPO}/blob/main/src/lib/token/chain-check.ts` }],
+      },
+      {
         name: "Usage",
         text: "Accounts active this week, computers on now, and hours run. These come from our own records.",
         proof: [{ label: "Stats", href: "/stats/" }, { label: "As JSON", href: "/api/stats" }],

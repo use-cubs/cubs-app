@@ -32,6 +32,14 @@ export const CONTENT_SECURITY_POLICY = [
 
 export const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()";
 
+/**
+ * The page where a visitor's own browser compares our $CUBS figures with the chain (/check/) may also ask the chain's
+ * public node, which every other page may not. It sends no cookie and no referrer there (src/lib/token/chain-check.ts).
+ */
+export const CHECK_PATHS: ReadonlySet<string> = new Set(["/check", "/check/"]);
+export const CHAIN_NODE_ORIGIN = "https://rpc.mainnet.chain.robinhood.com";
+export const CHECK_CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY.replace("connect-src 'self'", `connect-src 'self' ${CHAIN_NODE_ORIGIN}`);
+
 /** Set on every response the app produces. HSTS is the web server's, because only it knows the connection was TLS. */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Content-Security-Policy": CONTENT_SECURITY_POLICY,

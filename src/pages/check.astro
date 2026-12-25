@@ -1,0 +1,351 @@
+---
+/**
+ * /check/: the $CUBS figures this site shows, read again from the chain by the visitor's own browser.
+ *
+ * Rendered per request for one reason: this page alone may ask the chain's public node (CHECK_PATHS in
+ * lib/security-headers.ts), and a page built ahead of time gets the web server's one policy for every page. Nothing is
+ * asked until the button is pressed, or the visitor arrives from a "Check it yourself" button (`#now`).
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand } from "../../brand.config";
+import type { CheckConfig, RowId } from "../lib/token/chain-check.ts";
+
+export const prerender = false;
+
+const t = brand.token;
+const address = (a: string) => `${t.explorer}/address/${a}`;
+const SOURCE = "https://github.com/use-cubs/cubs-app/blob/main/src/lib/token/chain-check.ts";
+
+const config: CheckConfig = {
+  rpc: t.rpc,
+  token: t.contract,
+  dead: t.payBurnAddress,
+  payContract: t.payContract,
+  buybackWallet: t.buybackWallet,
+  shareContract: t.shareContract,
+  fromBlock: t.launchBlock,
+  decimals: t.decimals,
+  supply: t.supply,
+  /* Typed here because the site says it in words; the contract's own BURN_BPS is what it is compared with. */
+  burnPercent: 25,
+  sharePercent: t.sharePercent,
+};
+
+const rows: { id: RowId; name: string; how: string; href: string }[] = [
+  { id: "supply", name: "Total supply", how: "The token contract's own count.", href: `${t.explorer}/token/${t.contract}` },
+  { id: "burned", name: "Burned in all", how: "What the dead address holds. Nobody can move it.", href: address(t.payBurnAddress) },
+  { id: "payments", name: "Burned by payments", how: "Every transfer from the payment contract to the dead address, added up.", href: address(t.payContract) },
+  { id: "buyback", name: "Bought back and burned", how: "Every transfer from the buyback wallet to the dead address, added up.", href: address(t.buybackWallet) },
+  { id: "payBps", name: "Burned from each payment", how: "The share written in the payment contract.", href: address(t.payContract) },
+  { id: "holders", name: "Paid to holders", how: "Every payout the holder contract has recorded, added up.", href: address(t.shareContract) },
+  { id: "shareBps", name: "Holders' part of our trading fees", how: "The share written in the holder contract.", href: address(t.shareContract) },
+];
+---
+
+<Layout
+  title={`Check it yourself — ${brand.name}`}
+  description={`Your browser reads the ${t.symbol} supply, burns, buybacks and holder payouts from the chain and compares them with this site.`}
+  path="/check/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Facts", href: "/facts/" }, { label: "Check", href: "/check/" }]}
+    kicker="Check it yourself"
+    title="Don't take our word for it."
+    lead={`Press the button. Your browser reads the ${t.symbol} figures from ${t.chain} and puts them beside the ones on this site.`}
+  />
+
+  <div class="ck" data-check data-config={JSON.stringify(config)}>
+    <div class="ck-bar">
+      <button class="btn btn--lg" type="button" data-check-go>Check it now</button>
+      <p class="ck-sum" data-check-sum role="status" aria-live="polite">Nothing has been read yet.</p>
+    </div>
+    <noscript><p class="ck-note">The check needs JavaScript. Without it, the explorer link in each row shows the same thing.</p></noscript>
+
+    <table class="ck-table">
+      <thead>
+        <tr><th scope="col">Figure</th><th scope="col">This site says</th><th scope="col">The chain says</th><th scope="col"><span class="ck-sr">Result</span></th></tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr data-check-row={row.id}>
+            <th scope="row">
+              <span class="ck-name">{row.name}</span>
+              <span class="ck-how">{row.how} <a href={row.href} target="_blank" rel="noopener">Explorer ↗</a></span>
+            </th>
+            <td data-label="This site says" data-check-site>–</td>
+            <td data-label="The chain says" data-check-chain>–</td>
+            <td class="ck-res" data-check-res></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <section class="ck-more" aria-labelledby="ck-how-h">
+      <h2 id="ck-how-h">How it works</h2>
+      <div>
+        <p>Your browser asks the chain's public node, <span class="ck-mono">{new URL(t.rpc).host}</span>, which is not ours. The answers don't pass through our server. The node sees your IP address, as any site you open does.</p>
+        <p>The check is still a script on our page. You can <a href={SOURCE} target="_blank" rel="noopener">read its code ↗</a>, or leave us out of it: every row links to the explorer.</p>
+      </div>
+    </section>
+    <section class="ck-more" aria-labelledby="ck-not-h">
+      <h2 id="ck-not-h">What it can't check</h2>
+      <p>Accounts, computers and hours on <a href="/stats/">Stats</a> come from our own records. The chain knows nothing about them, so they are not in this list.</p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { ROW_IDS, runCheck, summary, type CheckConfig, type RowResult } from "../lib/token/chain-check.ts";
+
+  const root = document.querySelector<HTMLElement>("[data-check]");
+  const go = root?.querySelector<HTMLButtonElement>("[data-check-go]");
+  const sum = root?.querySelector<HTMLElement>("[data-check-sum]");
+  if (root && go && sum) {
+    const config = JSON.parse(root.dataset.config ?? "{}") as CheckConfig;
+    const WORDS = { match: "Match", differs: "Differs", unread: "Not read" } as const;
+    const rowOf = (id: string) => root.querySelector<HTMLElement>(`[data-check-row="${id}"]`);
+    const put = (row: HTMLElement, which: string, text: string) => {
+      const cell = row.querySelector<HTMLElement>(`[data-check-${which}]`);
+      if (cell) cell.textContent = text;
+    };
+
+    const draw = (result: RowResult) => {
+      const row = rowOf(result.id);
+      if (!row) return;
+      row.dataset.state = result.state;
+      put(row, "site", result.site ?? "No answer");
+      put(row, "chain", result.chain ?? "No answer");
+      put(row, "res", WORDS[result.state]);
+    };
+
+    const check = async () => {
+      if (go.disabled) return;
+      go.disabled = true;
+      let read = 0;
+      delete sum.dataset.state;
+      sum.textContent = `Reading the chain, 0 of ${ROW_IDS.length}…`;
+      for (const id of ROW_IDS) {
+        const row = rowOf(id);
+        if (!row) continue;
+        row.dataset.state = "reading";
+        for (const which of ["site", "chain"]) put(row, which, "…");
+        put(row, "res", "");
+      }
+      const rows = await runCheck(config, (row) => {
+        read += 1;
+        draw(row);
+        sum.textContent = `Reading the chain, ${read} of ${ROW_IDS.length}…`;
+      });
+      const end = summary(rows);
+      sum.dataset.state = end.state;
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const why = end.state === "differs" ? " This site's copy can be a minute old. Check again before you tell us." : end.state === "unread" ? " The node may be busy. Try again in a minute." : "";
+      sum.textContent = `${end.text}, read at ${time}.${why}`;
+      go.textContent = "Check again";
+      go.disabled = false;
+    };
+
+    go.addEventListener("click", () => void check());
+    /* A "Check it yourself" button on another page is the press. */
+    if (location.hash === "#now") void check();
+  }
+</script>
+
+<style>
+  .ck {
+    width: min(100% - 3rem, 76rem);
+    margin-inline: auto;
+    padding-bottom: clamp(3rem, 7vw, 5rem);
+  }
+
+  .ck-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding-block: 0.5rem 1.75rem;
+  }
+
+  .ck-bar .btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .ck-sum {
+    margin: 0;
+    color: var(--color-ink-soft);
+  }
+
+  .ck-sum[data-state] {
+    color: var(--color-ink);
+    font-weight: 500;
+  }
+
+  .ck-sum[data-state="differs"],
+  tr[data-state="differs"] .ck-res {
+    color: var(--color-rose);
+  }
+
+  .ck-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid var(--color-rule-strong);
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  .ck-table thead th {
+    padding: 0.8rem 1.25rem 0.8rem 0;
+    font-size: var(--text-small);
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+
+  .ck-table tbody th,
+  .ck-table td {
+    padding: 1rem 1.25rem 1rem 0;
+    border-top: 1px solid var(--color-rule);
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  .ck-table td {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Wide enough for the longest figure, so the columns stay put while the rows fill in. */
+  .ck-table td[data-label] {
+    min-width: 8.75rem;
+  }
+
+  .ck-name,
+  .ck-how {
+    display: block;
+  }
+
+  .ck-name {
+    font-weight: 500;
+  }
+
+  .ck-how {
+    max-width: 30rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .ck-how a {
+    white-space: nowrap;
+  }
+
+  tr[data-state="reading"] td {
+    color: var(--color-ink-faint);
+  }
+
+  .ck-table .ck-res {
+    min-width: 6.5rem;
+    padding-right: 0;
+    font-weight: 500;
+    text-align: right;
+  }
+
+  tr[data-state="match"] .ck-res::before {
+    content: "✓ ";
+  }
+
+  .ck-more {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 40rem);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    padding-block: 1.75rem;
+    border-top: 1px solid var(--color-rule-strong);
+    line-height: 1.6;
+    color: var(--color-ink-soft);
+  }
+
+  .ck-more h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.4;
+    color: var(--color-ink);
+  }
+
+  .ck-more p {
+    margin: 0;
+  }
+
+  .ck-more p + p {
+    margin-top: 0.75rem;
+  }
+
+  .ck-mono {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    overflow-wrap: anywhere;
+  }
+
+  .ck-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  @media (max-width: 760px) {
+    .ck-table thead {
+      display: none;
+    }
+
+    .ck-table,
+    .ck-table tbody {
+      display: block;
+    }
+
+    .ck-table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem 1rem;
+      padding-block: 1rem;
+      border-top: 1px solid var(--color-rule);
+    }
+
+    .ck-table tbody th,
+    .ck-table td {
+      padding: 0;
+      border: 0;
+    }
+
+    .ck-table tbody th {
+      grid-column: 1;
+    }
+
+    .ck-table .ck-res {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+    }
+
+    .ck-table td[data-label] {
+      min-width: 0;
+      display: flex;
+      grid-column: 1 / -1;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .ck-table td[data-label]::before {
+      content: attr(data-label);
+      color: var(--color-ink-soft);
+    }
+
+    .ck-more {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.6rem;
+    }
+  }
+</style>

@@ -13,6 +13,7 @@
 import { highlight, langFor, splitLines } from "./highlight-core.ts";
 import { relayHttp } from "./relay-route.ts";
 import { copyText as copyToClipboard } from "./clipboard.ts";
+import { searchLine, searchTree, sortHits, type Hit, type Listing } from "./file-search.ts";
 
 /** Pieces of a path, for the breadcrumb: `a/b` -> a, a/b. */
 export function crumbs(path: string): Array<{ name: string; path: string }> {
@@ -509,6 +510,12 @@ export function wireFiles(): void {
     /* A blocked store: the order is just not remembered. */
   }
   el.sort.value = sortKey;
+  /* The search box, shown by the bar's magnifier. While it holds words, the list shows what was found and not the tree. */
+  const findButton = panel.querySelector<HTMLButtonElement>("[data-files-find]");
+  const findRow = panel.querySelector<HTMLElement>("[data-files-findrow]");
+  const findBox = panel.querySelector<HTMLInputElement>("[data-files-query]");
+  let query = "";
+  let searchTicket = 0;
   let showHidden = false;
   try {
     showHidden = localStorage.getItem("cubs.files.hidden") === "1";
@@ -1132,6 +1139,8 @@ export function wireFiles(): void {
 
   function drawTree() {
     closeMenu();
+    /* A sort, a rename, a delete or Refresh while searching: the results are found again, from folders already read where they are. */
+    if (query !== "") return void search();
     el.list.replaceChildren(...branch(folder, 0));
     const top = listings.get(folder);
     if (!top) return;
@@ -1139,6 +1148,70 @@ export function wireFiles(): void {
     /* Quiet when there is something to see: the list says it. An empty folder gets one line on what to do. */
     if (count === 0) say("Empty. Drop files here or press New.");
     else say(top.truncated ? `Showing the first ${count} entries.` : "");
+  }
+
+  /** The rows for what was found: the entry's own row, with the folder it is in under its name. */
+  function drawHits(hits: readonly Hit[]) {
+    el.list.replaceChildren(
+      ...sortHits(hits, query).map(({ entry, path }) => {
+        const item = row(entry, path, 0);
+        const place = document.createElement("span");
+        place.className = "files__place mono";
+        const parent = parentOf(path);
+        const from = folder && parent.startsWith(`${folder}/`) ? parent.slice(folder.length + 1) : parent === folder ? "" : parent;
+        place.textContent = from ? `${from}/` : "this folder";
+        item.querySelector(".files__name")?.append(place);
+        /* In the results a folder is a place to go, so one press goes there instead of opening it in the list. */
+        const button = item.querySelector<HTMLButtonElement>("button");
+        if (entry.kind === "dir" && button) button.removeAttribute("aria-expanded");
+        return item;
+      }),
+    );
+  }
+
+  /** Look for the words in the box, from the folder the tree starts at. */
+  async function search() {
+    const mine = ++searchTicket;
+    ticket += 1;
+    const words = query;
+    let drawnAt = 0;
+    say("Searching…");
+    const end = await searchTree({
+      root: folder,
+      query: words,
+      hidden: showHidden,
+      cancelled: () => mine !== searchTicket,
+      list: async (path): Promise<Listing | null | string> => {
+        const known = listings.get(path);
+        if (known) return known;
+        const { status: code, body } = await ask(computerId, "files", path);
+        if (body.ok && body.entries) {
+          const found = { entries: body.entries, truncated: body.truncated === true };
+          listings.set(path, found);
+          return found;
+        }
+        /* One folder that is gone or closed to this account is passed over; anything else would fail for the next one too. */
+        return ["not_found", "denied", "outside", "not_a_directory"].includes(body.error ?? "") ? null : explain(code, body.error);
+      },
+      progress: (hits, folders) => {
+        if (mine !== searchTicket || Date.now() - drawnAt < 200) return;
+        drawnAt = Date.now();
+        drawHits(hits);
+        say(`Searching… ${folders} ${folders === 1 ? "folder" : "folders"}, ${hits.length} found`);
+      },
+    });
+    if (mine !== searchTicket) return;
+    drawHits(end.hits);
+    say(searchLine(end, words));
+  }
+
+  /** Empty the box and hide it. The caller draws what comes next. */
+  function endSearch() {
+    query = "";
+    searchTicket += 1;
+    if (findBox) findBox.value = "";
+    if (findRow) findRow.hidden = true;
+    findButton?.setAttribute("aria-expanded", "false");
   }
 
   /** Read one folder into the tree. False, with the reason said, when it could not be read. */
@@ -1163,12 +1236,15 @@ export function wireFiles(): void {
       return;
     }
     folder = path;
+    /* Going somewhere ends a search: the person has chosen what to look at. */
+    endSearch();
     drawCrumbs();
     drawTree();
   }
 
   /** Open a folder where it is, or close it. */
   async function toggle(path: string) {
+    if (query !== "") return setRoot(path);
     if (expanded.has(path)) {
       expanded.delete(path);
       drawTree();
@@ -1353,6 +1429,42 @@ export function wireFiles(): void {
     event.stopPropagation();
     setOpts(false);
     optsButton?.focus();
+  });
+  findButton?.addEventListener("click", () => {
+    if (!findRow || !findBox) return;
+    if (findRow.hidden) {
+      findRow.hidden = false;
+      findButton.setAttribute("aria-expanded", "true");
+      findBox.focus();
+      return;
+    }
+    endSearch();
+    drawTree();
+  });
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  findBox?.addEventListener("input", () => {
+    clearTimeout(typing);
+    /* A moment after the last key, so each letter does not start a walk of its own. */
+    typing = setTimeout(() => {
+      const next = findBox.value.trim();
+      if (next === query) return;
+      query = next;
+      searchTicket += 1;
+      drawTree();
+    }, 250);
+  });
+  findBox?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      clearTimeout(typing);
+      endSearch();
+      drawTree();
+      findButton?.focus();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      el.list.querySelector<HTMLElement>("button")?.focus();
+    }
   });
   el.refresh.addEventListener("click", () => {
     setOpts(false);

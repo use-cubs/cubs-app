@@ -15,6 +15,8 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 
 There is no graphical desktop and no free plan. Every claim, with a link to check it: [usecubs.com/facts](https://usecubs.com/facts/)
 
+The $CUBS figures can be compared with the chain in your own browser: [usecubs.com/check](https://usecubs.com/check/). The code that does it is [`src/lib/token/chain-check.ts`](src/lib/token/chain-check.ts).
+
 ## What is in this repo
 
 | Folder | What it is |

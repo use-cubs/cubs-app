@@ -319,6 +319,7 @@ const roadmap = [
           <li class="tk-holders__msg">Reading the payment contract from the chain…</li>
         </ol>
         <p class="tk-chain"><span data-burn-when></span>Counted from every {t.symbol} transfer into and out of the <a href={payContractHref} target="_blank" rel="noopener">payment contract</a> since it was deployed. Payments wait in the contract until the next split, which runs once a day; anyone can call <code>split()</code> sooner.</p>
+        <p class="tk-check"><a class="btn btn--quiet" href="/check/#now">Check it yourself</a> <span>Your browser reads these figures from the chain and compares them with this site.</span></p>
       </section>
     )}
 
@@ -864,6 +865,16 @@ const roadmap = [
 
   .tk-copy {
     flex: none;
+  }
+
+  .tk-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.1rem;
+    margin-top: 1.1rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
   }
 
   .tk-chain {

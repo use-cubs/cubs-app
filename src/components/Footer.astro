@@ -34,6 +34,7 @@ const columns = [
       { label: "Referrals", href: "/referrals/" },
       { label: "Stats", href: "/stats/" },
       { label: "Facts", href: "/facts/" },
+      ...(brand.token.contract ? [{ label: "Check it yourself", href: "/check/" }] : []),
       { label: "Guides", href: "/guides/" },
       { label: "Compare", href: "/vs/" },
     ],
