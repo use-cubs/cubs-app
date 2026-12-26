@@ -48,7 +48,7 @@ export function wireRepos(): void {
   let names: string[] = demo ? [...DEMO_REPOS] : [];
   let terms: Listed[] = [];
   let limit = MAX_TERMINALS;
-  let reading = false;
+  let reading: Promise<void> | null = null;
   let again = false;
   /** Repos folded shut by the person; everything else is open. */
   const folded = new Set<string>();
@@ -234,48 +234,51 @@ export function wireRepos(): void {
   });
 
   /** Read `~/repos` and keep the folders that hold a `.git`. A computer that has no `repos` folder is asked nothing more. */
-  async function refresh(): Promise<void> {
-    if (!running || !computerId || demo) return;
-    /* Asked while already reading, for example right after a clone: what is being read may be from before it, so read once more. */
-    if (reading) {
-      again = true;
+  function refresh(): Promise<void> {
+    if (!running || !computerId || demo) return Promise.resolve();
+    /* Asked while already reading, for example right after a clone: what is being read may be from before it, so read once
+       more. Everyone who asked waits for that last reading. */
+    again = true;
+    reading ??= (async () => {
+      try {
+        while (again) {
+          again = false;
+          await read();
+        }
+      } finally {
+        reading = null;
+      }
+    })();
+    return reading;
+  }
+
+  async function read(): Promise<void> {
+    const home = await ask(computerId, "files", "");
+    if (!home.body.ok || !home.body.entries) return;
+    /* Only a file the listing shows is read, so a computer with no `.gitconfig` is not asked for one. */
+    if (home.body.entries.some((entry) => entry.name === ".gitconfig" && entry.kind === "file")) {
+      const config = await ask(computerId, "file", ".gitconfig");
+      identity = config.body.ok && typeof config.body.text === "string" ? parseGitIdentity(config.body.text) : null;
+    } else identity = null;
+    if (!home.body.entries.some((entry) => entry.name === REPOS_DIR && entry.kind === "dir")) {
+      names = [];
+      draw();
       return;
     }
-    reading = true;
-    try {
-      const home = await ask(computerId, "files", "");
-      if (!home.body.ok || !home.body.entries) return;
-      /* Only a file the listing shows is read, so a computer with no `.gitconfig` is not asked for one. */
-      if (home.body.entries.some((entry) => entry.name === ".gitconfig" && entry.kind === "file")) {
-        const config = await ask(computerId, "file", ".gitconfig");
-        identity = config.body.ok && typeof config.body.text === "string" ? parseGitIdentity(config.body.text) : null;
-      } else identity = null;
-      if (!home.body.entries.some((entry) => entry.name === REPOS_DIR && entry.kind === "dir")) {
-        names = [];
-        draw();
-        return;
-      }
-      const inside = await ask(computerId, "files", REPOS_DIR);
-      if (!inside.body.ok || !inside.body.entries) return;
-      const folders = inside.body.entries.filter((entry) => entry.kind === "dir").map((entry) => entry.name).slice(0, 30);
-      const found: string[] = [];
-      /* Four at a time: each answer is one short listing. */
-      for (let at = 0; at < folders.length; at += 4) {
-        const batch = folders.slice(at, at + 4);
-        const answers = await Promise.all(batch.map((name) => ask(computerId, "files", `${REPOS_DIR}/${name}`)));
-        answers.forEach((answer, index) => {
-          if (answer.body.ok && answer.body.entries?.some((entry) => entry.name === ".git")) found.push(batch[index]!);
-        });
-      }
-      names = found.sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true }));
-      draw();
-    } finally {
-      reading = false;
-      if (again) {
-        again = false;
-        void refresh();
-      }
+    const inside = await ask(computerId, "files", REPOS_DIR);
+    if (!inside.body.ok || !inside.body.entries) return;
+    const folders = inside.body.entries.filter((entry) => entry.kind === "dir").map((entry) => entry.name).slice(0, 30);
+    const found: string[] = [];
+    /* Four at a time: each answer is one short listing. */
+    for (let at = 0; at < folders.length; at += 4) {
+      const batch = folders.slice(at, at + 4);
+      const answers = await Promise.all(batch.map((name) => ask(computerId, "files", `${REPOS_DIR}/${name}`)));
+      answers.forEach((answer, index) => {
+        if (answer.body.ok && answer.body.entries?.some((entry) => entry.name === ".git")) found.push(batch[index]!);
+      });
     }
+    names = found.sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true }));
+    draw();
   }
 
   refreshButton?.addEventListener("click", () => void refresh());

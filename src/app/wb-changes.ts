@@ -276,7 +276,7 @@ export function wireChanges(): void {
   });
 }
 
-function drawDiff(text: string, cut: boolean): HTMLElement[] {
+export function drawDiff(text: string, cut: boolean): HTMLElement[] {
   const rows = parseDiff(text);
   if (rows.length === 0) return [el("p", "wb-diff__say", /^Binary files/m.test(text) ? "This file is not text, so its changes cannot be shown." : "No lines changed. The file is empty, or only its permissions are different.")];
   const table = el("tbody");

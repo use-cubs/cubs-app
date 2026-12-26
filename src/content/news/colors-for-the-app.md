@@ -1,7 +1,7 @@
 ---
 title: "Pick the colors of your workspace"
 description: "Eight sets of colors for the Cubs app and its terminals, from Honey to Phosphor. Terminal text also fits its window again."
-published: 2026-12-25
+published: 2026-12-26
 order: -26
 summary: "The app and its terminals now come in eight sets of colors. Pick one in Settings and everything changes at once, open terminals included."
 ---

@@ -96,6 +96,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Previews docs", href: "/docs/previews/" }, { label: "Project docs", href: "/docs/project/" }],
       },
       {
+        name: "Race",
+        text: "Give one task to up to four Claude Code or Codex agents at once. Each works in its own copy of the repo, your own check runs on every result, and you keep one.",
+        proof: [{ label: "Race docs", href: "/docs/project/#race" }],
+      },
+      {
         name: "Project tools",
         text: "Review what an agent changed, add a Postgres database, save secrets, and set a daily spending limit.",
         proof: [{ label: "Project docs", href: "/docs/project/" }],

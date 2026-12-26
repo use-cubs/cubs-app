@@ -1,10 +1,12 @@
 ---
 /**
- * Six pages of the open computer: Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * Seven pages of the open computer: Race, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
  * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
  *
  * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
  */
+import { AGENT_LOGOS } from "../data/agent-logos.ts";
+
 interface Props {
   machine: { id: string; name: string };
   running: boolean;
@@ -13,7 +15,47 @@ interface Props {
 }
 const { machine, running, github } = Astro.props;
 const stopped = "This computer is not running. Start it, then come back here.";
+const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
 ---
+
+<section class="wb" data-view="race" data-wb="race" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-race-h">
+  <div class="wb__in rc">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-race-h">Race</h2>
+        <p class="wb__sub">Give one task to several agents at once. Each works on its own copy of the repo. Keep the result you like best.</p>
+      </div>
+      <button class="wb-btn" type="button" data-rc-new hidden>New race</button>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    {Object.entries(marks).map(([agent, logo]) => <template data-rc-mark={agent}><svg viewBox="0 0 24 24" fill={logo.hex} focusable="false"><path d={logo.path} /></svg></template>)}
+    <form class="wb-card rc-form" data-rc-form novalidate>
+      <label class="wb-field"><span>What should they do?</span><textarea name="task" rows="5" data-rc-task placeholder="Add a yearly price to the pricing page, with two months free. Cover it with a test."></textarea></label>
+      <div class="wb-inline">
+        <label class="wb-field wb-field--grow"><span>Repo</span><select name="repo" data-rc-repo></select></label>
+        <label class="wb-field wb-field--grow"><span>Check each result with (optional)</span><input name="check" class="wb-mono" data-rc-check placeholder="npm test" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+      </div>
+      <p class="wb-fine" data-rc-hint hidden></p>
+      <fieldset class="rc-lanes">
+        <legend>Agents</legend>
+        <div class="rc-picks" data-rc-lanes></div>
+        <button class="wb-btn wb-btn--small" type="button" data-rc-add>Add an agent</button>
+      </fieldset>
+      <p class="wb-note" data-rc-warn role="status" hidden></p>
+      <label class="wb-switch"><input type="checkbox" name="emailMe" /><span>Email me when it is done</span></label>
+      <p class="wb-status" data-rc-status role="status" aria-live="polite"></p>
+      <div class="rc-go">
+        <button class="wb-btn wb-btn--main" type="submit" data-rc-start>Start</button>
+        <p class="wb-fine">Agents work without asking for permission, and each uses your own account: three agents use about three times as much.</p>
+      </div>
+    </form>
+    <div class="rc-stage" data-rc-stage></div>
+    <section class="rc-before" data-rc-past hidden aria-labelledby="rc-past-h">
+      <h3 class="wb-card__title" id="rc-past-h">Other races</h3>
+      <div class="wb-list" data-rc-past-list></div>
+    </section>
+  </div>
+</section>
 
 <section class="wb" data-view="changes" data-wb="changes" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-changes-h">
   <div class="wb__in">
@@ -235,6 +277,61 @@ const stopped = "This computer is not running. Start it, then come back here.";
   .wb-dlg__text { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
   .wb-dlg__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
 
+  /* race */
+  .wb .rc { max-width: 76rem; }
+  .rc-form { gap: 1rem; padding: 1.25rem; max-width: 52rem; }
+  .rc-form textarea { min-height: 7rem; }
+  .rc-lanes { display: grid; gap: 0.6rem; justify-items: start; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .rc-lanes legend { padding: 0; margin-bottom: 0.35rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .rc-picks { display: grid; gap: 0.5rem; width: 100%; }
+  .rc-pick { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+  .rc-pick__agent { flex: 1 1 10rem; }
+  .rc-pick__model { flex: 1 1 10rem; }
+  .rc-mark { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; background: #f2f2f0; }
+  .rc-mark svg { width: 1.2rem; height: 1.2rem; }
+  .rc-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+  .rc-go .wb-fine { flex: 1 1 16rem; }
+  .rc-stage { display: grid; gap: 1rem; min-width: 0; }
+  .rc-stage:empty { display: none; }
+  .rc-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem 1.5rem; }
+  .rc-head__main { flex: 1 1 20rem; min-width: 0; display: grid; gap: 0.3rem; }
+  .rc-head__title { margin: 0; font-size: 1.2rem; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+  .rc-head__about, .rc-head__line { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
+  .rc-head__time { margin-right: 0.5rem; }
+  .rc-head__time { color: var(--color-ink); }
+  .rc-head__acts { display: flex; gap: 0.6rem; }
+  .rc-task { font-size: var(--text-small); color: var(--color-ink-soft); }
+  .rc-task summary, .rc-out summary { width: fit-content; cursor: pointer; }
+  .rc-task p { margin: 0.6rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; color: var(--color-ink); }
+  .rc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.85rem; }
+  .rc-lane { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; min-width: 0; min-height: 15.5rem; padding: 1rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; }
+  .rc-lane > * { max-width: 100%; }
+  .rc-lane[data-picked="true"] { border-color: var(--wb-mark); }
+  .rc-lane--open { grid-column: 1 / -1; }
+  .rc-lane__head { display: flex; align-items: center; gap: 0.65rem; width: 100%; }
+  .rc-lane__name { flex: 1; min-width: 0; }
+  .rc-lane__name h4 { margin: 0; font-size: 0.9375rem; font-weight: 500; }
+  .rc-lane__name span { font-size: var(--text-micro); color: var(--color-ink-faint); overflow-wrap: anywhere; }
+  .rc-lane__time { flex: none; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .rc-first { flex: none; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--wb-add-bg); font-size: var(--text-micro); color: var(--wb-add); }
+  .wb .wb-tag[data-tone="live"]::before { background: var(--wb-mark); animation: rc-beat 1.4s ease-in-out infinite; }
+  @keyframes rc-beat { 50% { opacity: 0.25; } }
+  .rc-feed { display: grid; gap: 0.35rem; width: 100%; margin: 0; padding: 0; list-style: none; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); }
+  .rc-feed li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-feed li.wb-mono { font-size: 0.78rem; }
+  .rc-feed li:last-child { color: var(--color-ink); }
+  .rc-feed b { font-family: var(--font-sans); font-weight: 400; color: var(--color-ink-faint); }
+  .rc-lane__say, .rc-lane__why { margin: 0; font-size: var(--text-small); line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; color: var(--color-ink); }
+  .rc-lane__why { color: var(--color-ink-soft); }
+  .rc-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .rc-out { width: 100%; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .rc-out pre { max-height: 16rem; margin: 0.6rem 0 0; padding: 0.75rem; overflow: auto; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-page); font-size: 0.75rem; line-height: 1.6; color: var(--color-ink); }
+  .rc-lane__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; }
+  .rc-more { display: grid; gap: 0.6rem; width: 100%; }
+  .rc-before { display: grid; gap: 0.7rem; margin-top: 0.75rem; }
+  .rc-past { width: 100%; font: inherit; color: var(--color-ink); text-align: left; cursor: pointer; }
+  .rc-past:hover { border-color: var(--color-ink-faint); }
+
   /* changes */
   .wb-repos { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .wb-repos:empty { display: none; }
@@ -311,5 +408,9 @@ const stopped = "This computer is not running. Start it, then come back here.";
     .wb-commit__acts .wb-btn--danger { margin-left: 0; }
     .wb-add .wb-btn { flex: 1 1 100%; }
     .wb-field--name { max-width: none; }
+    .rc-pick { flex-wrap: wrap; }
+    .rc-pick__model { flex: 1 1 100%; order: 1; }
+    .rc-lane__acts .wb-btn, .rc-go .wb-btn { flex: 1 1 auto; }
   }
+  @media (prefers-reduced-motion: reduce) { .wb .wb-tag[data-tone="live"]::before { animation: none; } }
 </style>

@@ -9,6 +9,7 @@ const toc = [
   { label: "One repo, many tasks", href: "#idea" },
   { label: "A worktree each", href: "#worktrees" },
   { label: "Keep them apart", href: "#apart" },
+  { label: "One task, many agents", href: "#race" },
 ];
 ---
 
@@ -43,5 +44,11 @@ git worktree add ../web-a11y     fix/a11y
     Give each a port of its own if they run dev servers, so two previews do not land on the same address.
     When they are done, review and merge the branches one at a time. If several builds run at once
     they share the machine's RAM, so a bigger size helps if you do this a lot.
+  </p>
+
+  <h2 id="race" class="docs__h2">One task, many agents</h2>
+  <p class="docs__p">
+    To give the same task to several agents and keep the best result, use <a href="/docs/project/#race">Race</a>. It makes the
+    worktrees for you, checks each result, and brings in the one you choose.
   </p>
 </DocsLayout>

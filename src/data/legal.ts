@@ -46,6 +46,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           ...(brand.token.cardBuy
             ? [{ what: "Card purchases of the token we refused: the wallet, the country and the time", why: "To keep to sanctions law and to the countries where card purchases are offered. Your IP address is not stored with it.", where: "card_refusals" }]
             : []),
+          { what: "That a race between agents is running, on which computer and with how many agents", why: "To tell you when it is done, and deleted then. The task and the code stay on your computer.", where: "races" },
           { what: "The secrets you save, encrypted", why: "So your computers can have them. Never shown again, and removed when you remove them or delete your account.", where: "user_secrets" },
           { what: "Your GitHub name and an encrypted key, if you connect GitHub", why: "To list, clone and push the repos you chose. Removed when you disconnect or delete your account.", where: "github_links" },
           { what: "The domains you add", why: "So visitors reach the right computer. Removed when you remove them or delete your account.", where: "custom_domains" },

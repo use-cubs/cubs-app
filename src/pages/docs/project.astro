@@ -1,8 +1,9 @@
 ---
-/** Docs — Project tools: the six pages under Project in the app's sidebar (src/components/Workbench.astro). */
+/** Docs — Project tools: the seven pages under Project in the app's sidebar (src/components/Workbench.astro). */
 import DocsLayout from "../../layouts/DocsLayout.astro";
 
 const toc = [
+  { label: "Race", href: "#race" },
   { label: "Changes", href: "#changes" },
   { label: "GitHub", href: "#github" },
   { label: "Database", href: "#database" },
@@ -15,7 +16,7 @@ const toc = [
 <DocsLayout
   heading="Project tools"
   path="/docs/project/"
-  description="Review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
+  description="Give one task to several agents and keep the best result, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
   lead="Open a computer and look under Project in the sidebar. These pages do the work around the code: checking it, sending it to GitHub, and putting it online."
   toc={toc}
   next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
@@ -24,6 +25,37 @@ const toc = [
   <p class="docs__p">
     On a computer made before 19 December 2026, pause it and start it again once: that brings it to the current version, and
     your files are kept.
+  </p>
+
+  <h2 id="race" class="docs__h2">Race</h2>
+  <p class="docs__p">
+    <em>Race</em> gives one task to up to four agents at the same time. Write the task, pick a repo, choose Claude Code or
+    Codex for each place, and press <em>Start</em>. You can use the same agent more than once, with another model or the
+    same one. The agents have to be installed on the computer and signed in: run each once in a terminal first.
+  </p>
+  <p class="docs__p">
+    Every agent gets its own copy of the repo, as a git worktree on its own branch, so none of them touches your files or
+    another agent's. The copies start from your last commit. Changes you have not committed are not in them; files that git
+    ignores, such as <code>.env</code>, are copied over. Agents in a race work without asking for permission.
+  </p>
+  <p class="docs__p">
+    With a check, such as <code>npm test</code>, Cubs runs that command on each result and shows which ones passed. Checks
+    take turns, because two test runs can want the same port. Each agent's card shows its time, the files it changed, and
+    what it cost when the agent reports that. <em>See changes</em> shows every line, and <em>Terminal</em> opens the copy.
+  </p>
+  <p class="docs__p">
+    <em>Use this</em> brings one result into the branch you started from, as a commit. Nothing you did in the meantime is
+    overwritten: if the same lines changed, Cubs says so and leaves your repo as it was. Nothing is pushed until you push it,
+    for example from <em>Changes</em>. The other results stay on their <code>cubs-race/</code> branches until you delete the race.
+  </p>
+  <p class="docs__p">
+    A race runs on your computer, so you can close the browser. Cubs can email you when it is done, and tells you on Telegram
+    if you connected it. Pausing the computer ends the race. One race runs at a time on each computer. An agent is stopped
+    after 90 minutes and a check after 15.
+  </p>
+  <p class="docs__p">
+    A race costs nothing extra at Cubs. The agents use your own Claude or OpenAI account, so three agents use about three
+    times as much of it as one.
   </p>
 
   <h2 id="changes" class="docs__h2">Changes</h2>
