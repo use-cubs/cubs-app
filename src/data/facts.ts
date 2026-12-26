@@ -86,6 +86,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "API and MCP docs", href: "/docs/api/" }],
       },
       {
+        name: "Payment by an agent (x402)",
+        text: `An agent with USDC on Base can buy credit over x402 without an account. One signed payment, from $${p.minTopupUsd}, returns credit, an API key and, if asked, a computer.`,
+        proof: [{ label: "How it works", href: "/x402/" }, { label: "API docs", href: "/docs/api/#x402" }],
+      },
+      {
         name: "Apps and editors",
         text: "Any browser, a phone, a Mac app, SSH, VS Code and Cursor.",
         proof: [{ label: "SSH docs", href: "/docs/ssh/" }, { label: "Get the app", href: "/getcubs/" }],

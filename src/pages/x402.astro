@@ -1,0 +1,306 @@
+---
+/**
+ * /x402/: buying credit with one signed USDC payment, for agents and for people with a wallet.
+ *
+ * What it says is what src/lib/billing/x402.ts and src/pages/api/v1/x402/ do: change them together. "Ask for the price"
+ * calls the real endpoint and shows its answer.
+ */
+import Layout from "../layouts/Layout.astro";
+import EditorialHead from "../components/EditorialHead.astro";
+import { brand, priceFor } from "../../brand.config";
+import { x402Install, x402Pay } from "../data/x402-samples.ts";
+
+const p = brand.pricing;
+const x = brand.x402;
+const size = priceFor(2);
+
+const steps = [
+  { title: "Ask", text: "Send the request with no payment. The answer is 402 and a price: how much USDC, on which network, to which address." },
+  { title: "Sign", text: "The wallet signs that exact payment. It sends no transaction, so it needs USDC on Base and no ETH." },
+  { title: "Get it", text: "Send the request again with the signature. The answer has the credit, an API key and, if you asked for one, the computer." },
+];
+
+const rules = [
+  `Any whole-dollar amount from $${p.minTopupUsd} to $${p.maxTopupUsd.toLocaleString("en-US")}. One USDC buys one dollar of credit, at the same prices as everyone else.`,
+  "The first payment makes an account for the wallet and returns its API key once. Later payments from that wallet go to the same account. Send an API key along and the credit goes to that key's account instead.",
+  "Lost the key? The wallet signs a message and gets a new one. The same wallet can also sign in to the app and see its computers.",
+  "Credit is added after we read the transfer on Base ourselves. If the same signed payment is sent twice, it is charged and credited once.",
+  `A wallet account has no email address, so we can't warn it by email when credit runs low. Read creditUsd from the API, or sign in and connect Telegram. A computer is deleted with its files ${p.unpaidGraceHours} hours after the credit ran out.`,
+  "Before taking a payment we check the wallet against the US sanctions list.",
+  "Credit is final and is not refunded, the same as any other way to pay.",
+];
+---
+
+<Layout
+  title={`Pay with x402: a computer for your agent, in USDC — ${brand.name}`}
+  description={`An AI agent can pay for its own Linux computer. One request and one signed USDC payment on Base gets credit, an API key and a computer, with no sign-up.`}
+  path="/x402/"
+  header="light"
+>
+  <EditorialHead
+    crumbs={[{ label: "Docs", href: "/docs/" }, { label: "x402", href: "/x402/" }]}
+    kicker="x402"
+    title="Your agent can pay for its own computer."
+    lead={`One request and one signed USDC payment on Base. Back come credit, an API key and a Linux computer. No sign-up, no card and no gas. It starts at $${p.minTopupUsd}.`}
+  />
+
+  <div class="xp" data-xp>
+    <section aria-labelledby="xp-how-h">
+      <h2 id="xp-how-h" class="xp-label">How it goes</h2>
+      <ol class="xp-steps">
+        {steps.map((step, i) => (
+          <li>
+            <span class="xp-steps__n mono" aria-hidden="true">{i + 1}</span>
+            <p class="xp-steps__title">{step.title}</p>
+            <p class="xp-steps__text">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="xp-panel" aria-labelledby="xp-try-h">
+      <h2 id="xp-try-h" class="xp-label">Try the first step</h2>
+      <p class="xp-text">This asks our server what $20 of credit and a 2 vCPU computer cost. Nothing is paid.</p>
+      <button class="btn" type="button" data-ask>Ask for the price</button>
+      <p class="xp-msg" role="status" aria-live="polite" data-msg></p>
+      <dl class="xp-price" data-price hidden>
+        <div><dt>Answer</dt><dd class="mono" data-no-i18n data-out="status"></dd></div>
+        <div><dt>Amount</dt><dd class="mono" data-no-i18n data-out="amount"></dd></div>
+        <div><dt>Network</dt><dd class="mono" data-no-i18n data-out="network"></dd></div>
+        <div><dt>Pay to</dt><dd class="mono" data-no-i18n data-out="payTo"></dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="xp-code-h">
+      <div class="xp-codehead">
+        <h2 id="xp-code-h" class="xp-label">The whole thing in code</h2>
+        <button class="btn btn--quiet btn--sm" type="button" data-copy>Copy</button>
+      </div>
+      <pre class="xp-code mono" tabindex="0" data-no-i18n>{x402Install}</pre>
+      <pre class="xp-code mono" tabindex="0" data-no-i18n data-code>{x402Pay}</pre>
+      <p class="xp-note">
+        $20 runs a 2 vCPU computer for about {Math.floor(20 / size.runningHour).toLocaleString("en-US")} hours. From there the agent uses the{" "}
+        <a href="/docs/api/">REST API or the MCP server</a> with its new key: run commands, read and write files, pause, delete.
+        Every field and error is in <a href="/docs/api/#x402">the docs</a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="xp-people-h">
+      <h2 id="xp-people-h" class="xp-label">Paying yourself</h2>
+      <p class="xp-text">
+        In the app, press Credit, then Add credit, and pick “USDC from this browser's wallet”. Sign once and the credit is there, usually within seconds.
+        There is no address to copy and no network fee.
+      </p>
+      <a class="btn btn--quiet" href="/app/#credit">Open Credit</a>
+    </section>
+
+    <section aria-labelledby="xp-rules-h">
+      <h2 id="xp-rules-h" class="xp-label">Good to know</h2>
+      <ul class="xp-rules">{rules.map((rule) => <li>{rule}</li>)}</ul>
+      <p class="xp-note">
+        USDC goes to <a class="mono" data-no-i18n href={`${x.explorer}/address/${x.payTo}`} target="_blank" rel="noopener">{x.payTo}</a>.
+        x402 is an open protocol: <a href="https://www.x402.org" target="_blank" rel="noopener">x402.org</a>.
+      </p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { copyText } from "../app/clipboard.ts";
+
+  const page = document.querySelector<HTMLElement>("[data-xp]");
+  if (page) {
+    const q = <T extends HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
+    const ask = q<HTMLButtonElement>("[data-ask]");
+    const msg = q("[data-msg]");
+    ask.addEventListener("click", async () => {
+      ask.disabled = true;
+      msg.textContent = "Asking…";
+      try {
+        const response = await fetch("/api/v1/x402/credit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ creditUsd: 20, computer: { name: "agent-box", vcpus: 2 } }),
+        });
+        const body = (await response.json()) as { accepts?: { amount: string; network: string; payTo: string }[]; error?: { message: string } };
+        const price = body.accepts?.[0];
+        if (response.status !== 402 || !price) throw new Error(body.error?.message);
+        q('[data-out="status"]').textContent = "402 Payment Required";
+        q('[data-out="amount"]').textContent = `${(Number(price.amount) / 1_000_000).toFixed(2)} USDC`;
+        q('[data-out="network"]').textContent = price.network === "eip155:8453" ? "Base (eip155:8453)" : price.network;
+        q('[data-out="payTo"]').textContent = price.payTo;
+        q("[data-price]").hidden = false;
+        msg.textContent = "An agent's wallet would now sign for exactly this.";
+      } catch (error) {
+        msg.textContent = (error instanceof Error && error.message) || "The price did not load. Try again in a minute.";
+      }
+      ask.disabled = false;
+    });
+
+    const copy = q<HTMLButtonElement>("[data-copy]");
+    copy.addEventListener("click", async () => {
+      try {
+        await copyText(q("[data-code]").textContent ?? "");
+        copy.textContent = "Copied";
+      } catch {
+        copy.textContent = "Select and copy";
+      }
+      setTimeout(() => (copy.textContent = "Copy"), 2000);
+    });
+  }
+</script>
+
+<style>
+  .xp {
+    width: min(100% - 2rem, 60rem);
+    margin: 0 auto clamp(3rem, 7vw, 5rem);
+    display: grid;
+    /* minmax(0, …) so a long address or line of code can never push the page wider than a phone. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .xp [hidden] {
+    display: none;
+  }
+
+  .xp-label {
+    margin-bottom: 0.8rem;
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--color-ink-soft);
+  }
+
+  .xp-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .xp-steps li {
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-rule-strong);
+  }
+
+  .xp-steps__n {
+    font-size: var(--text-micro);
+    color: var(--color-rose);
+  }
+
+  .xp-steps__title {
+    margin-top: 0.35rem;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .xp-steps__text,
+  .xp-text {
+    margin-top: 0.35rem;
+    max-width: 62ch;
+    color: var(--color-ink-soft);
+  }
+
+  .xp-panel {
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-plate);
+    background: var(--color-raised);
+  }
+
+  .xp .btn {
+    margin-top: 1.1rem;
+  }
+
+  .xp-msg {
+    margin-top: 0.8rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .xp-msg:empty {
+    display: none;
+  }
+
+  .xp-price {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1rem;
+  }
+
+  .xp-price div {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .xp-price dt {
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+  }
+
+  .xp-price dd {
+    font-size: var(--text-small);
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .xp-codehead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .xp-codehead .xp-label,
+  .xp .xp-codehead .btn {
+    margin: 0;
+  }
+
+  .xp-code {
+    margin: 0 0 0.75rem;
+    padding: 1rem 1.15rem;
+    overflow-x: auto;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-plate);
+    background: var(--color-void);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    line-height: 1.65;
+    white-space: pre;
+  }
+
+  .xp-rules {
+    display: grid;
+    gap: 0.7rem;
+    max-width: 72ch;
+    margin: 0;
+    padding-left: 1.1rem;
+    list-style: disc;
+    color: var(--color-ink-soft);
+  }
+
+  .xp-note {
+    margin-top: 1rem;
+    max-width: 72ch;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .xp-note a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  @media (max-width: 46rem) {
+    .xp-steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

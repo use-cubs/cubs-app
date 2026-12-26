@@ -18,6 +18,7 @@ const toc = [
   { label: "Metered per second", href: "#meter" },
   { label: "Pausing", href: "#pause" },
   { label: "Topping up", href: "#topup" },
+  { label: "USDC with one signature", href: "#x402" },
   { label: "Christmas bonus", href: "#bonus" },
   ...(payContract ? [{ label: `Paying with ${t.symbol}`, href: "#cubs" }] : []),
 ];
@@ -70,6 +71,13 @@ const toc = [
     Credit is added only when the network has confirmed the payment, and only for the amount that was asked
     for. Send only the coin and network the screen names: anything else sent to that address is lost.
   </div>
+
+  <h2 id="x402" class="docs__h2">USDC with one signature</h2>
+  <p class="docs__p">
+    If your browser has a wallet such as MetaMask or Rabby, Add credit also offers “USDC from this browser's wallet”. You sign once
+    for the exact amount in USDC on Base. There is no address to copy and no network fee, and the credit is added once the transfer
+    is on Base, usually within seconds. It uses <a href="/x402/">x402</a>, which also lets an agent pay by itself.
+  </p>
 
   <h2 id="bonus" class="docs__h2">Christmas bonus</h2>
   <p class="docs__p">

@@ -25,15 +25,16 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
       {
         heading: "What is collected",
         body: [
-          "Account details you provide or that a sign-in provider returns: an identifier, an email address, a display name.",
+          "Account details you provide or that a sign-in provider returns: an identifier, an email address, a display name. An account made by paying from a wallet has the wallet's address instead of an email address.",
           "Machine metadata: the size of each computer, when it was created, started, paused or deleted, and its billing state.",
           "Usage metadata needed to run the service: requests to the web app, terminal session starts, and the sign-in events that protect the account.",
-          "Billing records for credit top-ups: the amount, the coin, the deposit address and whether it was paid. A crypto payment is public on its own network, which this service cannot change.",
+          "Billing records for credit top-ups: the amount, the coin, the deposit address and whether it was paid. For a USDC payment signed with a wallet (x402): the wallet's address, the amount and the transaction. The signed payment is passed to a settlement service, PayAI or Radius, which sends it to the Base network. A crypto payment is public on its own network, which this service cannot change.",
           "The following table is checked against the database schema, not against this description. Each row names the table that holds it, so the claim can be verified by reading the code rather than by trusting this page.",
         ],
         /* Verified against the schema by scripts/test-legal.mjs. */
         rows: [
-          { what: "Your email address", why: "To sign you in, and to tell you about your payments, your credit and your computers. It is the only identifier in the account. Never used for marketing.", where: "users.email" },
+          { what: "Your email address", why: "To sign you in, and to tell you about your payments, your credit and your computers. It is the only identifier in the account, unless a wallet made the account: then it holds that wallet's address and no email is sent. Never used for marketing.", where: "users.email" },
+          { what: "USDC payments signed with a wallet: the address, the amount, the signed payment and the transaction", why: "So each payment is credited once and can be traced.", where: "x402_payments" },
           { what: "The machines you create and their state", why: "So they can exist, be paused, and be resumed.", where: "computers" },
           { what: "Money movements", why: "Grants, top-ups, usage, refunds. Append-only, so a balance can always be explained.", where: "ledger" },
           { what: "Why a machine stopped", why: "A stop with no charge is otherwise unexplained.", where: "machine_events" },
@@ -67,7 +68,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           "Machine data is kept while the account exists. Deleting a computer deletes its disk.",
           "Billing records are kept, because they are the record of what was owed and what was paid.",
           "Deleting your account removes every machine and every file on it, and replaces your email address, display name and sign-in identifier with placeholders. The account can no longer be used to sign in.",
-          "If the account was ever blocked, the record of that decision stays, attached to a row that no longer names you. The money trail stays too: grants, top-ups, usage and refunds, now attached to a row that no longer names you. It is kept because those rows are the record that proves what was owed and what was paid. Deleting them would destroy an accounting record, not protect a person.",
+          "If the account was ever blocked, the record of that decision stays, attached to a row that no longer names you. The money trail stays too: grants, top-ups, usage and refunds, now attached to a row that no longer names you. For a USDC payment signed with a wallet, that includes the wallet's address. It is kept because those rows are the record that proves what was owed and what was paid. Deleting them would destroy an accounting record, not protect a person.",
         ],
       },
       {

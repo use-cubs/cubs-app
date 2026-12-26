@@ -12,6 +12,7 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { brand } from "../../brand.config";
+import { x402Enabled } from "../lib/billing/x402.ts";
 
 /* Read per request: the reason for a failed link arrives in the query string, and a
    prerendered page would drop it and show a bare form with no explanation. */
@@ -73,6 +74,18 @@ const notice = reason ? notices[reason] : null;
 
       <p class="signin__status" id="signin-status" role="status" aria-live="polite"></p>
 
+      {
+        x402Enabled() && (
+          <div class="signin__wallet" id="wallet">
+            <button class="btn btn--quiet" type="button" data-wallet-signin>Sign in with a wallet</button>
+            <p class="signin__help">
+              For an account a wallet made by <a href="/x402/">paying with x402</a>. If you started with an email address, use that.
+            </p>
+            <p class="signin__status" role="status" aria-live="polite" data-wallet-status></p>
+          </div>
+        )
+      }
+
       <div class="signin__note">
         <h2>How this works</h2>
         <ul>
@@ -87,6 +100,27 @@ const notice = reason ? notices[reason] : null;
 </Layout>
 
 <script>
+  import { signInWithWallet } from "../app/wallet-pay.ts";
+
+  const walletButton = document.querySelector<HTMLButtonElement>("[data-wallet-signin]");
+  const walletStatus = document.querySelector<HTMLElement>("[data-wallet-status]");
+  walletButton?.addEventListener("click", async () => {
+    if (!walletStatus) return;
+    const say = (text: string, state = "pending") => {
+      walletStatus.textContent = text;
+      walletStatus.dataset.state = state;
+    };
+    walletButton.disabled = true;
+    try {
+      await signInWithWallet(say);
+      say("Signed in. Opening your workspace.", "sent");
+      location.assign("/app/");
+    } catch (error) {
+      say(error instanceof Error ? error.message : "That did not work. Try again.", "error");
+      walletButton.disabled = false;
+    }
+  });
+
   /* Progressive enhancement: intercept the submit, show the answer in place, and never reveal
      whether the address has an account — the API answers the same either way and this reflects
      that answer rather than inventing a different one. */
@@ -144,6 +178,12 @@ const notice = reason ? notices[reason] : null;
   .signin__inner {
     max-width: 34rem;
     margin-inline: auto;
+  }
+
+  .signin__wallet {
+    margin-top: 1.6rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--color-rule);
   }
 
   .signin__title {

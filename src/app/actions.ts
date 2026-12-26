@@ -17,6 +17,7 @@
  */
 import { drawQr } from "./qr.ts";
 import { copyText } from "./clipboard.ts";
+import { browserWallet, payWithWallet } from "./wallet-pay.ts";
 
 /** POST and return a message a person can read, whatever happened. */
 async function act(url: string, body?: unknown): Promise<{ ok: boolean; message: string }> {
@@ -131,6 +132,16 @@ function releasePayment(order: string): void {
  */
 const payNow = { usd: 0, credit: 0, order: "", expiresAt: 0, paid: false, timer: undefined as number | undefined, clock: undefined as number | undefined };
 
+function transactionLink(href: string): HTMLAnchorElement {
+  const link = document.createElement("a");
+  link.className = "pay__txlink";
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = "See the transaction";
+  return link;
+}
+
 function openPayDialog(usd: number): boolean {
   const dialog = document.querySelector<HTMLDialogElement>("[data-pay-dialog]");
   if (!dialog) return false;
@@ -207,13 +218,7 @@ function openPayDialog(usd: number): boolean {
       /* A $CUBS payment can be checked by anyone: link the transaction. */
       const explorer = dialog.dataset.explorer;
       if (payment.cubs && payment.paidTx && explorer && /^0x[0-9a-f]{64}$/.test(payment.paidTx)) {
-        const link = document.createElement("a");
-        link.className = "pay__txlink";
-        link.href = `${explorer}/tx/${payment.paidTx}`;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "See the transaction";
-        q("[data-pay-end]").append(" ", link);
+        q("[data-pay-end]").append(" ", transactionLink(`${explorer}/tx/${payment.paidTx}`));
       }
       return;
     }
@@ -275,6 +280,22 @@ function openPayDialog(usd: number): boolean {
   const start = async (button: HTMLButtonElement) => {
     error.textContent = "";
     const coin = dialog.querySelector<HTMLInputElement>("input[name='pay-coin']:checked")?.value ?? "";
+    /* Signed in this browser's wallet and settled while the dialog waits: there is no address to show and nothing to watch. */
+    if (coin === "x402") {
+      const step = q("[data-pay-signstatus]");
+      const usd = payNow.usd;
+      try {
+        const { tx, txUrl } = await payWithWallet(usd, (text) => (step.textContent = text));
+        payNow.paid = true;
+        finish(`Payment received. $${usd} of credit has been added.`, false, true);
+        if (txUrl && tx && /^0x[0-9a-f]{64}$/.test(tx)) q("[data-pay-end]").append(" ", transactionLink(txUrl));
+      } catch (problem) {
+        error.textContent = problem instanceof Error ? problem.message : "That did not work. Try again.";
+      } finally {
+        step.textContent = "";
+      }
+      return;
+    }
     const result = await actWithData("/api/billing/pay", {
       amountUsd: payNow.usd,
       coin,
@@ -312,6 +333,10 @@ function openPayDialog(usd: number): boolean {
       return false;
     }
   };
+
+  /* Offered only where it can work. Looked for on opening, because a wallet's extension can load after the page. */
+  const signing = dialog.querySelector<HTMLElement>("[data-pay-signing]");
+  if (signing) signing.hidden = !browserWallet();
 
   /* Wired once: the dialog is reused, so listeners are replaced rather than stacked. */
   if (!dialog.dataset.wired) {

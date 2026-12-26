@@ -265,6 +265,34 @@ export const brand = {
     maxTopupUsd: 1000,
     topupPresetsUsd: [20, 50, 100],
   },
+  /**
+   * x402: an agent, or a person with a wallet, pays for credit in USDC on Base with one signature (src/lib/billing/x402.ts).
+   * `CUBS_X402=off` in the server's settings closes it.
+   */
+  x402: {
+    network: "eip155:8453",
+    chainId: 8453,
+    /** Circle's own USDC on Base, and the name and version its signatures are made for. Read back from the chain, 26 Dec 2026. */
+    asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    assetName: "USD Coin",
+    assetVersion: "2",
+    /** Where the USDC goes: the same wallet the payment contract pays (`token.payWallet`). */
+    payTo: "0xF8Bcb13186e77d568eE94396767B460b5640e4fd",
+    explorer: "https://basescan.org",
+    /**
+     * Public nodes, asked in this order. `CUBS_X402_RPC` replaces them. The second and the third answer a search over 3,000
+     * blocks, which finishing a payment that was cut short needs (measured 26 Dec 2026). The others refuse one that wide.
+     */
+    rpcs: ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co", "https://base.drpc.org"],
+    /**
+     * The services that send a signed payment to the chain and pay its gas, tried in this order. They cannot change the
+     * amount or where it goes, and credit is given on what we read from the chain, not on what they say.
+     * `CUBS_X402_FACILITATORS` replaces them.
+     */
+    facilitators: ["https://facilitator.payai.network", "https://facilitator.radiustech.xyz"],
+    /** How long a client is told its signature may be good for. */
+    maxTimeoutSeconds: 300,
+  },
   minAge: 18,
   fonts: {
     /* PP Neue Montreal is commercial and must not be used unlicensed, so Cubs

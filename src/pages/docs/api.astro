@@ -8,6 +8,7 @@
  */
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { brand } from "../../../brand.config";
+import { x402Install, x402Pay } from "../../data/x402-samples.ts";
 
 const origin = `https://${brand.domains.marketing}`;
 const api = `${origin}/api/v1`;
@@ -20,12 +21,13 @@ const toc = [
   { label: "Endpoints", href: "#endpoints" },
   { label: "Run a command", href: "#exec" },
   { label: "Files", href: "#files" },
+  { label: "Pay with USDC (x402)", href: "#x402" },
   { label: "MCP", href: "#mcp" },
   { label: "Older computers", href: "#older" },
 ];
 
 const endpoints = [
-  { method: "GET", path: "/account", scope: "read", does: "Email, credit, number of computers and the sizes on sale with their prices." },
+  { method: "GET", path: "/account", scope: "read", does: "Email or wallet, credit, number of computers and the sizes on sale with their prices." },
   { method: "GET", path: "/computers", scope: "read", does: "Every computer on the account." },
   { method: "POST", path: "/computers", scope: "full", does: "Make a computer. Body: name, vcpus (1, 2, 4, 6 or 8; default 4)." },
   { method: "GET", path: "/computers/{id}", scope: "read", does: "One computer." },
@@ -40,12 +42,17 @@ const endpoints = [
   { method: "POST", path: "/computers/{id}/store/{slug}", scope: "full", does: "Start a Store setup on a running computer, in the background." },
   { method: "POST", path: "/topups", scope: "full", does: "Open a top-up paid in $CUBS. Body: creditUsd, idempotencyKey (optional)." },
   { method: "GET", path: "/topups/{id}", scope: "read", does: "A $CUBS top-up: waiting, paid or expired." },
+  { method: "POST", path: "/x402/credit", scope: "optional", does: "Buy credit with USDC on Base. Body: creditUsd (default 5), computer (optional: name, vcpus)." },
+  { method: "GET", path: "/x402/credit?usd=", scope: "optional", does: "The same, for a client that can only send GET." },
+  { method: "GET", path: "/x402/payments/{id}", scope: "none", does: "A USDC payment: settling, paid or failed." },
+  { method: "GET", path: "/x402/key?wallet=", scope: "none", does: "The message a wallet signs to get a new key for its account." },
+  { method: "POST", path: "/x402/key", scope: "none", does: "A new key. Body: wallet, issuedAt, nonce, signature." },
 ];
 
 const errors = [
   ["400", "The request is wrong: a missing field, a bad path or name, a timeout out of range, or confirm that does not match."],
   ["401", "No key, or a key that is wrong or revoked (missing_key, invalid_key)."],
-  ["402", "Not enough credit to start or make a computer (no_credit)."],
+  ["402", "Not enough credit to start or make a computer (no_credit). On /x402/credit: the price to pay, or why a payment was not taken."],
   ["403", "A read-only key on a route that changes something (read_only_key)."],
   ["404", "No such computer on this account. Another account's computer is also 404."],
   ["409", "The computer is not running (not_running), has no machine yet (not_ready), or was made before 19 December 2026 (computer_too_old). For a top-up: an idempotencyKey already used for a different amount (idempotency_conflict)."],
@@ -71,6 +78,7 @@ const tools = [
   ["list_store_setups", "read", "The Store's setups."],
   ["run_store_setup", "full", "Start a Store setup on a running computer."],
   ["top_up_with_cubs", "full", "Open a top-up paid in $CUBS."],
+  ["top_up_with_usdc", "full", "Buy credit with USDC on Base, for a client that pays over x402."],
   ["get_top_up", "read", "Check a $CUBS top-up."],
 ];
 
@@ -89,6 +97,17 @@ const topupOpen = `curl -X POST ${api}/topups \\
  "expiresAt":"…","paidTx":null}}
 
 curl ${api}/topups/cubs_… -H "Authorization: Bearer cubs_YOUR_KEY"`;
+const x402Answer = `{
+  "ok": true,
+  "data": {
+    "payment": { "id": "cubs_…", "state": "paid", "creditUsd": 20, "network": "${brand.x402.network}",
+                 "wallet": "0x…", "tx": "0x…", "txUrl": "${brand.x402.explorer}/tx/0x…" },
+    "account": { "wallet": "0x…", "creditUsd": 20 },
+    "apiKey": "cubs_…",
+    "computer": { "id": "…", "name": "agent-box", "status": "setting_up", "vcpus": 2, … },
+    "message": "Credit added. Keep apiKey: it is shown once, and it opens this account in the API and the MCP server."
+  }
+}`;
 const claudeCode = `claude mcp add --transport http cubs ${mcp} --header "Authorization: Bearer cubs_YOUR_KEY"`;
 const cursor = `{
   "mcpServers": {
@@ -142,7 +161,8 @@ const desktop = `{
   </p>
   <p class="docs__p">
     Keys are made and revoked only while signed in to the app. A key cannot make another key, so a leaked key can be shut
-    off by revoking it, and nothing it did can outlive it.
+    off by revoking it, and nothing it did can outlive it. The one other way to get a key is <a href="#x402">to pay from a
+    wallet</a>: the wallet's first payment returns one, and only that wallet's signature gets another.
   </p>
   <p class="docs__note">
     A full-access key can run any command on your computers and spends your credit while they run. Treat it like a
@@ -190,7 +210,7 @@ const desktop = `{
   </table>
 
   <h2 id="endpoints" class="docs__h2">Endpoints</h2>
-  <p class="docs__p">Paths are under <code>{api}</code>. The Key column says which keys may call it: a read-only key can call only the read routes.</p>
+  <p class="docs__p">Paths are under <code>{api}</code>. The Key column says which keys may call it: a read-only key can call only the read routes. The routes under <code>/x402</code> work without one.</p>
   <table class="docs__table">
     <thead><tr><th>Method</th><th>Path</th><th>Key</th><th>Does</th></tr></thead>
     <tbody>
@@ -322,6 +342,43 @@ curl -X PUT "${api}/computers/{id}/file?path=app/.env.local" \\
     payment contract on the chain. Send it from any wallet in one transfer: a different amount is not matched. Use{" "}
     <code>idempotencyKey</code> when an agent may retry, so a retry returns the same top-up instead of opening another.
     Credit from $CUBS is capped at $100 a day per account, and three top-ups can wait at once.
+  </p>
+
+  <h2 id="x402" class="docs__h2">Pay with USDC (x402)</h2>
+  <p class="docs__p">
+    An agent with USDC on Base can start here with no account and no key. <a href="https://www.x402.org" target="_blank" rel="noopener">x402</a> is
+    an open protocol for paying for a web request. Any client that speaks version 2 of it, with the <code>exact</code> scheme
+    on <code>{brand.x402.network}</code>, works. The wallet signs and sends no transaction, so it needs no ETH.
+  </p>
+  <pre tabindex="0"><code>{x402Install}</code></pre>
+  <pre tabindex="0"><code>{x402Pay}</code></pre>
+  <p class="docs__p">The answer:</p>
+  <pre tabindex="0"><code>{x402Answer}</code></pre>
+  <ol class="docs__points">
+    <li>A request with no payment answers 402. The price is in the body and, encoded, in the <code>PAYMENT-REQUIRED</code> header.</li>
+    <li>The client signs it and repeats the request with a <code>PAYMENT-SIGNATURE</code> header.</li>
+    <li>We have the payment sent to Base, read the transfer there, and add the credit. The result is in <code>PAYMENT-RESPONSE</code>.</li>
+  </ol>
+  <p class="docs__p">
+    With no key, the credit goes to the paying wallet's own account. Its first payment returns <code>apiKey</code>, once; later
+    payments return <code>null</code> there. With a full-access key in the Authorization header, the credit goes to that key's account.
+    If <code>computer</code> cannot be made, the credit is still added and <code>computerError</code> says why.
+  </p>
+  <p class="docs__p">
+    A 202 means the payment was sent and is not in a block yet. Do not pay again: check{" "}
+    <code>GET /x402/payments/{"{id}"}</code>, and the credit is added by itself. Sending the same signed payment twice charges and
+    credits once. One address can send 12 payments a minute.
+  </p>
+  <p class="docs__p">
+    For a lost key, ask <code>GET /x402/key?wallet=0x…</code> for a message, sign its text with the wallet
+    (<code>personal_sign</code>) and send the signature with the <code>wallet</code>, <code>issuedAt</code> and <code>nonce</code> you
+    were given to <code>POST /x402/key</code> within five minutes. The same wallet can sign in to the app at{" "}
+    <a href="/signin/#wallet">the sign-in page</a>, where keys can be revoked.
+  </p>
+  <p class="docs__note">
+    A wallet account has no email address, so no email warns it when credit runs low. Read <code>creditUsd</code> from{" "}
+    <code>/account</code>, or sign in and connect Telegram. A computer is deleted with its files{" "}
+    {brand.pricing.unpaidGraceHours} hours after the credit ran out.
   </p>
 
   <h2 id="mcp" class="docs__h2">MCP</h2>
