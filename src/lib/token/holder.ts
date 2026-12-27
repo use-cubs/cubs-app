@@ -9,6 +9,7 @@
  */
 import type { Pool } from "pg";
 import { brand } from "../../../brand.config.ts";
+import { planGivesPlus } from "../billing/plans.ts";
 import { DAY_MS, eligibleForDay, readEvents } from "./staking.ts";
 
 export type HolderTier = "none" | "holder" | "whale";
@@ -58,9 +59,32 @@ export function computerLimit(tier: HolderTier): number {
   return brand.token.holderComputers[tier];
 }
 
-/** The computer limit for one account, from its holder status. */
+export interface AccountLimits {
+  tier: HolderTier;
+  /** The Plus features: part of every plan, and of a Whale's stake. */
+  plus: boolean;
+  computers: number;
+  schedules: number;
+  sharedRaces: number;
+}
+
+/** What one account may have at once. Where the Cubs Pass and Plus differ, the higher number counts. */
+export async function limitsFor(pool: Pool | null | undefined, userId: string): Promise<AccountLimits> {
+  const { tier } = await holderStatus(pool, userId);
+  const plan = pool ? await planGivesPlus(pool, userId) : false;
+  const { plus, sharedRaces } = brand.pricing.plans;
+  return {
+    tier,
+    plus: plan || tier === "whale",
+    computers: Math.max(computerLimit(tier), plan ? plus.computers : 0),
+    schedules: Math.max(brand.token.holderSchedules[tier], plan ? plus.schedules : 0),
+    sharedRaces: plan || tier === "whale" ? plus.sharedRaces : sharedRaces,
+  };
+}
+
+/** The computer limit for one account. */
 export async function computerLimitFor(pool: Pool | null | undefined, userId: string): Promise<number> {
-  return computerLimit((await holderStatus(pool, userId)).tier);
+  return (await limitsFor(pool, userId)).computers;
 }
 
 /** Every account's counted stake now, read at most once a minute. */

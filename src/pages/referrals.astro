@@ -17,13 +17,14 @@ const hasToken = Boolean(t.contract);
 const steps = [
   { title: "Copy your link", text: `Sign in, open Credit in the app and copy the link in the Invite and earn box.` },
   { title: "Share it", text: `Send it to someone who runs coding agents, or post it. When they make an account from it, they are yours.` },
-  { title: `Get ${pct}% of every top-up`, text: `Each time they pay for credit, ${pct}% of it lands in your account as ${brand.name} credit, about a minute after their payment.` },
+  { title: `Get ${pct}% of every top-up`, text: `Each time they pay for credit, ${pct}% of it lands in your account as ${brand.name} credit, about an hour after their payment.` },
 ];
 
 const rules = [
   "The link counts for 30 days in the browser it was opened in.",
   "Only a new account made from the link is counted. An existing account cannot be added later.",
   "Only paid top-ups count. Credit someone was given, a referral reward included, earns nothing.",
+  "What they spend on a monthly plan earns nothing. Credit their computers use by the second does.",
   "If a payment is refunded, the reward it earned is taken back.",
   "It goes one level: if the person you invited invites someone else, that reward is theirs.",
   `The reward is ${brand.name} credit. It is not cash and not ${t.symbol}.`,
@@ -54,7 +55,7 @@ const flows = [
       <p class="rf-hero__big" data-no-i18n>{pct}%</p>
       <div class="rf-hero__body">
         <p class="rf-hero__line">of every paid top-up, for as long as they keep topping up.</p>
-        <p class="rf-hero__sub">Paid as {brand.name} credit, about a minute after their payment lands.</p>
+        <p class="rf-hero__sub">Paid as {brand.name} credit, about an hour after their payment lands.</p>
         <div class="rf-hero__cta">
           <a class="btn btn--lg" href="/app/">Get your link</a>
           <a class="btn btn--quiet btn--lg" href="#rf-how-h">How it works</a>

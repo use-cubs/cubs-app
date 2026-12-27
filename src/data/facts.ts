@@ -56,6 +56,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Pricing", href: "/pricing/" }],
       },
       {
+        name: "Monthly plans",
+        text: `${p.plans.sizes.map((s) => `${s.name} $${s.monthUsd[1]} for ${s.vcpus} vCPU`).join(", ")}, each for one computer for a month, less a month for 3 or 6 months. Paid from credit; no card is charged by itself.`,
+        proof: [{ label: "Plans", href: "/pricing/#plans" }],
+      },
+      {
         name: "When you close the tab",
         text: "It keeps running until you pause it or your credit runs out. You can also set it to pause when idle.",
         proof: [{ label: "Terminals docs", href: "/docs/terminals/" }],
@@ -102,8 +107,13 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Race",
-        text: "Give one task to up to four Claude Code or Codex agents at once. Each works in its own copy of the repo, your own check runs on every result, and you keep one.",
+        text: "Give one task to up to four Claude Code or Codex agents at once. Each works in its own copy of the repo, your own check runs on every result, and you keep one. A result can be shared as a page anyone with the link can read.",
         proof: [{ label: "Race docs", href: "/docs/project/#race" }],
+      },
+      {
+        name: "GitHub issues",
+        text: `An agent takes issues with a label you choose, one a run, and opens a pull request for each. Part of ${p.plans.plus.name} and every plan.`,
+        proof: [{ label: "Issues docs", href: "/docs/recipes/schedule/#issues" }],
       },
       {
         name: "Project tools",

@@ -112,4 +112,4 @@ An agent that dies at 3am costs nothing in compute and everything in the morning
 
 ## Where Cubs fits
 
-Cubs is the machine half of the bill and nothing else: a flat price per size, from $17 a month for 1 vCPU while running and $4 paused, metered per second from prepaid credit, paid in crypto with no card. Model usage is never billed by the platform: your Claude or Codex subscription or API key is your own, which keeps the two bills separate and auditable. Monthly figures are estimates on 730 hours, not a subscription, and a machine keeps the price it was created with.
+Cubs is the machine half of the bill and nothing else: a flat price per size, from $17 a month for 1 vCPU while running and $4 paused, metered per second from prepaid credit, paid in crypto with no card. Model usage is never billed by the platform: your Claude or Codex subscription or API key is your own, which keeps the two bills separate and auditable. Those figures are estimates on 730 hours; a [monthly plan](/pricing/#plans) is a fixed price instead. Billed by the second, a machine keeps the price it was created with.

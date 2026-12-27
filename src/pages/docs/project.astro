@@ -1,6 +1,7 @@
 ---
 /** Docs — Project tools: the seven pages under Project in the app's sidebar (src/components/Workbench.astro). */
 import DocsLayout from "../../layouts/DocsLayout.astro";
+import { brand } from "../../../brand.config";
 
 const toc = [
   { label: "Race", href: "#race" },
@@ -56,6 +57,18 @@ const toc = [
   <p class="docs__p">
     A race costs nothing extra at Cubs. The agents use your own Claude or OpenAI account, so three agents use about three
     times as much of it as one.
+  </p>
+
+  <h3 id="race-share" class="docs__h3">Sharing a race</h3>
+  <p class="docs__p">
+    <em>Share</em> on a finished race makes a page that anyone with the link can read: the task, the repo's name, the check, and each
+    agent's result, time, cost and summary. The code is on it only if you tick that. You see all of it before it goes online. What the
+    check printed is never shared, and with the code, lock files and files that usually hold secrets, such as <code>.env</code>, are left out.
+  </p>
+  <p class="docs__p">
+    If something in it looks like a password or a key, it is not published. That search cannot find every secret, so read the page first.
+    Shared pages are kept out of search engines and stay online until you press <em>Take offline</em>, also after the race is deleted.
+    An account can have {brand.pricing.plans.sharedRaces} online, or {brand.pricing.plans.plus.sharedRaces} with <a href="/docs/billing/#plans">{brand.pricing.plans.plus.name}</a>.
   </p>
 
   <h2 id="changes" class="docs__h2">Changes</h2>

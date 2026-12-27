@@ -164,6 +164,8 @@ function describeEntry(kind: string, note: string | null | undefined): string {
       return note ?? "Top-up";
     case "usage":
       return note ?? "Machine running";
+    case "plan":
+      return note ?? "Plan";
     case "refund":
       return note ?? "Refund";
     case "adjust":
@@ -219,6 +221,8 @@ export async function buildWorkspaceView(
    * the account's own computers is ignored, so it can never select someone else's.
    */
   preferredId?: string | null,
+  /** Computers a plan pays for. They use no credit, so they do not shorten how long it lasts. */
+  covered: ReadonlySet<string> = new Set(),
 ): Promise<WorkspaceView> {
   if (!userId) {
     const card = priceFor(4);
@@ -277,7 +281,7 @@ export async function buildWorkspaceView(
   /* Runway: how long the balance lasts at what every computer on the account costs right now. It used to take the
      running rate of the computer on screen (4 vCPU when none was open), so a paused computer, a second computer or the
      computer list all showed a figure the meter would not keep to. */
-  const { runwayLabel, runsOutLabel, runwayHours } = runway(balanceMicro, burnMicroPerHour(machines), new Date());
+  const { runwayLabel, runsOutLabel, runwayHours } = runway(balanceMicro, burnMicroPerHour(machines.map((item) => ({ ...item, covered: covered.has(item.id) }))), new Date());
 
   return {
     signedIn: true,

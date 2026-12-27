@@ -4,8 +4,8 @@
  *
  * Four blocks: the size picker, running-vs-paused, how credit
  * works, and a pricing FAQ. The honest part of this page is what it refuses to
- * say: the monthly number is an estimate over 730 hours, not a subscription;
- * closing the laptop does not pause anything; and the agent subscriptions people
+ * say: the by-the-second monthly number is an estimate over 730 hours, while a plan is a
+ * fixed price; closing the laptop does not pause anything; and the agent subscriptions people
  * already pay for are not included.
  *
  * Layout: a quiet header, then numbered sections. Each is a row of two columns —
@@ -16,6 +16,7 @@
 import Layout from "../layouts/Layout.astro";
 import SizePicker from "../components/SizePicker.astro";
 import PriceCompare from "../components/PriceCompare.astro";
+import PlanCards from "../components/PlanCards.astro";
 import { brand, priceFor, formatHourly, sizes } from "../../brand.config";
 
 const p = brand.pricing;
@@ -44,7 +45,15 @@ const states = [
 const faq = [
   {
     q: "Is this a subscription?",
-    a: `No. You buy prepaid credit and the machine draws it down per second. The monthly figures on this page are estimates over ${p.hoursPerMonth} hours of continuous running, so you can compare them to a monthly bill, but nothing renews on its own and there is no card on file unless you save one.`,
+    a: `Only if you choose a plan. Paying by the second is prepaid credit your computers use up: its monthly figures are estimates over ${p.hoursPerMonth} hours of running, and nothing renews. A plan has a fixed price and renews from your credit. We email you ${p.plans.reminderDays} days before it does, and you can turn renewal off at any time. Neither one charges a card by itself.`,
+  },
+  {
+    q: "Plan or by the second?",
+    a: `If your computer runs day and night and you want the ${p.plans.plus.name} features, a plan costs less. If you pause it for part of the month, or do not need ${p.plans.plus.name}, paying by the second costs less. A plan costs the same when the computer is paused.`,
+  },
+  {
+    q: "Can I leave a plan early?",
+    a: "You can turn off renewal at any time and use the plan until the end of what you paid for. The rest is not refunded. You can move a plan to another computer of the same size.",
   },
   {
     q: "What happens when the credit runs out?",
@@ -108,7 +117,7 @@ const productJsonLd = {
 
 <Layout
   title={`Pricing — ${brand.name}`}
-  description={`From $${smallest.runningMonth} a month for ${p.vcpuMin} vCPU, up to $${largest.runningMonth} for ${p.vcpuMax}. Prepaid credit metered per second, no subscription.`}
+  description={`From $${smallest.runningMonth} a month for ${p.vcpuMin} vCPU, up to $${largest.runningMonth} for ${p.vcpuMax}. Pay by the second, or take a plan from $${p.plans.sizes[0].monthUsd[6]} a month.`}
   path="/pricing/"
   jsonLd={[faqJsonLd, productJsonLd]}
   header="light"
@@ -121,7 +130,7 @@ const productJsonLd = {
         <h1 class="pr-head__title">What a computer<br />costs.</h1>
         <p class="pr-head__lede">
           From ${smallest.runningMonth} a month for {p.vcpuMin} vCPU while it runs, and ${smallest.pausedMonth} while it is paused.
-          Prepaid credit, metered per second. Nothing renews by itself.
+          Pay by the second, or take a monthly plan.
         </p>
         <a class="btn" href="/getcubs/">Create an account</a>
       </div>
@@ -136,14 +145,22 @@ const productJsonLd = {
           Choose one of {allSizes.length} sizes, from {p.vcpuMin} to {p.vcpuMax} vCPUs, when you create the
           computer. Each size comes with its own RAM and SSD, so one slider sets all three.
         </p>
-        <div class="pr-picker">
-          <SizePicker initial={defaultVcpu} idPrefix="pricing" split />
+        <div class="pr-picker" id="plans">
+          <fieldset class="pc-seg pr-way" data-way>
+            <legend class="sr-only">How to pay</legend>
+            <label><input type="radio" name="way" value="second" checked /><span>Pay as you go</span></label>
+            <label><input type="radio" name="way" value="month" /><span>Monthly</span></label>
+          </fieldset>
+          <div data-way-is="second">
+            <SizePicker initial={defaultVcpu} idPrefix="pricing" split />
+            <p class="pr-fine">
+              Monthly figures assume {p.hoursPerMonth} hours of running; part-time use costs less because
+              billing is per second. A computer keeps the price it was created with, even if these numbers
+              change later.
+            </p>
+          </div>
+          <div data-way-is="month" hidden><PlanCards /></div>
         </div>
-        <p class="pr-fine">
-          Monthly figures assume {p.hoursPerMonth} hours of running; part-time use costs less because
-          billing is per second. A computer keeps the price it was created with, even if these numbers
-          change later.
-        </p>
       </div>
     </section>
 
@@ -257,6 +274,20 @@ const productJsonLd = {
   import { bindSizePickers } from "../scripts/price-ui";
   bindSizePickers();
 
+  /* Pay as you go or monthly. /pricing/#plans and #plus open on Monthly. */
+  const way = document.querySelector<HTMLElement>("[data-way]");
+  const show = (value: string) => {
+    for (const part of document.querySelectorAll<HTMLElement>("[data-way-is]")) part.hidden = part.dataset.wayIs !== value;
+  };
+  way?.addEventListener("change", (event) => show((event.target as HTMLInputElement).value));
+  const toHash = () => {
+    if (!["#plans", "#plus"].includes(location.hash)) return;
+    way?.querySelector<HTMLInputElement>("[value='month']")?.click();
+    document.querySelector(location.hash)?.scrollIntoView();
+  };
+  toHash();
+  window.addEventListener("hashchange", toHash);
+
   /* The bonus line stays hidden unless the server says it is on now and has a place left. */
   const offer = document.querySelector<HTMLElement>("[data-bonus]");
   if (offer) {
@@ -365,6 +396,9 @@ const productJsonLd = {
     padding-top: 2.25rem;
     border-top: 1px solid var(--color-rule);
   }
+
+  .pr-way { display: flex; width: fit-content; margin-bottom: 2rem; }
+  #plans { scroll-margin-top: 5rem; }
 
   /* 02: the table */
   .pr-scroll {

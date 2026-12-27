@@ -19,7 +19,7 @@ rows:
     us: "A flat price per size, lower while paused: a 4 vCPU machine is $67/month running and $13 paused, and the model bill is separate on both sides."
   - label: "Billing"
     them: "Credits against a plan, plus whatever your model provider charges you directly. The $50 Pro tier is closer to a seat price than a machine price."
-    us: "Prepaid credit metered per second against one machine. No subscription, and the machine pauses at zero."
+    us: "Prepaid credit metered per second against one machine, or a monthly plan for it. The machine pauses at zero."
   - label: "Agents included"
     them: "Around twenty different agent harnesses, with Claude Code, Codex and Cursor the most used, all signing in with the plans you already pay for."
     us: "No agent bundled and no chat interface: terminals, agents and editors, all signed in as you."

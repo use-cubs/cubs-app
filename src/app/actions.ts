@@ -142,7 +142,7 @@ function transactionLink(href: string): HTMLAnchorElement {
   return link;
 }
 
-function openPayDialog(usd: number): boolean {
+export function openPayDialog(usd: number): boolean {
   const dialog = document.querySelector<HTMLDialogElement>("[data-pay-dialog]");
   if (!dialog) return false;
 
@@ -425,6 +425,10 @@ export function wireActions(): void {
     } catch {
       sizes = [];
     }
+    const freePlans = JSON.parse(q<HTMLElement>("[data-size-plans]")?.dataset.sizePlans ?? "{}") as Record<string, string>;
+    /* `?size=2` comes from a plan that waits for its computer. */
+    const asked = sizes.findIndex((row) => String(row.vcpus) === new URLSearchParams(location.search).get("size"));
+    if (slider && asked >= 0) slider.value = String(asked);
     /* The slider's value is the position among the sizes on offer, not a vCPU count: the sizes are the provider's plans
        and are not evenly spaced. */
     const chosen = () => {
@@ -444,6 +448,14 @@ export function wireActions(): void {
       put("hour", row.hour);
       put("month", `$${row.month}`);
       slider?.setAttribute("aria-valuetext", `${value} vCPU`);
+      /* A plan of this size that no computer uses yet pays for the new one. */
+      const plan = freePlans[value];
+      const note = q<HTMLElement>("[data-create-plan]"), byCredit = q<HTMLElement>("[data-create-credit]");
+      if (note) {
+        note.hidden = !plan;
+        note.textContent = plan ? `Your ${plan} plan pays for this computer, so it uses no credit.` : "";
+      }
+      if (byCredit) byCredit.hidden = Boolean(plan);
     };
     slider?.addEventListener("input", showSize);
     showSize();

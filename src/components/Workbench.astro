@@ -54,6 +54,25 @@ const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
       <h3 class="wb-card__title" id="rc-past-h">Other races</h3>
       <div class="wb-list" data-rc-past-list></div>
     </section>
+    <section class="rc-before" data-rc-shared hidden aria-labelledby="rc-shared-h">
+      <h3 class="wb-card__title" id="rc-shared-h">Shared by link</h3>
+      <p class="wb-fine">These pages stay online, also after the race or the computer is deleted, until you take them offline.</p>
+      <div class="wb-list" data-rc-shared-list></div>
+    </section>
+    <dialog class="wb-dlg rc-share" data-rc-share aria-labelledby="rc-share-h">
+      <form method="dialog" class="wb-dlg__in">
+        <h3 class="wb-dlg__title" id="rc-share-h">Share this race</h3>
+        <p class="wb-dlg__text">Anyone with the link can open the page, without an account. This is everything that will be on it. What the check printed is not.</p>
+        <label class="wb-switch"><input type="checkbox" data-rc-share-code /><span>Show the code each agent changed</span></label>
+        <div class="rc-share__see" data-rc-share-see tabindex="0" role="region" aria-label="What will be public"></div>
+        <p class="wb-note" data-rc-share-note role="status" hidden></p>
+        <div data-rc-share-link></div>
+        <div class="wb-dlg__acts">
+          <button class="wb-btn" type="submit">Close</button>
+          <button class="wb-btn wb-btn--main" type="button" data-rc-share-go>Make it public</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </section>
 
@@ -331,6 +350,13 @@ const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
   .rc-before { display: grid; gap: 0.7rem; margin-top: 0.75rem; }
   .rc-past { width: 100%; font: inherit; color: var(--color-ink); text-align: left; cursor: pointer; }
   .rc-past:hover { border-color: var(--color-ink-faint); }
+  .rc-share { width: min(44rem, calc(100vw - 2rem)); }
+  .rc-share__see { max-height: min(24rem, 45vh); overflow: auto; margin-block: 0.75rem; padding: 0.9rem; border: 1px solid var(--a-line); border-radius: 8px; }
+  .rc-share__title, .rc-share__name { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .rc-share__text { margin: 0.35rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-ink-soft); }
+  .rc-share__lane { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--a-line); }
+  .rc-share__lane pre { margin: 0.6rem 0 0; overflow-x: auto; font-size: 0.75rem; line-height: 1.5; }
+  .rc-share__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 
   /* changes */
   .wb-repos { display: flex; flex-wrap: wrap; gap: 0.4rem; }

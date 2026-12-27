@@ -1,0 +1,201 @@
+---
+/**
+ * Plans on the Credit page: the ones the account has, the ones it can buy, and the dialog that buys one.
+ * Prices come from the catalog; src/app/plans.ts handles the choices.
+ */
+import { brand, priceFor } from "../../brand.config.ts";
+import { formatMicro } from "../lib/billing/ledger.ts";
+import { monthsLabel, PLAN_MONTHS, planOffer, type PlanKind } from "../lib/billing/plan-catalog.ts";
+import type { PlanCredit, PlanView } from "../lib/billing/plans.ts";
+
+interface Props {
+  plans: PlanView[];
+  credit: PlanCredit;
+  computers: { id: string; name: string; vcpus: number }[];
+  /** The Plus features come from a Whale's stake. */
+  whale: boolean;
+  canBuy: boolean;
+}
+const { plans, credit, computers, whale, canBuy } = Astro.props;
+const { sizes, plus, sharedRaces } = brand.pricing.plans;
+const free = brand.token;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const taken = new Set(plans.map((p) => p.computerId));
+const open = computers.filter((c) => !taken.has(c.id));
+const hasPlus = whale || plans.length > 0;
+const offers = Object.fromEntries([...sizes.map((s) => s.id), "plus"].flatMap((kind) => PLAN_MONTHS.map((months) => planOffer(kind as PlanKind, months))).filter((o) => o !== null).map((o) => [`${o.kind}-${o.months}`, o]));
+const data = { offers, usableMicro: credit.usableMicro, computers: open, minTopupUsd: brand.pricing.minTopupUsd };
+---
+
+<article class="box pl" id="plans" aria-labelledby="pl-title" data-plans data-plan-data={JSON.stringify(data)}>
+  <div class="pl__head">
+    <h3 class="pl__title" id="pl-title">Plans</h3>
+    <p class="pl__sub">One price for one computer, running nonstop or not. Paying by the second stays as it is.</p>
+  </div>
+
+  {
+    plans.length > 0 && (
+      <ul class="pl-mine">
+        {plans.map((plan) => {
+          const fits = plan.vcpus === null ? [] : open.filter((c) => c.vcpus === plan.vcpus);
+          return (
+            <li class="pl-mine__row" data-plan={plan.id}>
+              <div class="pl-mine__what">
+                <p class="pl-mine__name">
+                  {plan.name}
+                  <span class="pl-mine__for">{plan.vcpus === null ? "for this account" : plan.computerName ? `pays for ${plan.computerName}` : "no computer uses it yet"}</span>
+                </p>
+                <p class="pl-mine__when">
+                  {plan.renew && (plan.vcpus === null || plan.computerId) ? `Renews on ${day(plan.endsAt)} for ${formatMicro(plan.nextMicro)}, ${monthsLabel(plan.months)}.` : `Ends on ${day(plan.endsAt)}.${plan.renew ? " It renews only when a computer uses it." : ""}`}
+                </p>
+              </div>
+              <div class="pl-mine__acts">
+                {fits.length > 0 && (
+                  <label class="pl-mine__move">
+                    <span class="sr-only">Computer for this plan</span>
+                    <select data-plan-move>
+                      <option value="">{plan.computerId ? "Move to another computer" : "Use it for"}</option>
+                      {fits.map((c) => <option value={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                {plan.vcpus !== null && !plan.computerId && <a class="pl-btn" href={`/app/?new=1&size=${plan.vcpus}`}>Create computer</a>}
+                <button class="pl-btn" type="button" data-plan-renew={plan.renew ? "off" : "on"}>{plan.renew ? "Turn off renewal" : "Turn on renewal"}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
+
+  <fieldset class="pl-months">
+    <legend class="sr-only">How long</legend>
+    {PLAN_MONTHS.map((months) => (
+      <label class="pl-months__one"><input type="radio" name="plan-months" value={String(months)} checked={months === 1} /><span>{monthsLabel(months)}</span></label>
+    ))}
+  </fieldset>
+
+  <div class="pl-cards">
+    {sizes.map((size) => {
+      const spec = priceFor(size.vcpus);
+      return (
+        <section class="pl-card" aria-labelledby={`pl-${size.id}`}>
+          <h4 class="pl-card__name" id={`pl-${size.id}`}>{size.name}</h4>
+          <p class="pl-card__spec">{spec.vcpus} vCPU, {spec.ramGb} GB RAM, {spec.ssdGb} GB SSD</p>
+          <p class="pl-card__price"><span class="mono" data-plan-price={size.id}>${size.monthUsd[1]}</span><span class="pl-card__unit">a month</span></p>
+          <p class="pl-card__total" data-plan-total={size.id}>Paid monthly</p>
+          <button class="pl-btn pl-btn--main" type="button" data-plan-buy={size.id} disabled={!canBuy}>Choose {size.name}</button>
+        </section>
+      );
+    })}
+  </div>
+
+  <div class="pl-plus">
+    <div>
+      <p class="pl-plus__name">{plus.name}<span class="pl-plus__tag">{hasPlus ? (whale && plans.length === 0 ? "you have it as a Whale" : "you have it") : "part of every plan"}</span></p>
+      <ul class="pl-plus__list">
+        <li>{plus.computers} computers instead of {free.holderComputers.none}</li>
+        <li>{plus.schedules} schedules instead of {free.holderSchedules.none}</li>
+        <li>{plus.sharedRaces} race results shared by link instead of {sharedRaces}</li>
+        <li>GitHub issues worked on by an agent</li>
+      </ul>
+    </div>
+    {
+      !hasPlus && (
+        <div class="pl-plus__buy">
+          <p class="pl-plus__price"><span class="mono">${plus.monthUsd}</span> a month, while your computers pay by the second</p>
+          <button class="pl-btn" type="button" data-plan-buy="plus" disabled={!canBuy}>Add {plus.name}</button>
+        </div>
+      )
+    }
+  </div>
+  <p class="pl__note" data-plan-status role="status" aria-live="polite"></p>
+
+  <dialog class="ask pl-dlg" data-plan-dialog aria-labelledby="pl-dlg-title">
+    <form class="ask__form" data-plan-form novalidate>
+      <h2 class="ask__title" id="pl-dlg-title" data-plan-title></h2>
+      <fieldset class="pl-dlg__for" data-plan-for>
+        <legend class="field__label">Which computer</legend>
+        <div data-plan-choices></div>
+      </fieldset>
+      <dl class="pl-dlg__sum">
+        <div><dt data-plan-term></dt><dd class="mono" data-plan-sum></dd></div>
+        <div><dt>Your credit for plans</dt><dd class="mono">{formatMicro(credit.usableMicro)}</dd></div>
+        <div data-plan-missing-row><dt>Still needed</dt><dd class="mono" data-plan-missing></dd></div>
+      </dl>
+      <p class="pl-dlg__text">Taken from your credit now, and again each time it renews. You can turn renewal off at any time; the plan then runs to its end. A plan is not refunded.</p>
+      {
+        credit.balanceMicro > credit.usableMicro && (
+          <p class="pl-dlg__text">{formatMicro(credit.balanceMicro - credit.usableMicro)} of your credit came from {brand.token.symbol} payments, gifts or rewards. It pays for computers by the second, not for plans.</p>
+        )
+      }
+      <p class="pl-dlg__text" data-plan-topup-note>Pay the missing amount with any coin or card except {brand.token.symbol}. This window opens again when it has arrived.</p>
+      <p class="ask__note" data-plan-error role="status" aria-live="polite"></p>
+      <div class="ask__actions">
+        <button class="ws-btn ws-btn--quiet" type="button" data-plan-cancel>Cancel</button>
+        <button class="ws-btn ws-btn--primary" type="submit" data-plan-go></button>
+      </div>
+    </form>
+  </dialog>
+</article>
+
+<style is:global>
+  .pl__head { padding: 1.2rem 1.25rem 0; }
+  .pl__title { margin: 0; font-size: 1.05rem; font-weight: 500; color: var(--color-ink); }
+  .pl__sub { margin: 0.3rem 0 0; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); }
+  .pl-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.35rem 0.9rem; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-head); font: inherit; font-size: var(--text-small); color: var(--color-ink); text-decoration: none; cursor: pointer; }
+  .pl-btn:hover { background: var(--a-soft); }
+  .pl-btn:focus-visible, .pl-mine select:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .pl-btn:disabled { opacity: 0.5; cursor: default; }
+  .pl-btn--main { border-color: var(--color-ink); background: var(--color-ink); color: var(--a-page); }
+  .pl-btn--main:hover { background: color-mix(in srgb, var(--color-ink) 86%, var(--a-page)); }
+  .pl-mine { margin: 1rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--a-soft); }
+  .pl-mine__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.95rem 1.25rem; border-bottom: 1px solid var(--a-soft); }
+  .pl-mine__name { margin: 0; font-size: 0.9375rem; font-weight: 500; color: var(--color-ink); }
+  .pl-mine__for { margin-left: 0.5rem; font-weight: 400; color: var(--color-ink-soft); }
+  .pl-mine__when { margin: 0.2rem 0 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .pl-mine__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .pl-mine select { min-height: 2.25rem; max-width: 14rem; padding: 0.35rem 0.6rem; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-head); font: inherit; font-size: var(--text-small); color: var(--color-ink); }
+  .pl-months { display: inline-flex; margin: 1.1rem 1.25rem 0; padding: 3px; border: 1px solid var(--a-line); border-radius: 9px; }
+  .pl-months__one { position: relative; cursor: pointer; }
+  .pl-months__one input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .pl-months__one span { display: block; padding: 0.35rem 0.9rem; border-radius: 6px; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .pl-months__one input:checked + span { background: var(--color-ink); color: var(--a-page); }
+  .pl-months__one input:focus-visible + span { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .pl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.1rem 0 0; border-top: 1px solid var(--a-soft); }
+  .pl-card { display: grid; align-content: start; padding: 1.2rem 1.25rem 1.3rem; }
+  .pl-card + .pl-card { border-left: 1px solid var(--a-soft); }
+  .pl-card__name { margin: 0; font-size: 1rem; font-weight: 500; color: var(--color-ink); }
+  .pl-card__spec { margin: 0.25rem 0 0; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); }
+  .pl-card__price { display: flex; align-items: baseline; gap: 0.45rem; margin: 1rem 0 0; color: var(--color-ink); }
+  .pl-card__price .mono { font-size: 2rem; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .pl-card__unit, .pl-card__total { font-size: var(--text-small); color: var(--color-ink-soft); }
+  .pl-card__total { margin: 0.35rem 0 1.1rem; font-variant-numeric: tabular-nums; }
+  .pl-plus { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem 2rem; padding: 1.15rem 1.25rem; border-top: 1px solid var(--a-soft); }
+  .pl-plus__name { margin: 0; font-size: 1rem; font-weight: 500; color: var(--color-ink); }
+  .pl-plus__tag { margin-left: 0.5rem; font-size: var(--text-small); font-weight: 400; color: var(--color-ink-soft); }
+  .pl-plus__list { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: var(--text-small); line-height: 1.7; color: var(--color-ink-soft); }
+  .pl-plus__buy { max-width: 17rem; }
+  .pl-plus__price { margin: 0 0 0.7rem; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); }
+  .pl-plus__price .mono { font-size: 1.25rem; color: var(--color-ink); }
+  .pl__note { margin: 0; padding: 0 1.25rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .pl__note:not(:empty) { padding-bottom: 1rem; }
+  .pl-dlg__for { margin: 0; padding: 0; border: 0; }
+  .pl-dlg__for[hidden], [data-plan-missing-row][hidden], [data-plan-topup-note][hidden] { display: none; }
+  .pl-dlg__choice { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; font-size: 0.9375rem; color: var(--color-ink); cursor: pointer; }
+  .pl-dlg__choice input { accent-color: var(--color-ink); }
+  .pl-dlg__sum { margin: 1rem 0; border-top: 1px solid var(--a-soft); }
+  .pl-dlg__sum div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--a-soft); font-size: 0.9375rem; }
+  .pl-dlg__sum dt { color: var(--color-ink-soft); }
+  .pl-dlg__sum dd { margin: 0; color: var(--color-ink); }
+  .pl-dlg__text { margin: 0 0 0.7rem; font-size: var(--text-small); line-height: 1.55; color: var(--color-ink-soft); }
+  @media (max-width: 760px) {
+    .pl-cards { grid-template-columns: minmax(0, 1fr); }
+    .pl-card + .pl-card { border-left: 0; border-top: 1px solid var(--a-soft); }
+    .pl-btn, .pl-mine select, .pl-months__one span { min-height: 2.75rem; }
+    .pl-months__one span { display: flex; align-items: center; }
+    .pl-mine__acts, .pl-mine__acts > * { width: 100%; }
+    .pl-mine select { width: 100%; max-width: none; }
+  }
+</style>

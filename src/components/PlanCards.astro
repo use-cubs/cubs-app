@@ -1,0 +1,131 @@
+---
+/**
+ * The monthly plans on the pricing page: how long, three cards, and what Plus adds. The Credit page has its own
+ * (Plans.astro), where a plan is bought; a button here only remembers the choice and opens it.
+ */
+import { brand, priceFor } from "../../brand.config.ts";
+import { monthsLabel, PLAN_MONTHS } from "../lib/billing/plan-catalog.ts";
+
+const { sizes, plus, sharedRaces } = brand.pricing.plans;
+const free = brand.token;
+/* The texts for every length are written here, and the page only picks one. */
+const perLength = (text: (months: number) => string) => JSON.stringify(Object.fromEntries(PLAN_MONTHS.map((months) => [months, text(months)])));
+const paid = (monthUsd: number, months: number) => (months === 1 ? "Paid each month" : `$${monthUsd * months} for ${monthsLabel(months)}, paid at once`);
+const rows = [
+  { what: "Computers at the same time", payg: free.holderComputers.none, plus: plus.computers },
+  { what: "Schedules", payg: free.holderSchedules.none, plus: plus.schedules },
+  { what: "Race results shared by link", payg: sharedRaces, plus: plus.sharedRaces },
+  { what: "GitHub issues worked on by an agent", payg: "No", plus: "Yes" },
+];
+---
+
+<div class="pc" data-plan-cards>
+  <fieldset class="pc-seg">
+    <legend class="sr-only">How long</legend>
+    {PLAN_MONTHS.map((months) => (
+      <label><input type="radio" name="pc-months" value={String(months)} checked={months === 1} /><span>{monthsLabel(months)}</span></label>
+    ))}
+  </fieldset>
+
+  <div class="pc-cards">
+    {sizes.map((size) => {
+      const spec = priceFor(size.vcpus);
+      return (
+        <section class="pc-card" aria-labelledby={`pc-${size.id}`}>
+          <h3 class="pc-card__name" id={`pc-${size.id}`}>{size.name}</h3>
+          <p class="pc-card__price"><span data-pc-text={perLength((n) => `$${size.monthUsd[n as keyof typeof size.monthUsd]}`)}>${size.monthUsd[1]}</span><span class="pc-card__unit">a month</span></p>
+          <p class="pc-card__paid" data-pc-text={perLength((n) => paid(size.monthUsd[n as keyof typeof size.monthUsd], n))} aria-live="polite">{paid(size.monthUsd[1], 1)}</p>
+          <ul class="pc-card__list">
+            <li>One {spec.vcpus} vCPU computer</li>
+            <li>{spec.ramGb} GB RAM, {spec.ssdGb} GB SSD</li>
+            <li>Runs all month at that price</li>
+            <li>Everything in {plus.name}</li>
+          </ul>
+          <a class="btn btn--quiet pc-card__go" href={`/app/?plan=${size.id}&months=1`} data-pc-go={size.id}>Choose {size.name}</a>
+          <p class="pc-card__same">By the second, running nonstop: ${spec.runningMonth}. With {plus.name}: ${spec.runningMonth + plus.monthUsd}.</p>
+        </section>
+      );
+    })}
+  </div>
+
+  <div class="pc-plus">
+    <h3 class="pc-plus__title" id="plus">{plus.name}</h3>
+    <p class="pc-plus__text">
+      Part of every plan. If you would rather pay by the second, add it by itself for ${plus.monthUsd} a month.
+      {free.contract && ` It comes free with ${free.whaleTokens.toLocaleString("en-US")} ${free.symbol} staked.`}
+    </p>
+    <div class="pc-scroll" tabindex="0" role="region" aria-label="What Plus adds">
+      <table class="pc-table">
+        <thead><tr><th scope="col">On one account</th><th scope="col">Pay as you go</th><th scope="col">With {plus.name}</th></tr></thead>
+        <tbody>{rows.map((row) => <tr><th scope="row">{row.what}</th><td>{row.payg}</td><td>{row.plus}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <a class="btn btn--quiet" href="/app/?plan=plus&months=1" data-pc-go="plus">Add {plus.name}</a>
+  </div>
+
+  <p class="pc-fine">
+    A plan is paid from your credit, for one computer of its size. {free.contract && `Credit bought with ${free.symbol} pays by the second, not for plans. `}It renews from
+    credit too: we email you {brand.pricing.plans.reminderDays} days before, and you can turn renewal off at any time. We never charge a card by ourselves.
+    If the credit is not there, the plan ends and the computer goes back to paying by the second.
+  </p>
+</div>
+
+<script>
+  /* The plans box in the app reads this key (src/app/plans.ts), so the choice outlives signing in. */
+  const root = document.querySelector<HTMLElement>("[data-plan-cards]");
+  if (root) {
+    const months = () => Number(root.querySelector<HTMLInputElement>("input[name='pc-months']:checked")?.value ?? 1);
+    root.querySelector(".pc-seg")?.addEventListener("change", () => {
+      const n = months();
+      for (const card of root.querySelectorAll<HTMLElement>(".pc-card")) {
+        for (const line of card.querySelectorAll<HTMLElement>("[data-pc-text]")) line.textContent = (JSON.parse(line.dataset.pcText!) as Record<string, string>)[n]!;
+        const go = card.querySelector<HTMLAnchorElement>("[data-pc-go]")!;
+        go.href = `/app/?plan=${go.dataset.pcGo}&months=${n}`;
+      }
+    });
+    for (const go of root.querySelectorAll<HTMLAnchorElement>("[data-pc-go]")) {
+      go.addEventListener("click", () => {
+        const kind = go.dataset.pcGo!;
+        try {
+          localStorage.setItem("cubs-plan", JSON.stringify({ kind, months: kind === "plus" ? 1 : months(), ask: true, at: Date.now() }));
+        } catch { /* storage is off: the address carries it */ }
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  .pc-seg { display: inline-flex; margin: 0; padding: 0.2rem; border: 1px solid var(--color-rule-strong); border-radius: 10px; }
+  .pc-seg label { position: relative; cursor: pointer; }
+  .pc-seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .pc-seg span { display: block; padding: 0.5rem 1rem; border-radius: 7px; font-size: var(--text-small); line-height: 1.3; color: var(--color-ink-soft); }
+  .pc-seg input:checked + span { background: var(--color-ink); color: var(--color-void); }
+  .pc-seg input:focus-visible + span { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+</style>
+<style>
+  .pc-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1.5rem; border: 1px solid var(--color-rule-strong); border-radius: 12px; }
+  .pc-card { display: flex; flex-direction: column; padding: 1.5rem; }
+  .pc-card + .pc-card { border-left: 1px solid var(--color-rule-strong); }
+  .pc-card__name { margin: 0; font-size: 1.125rem; font-weight: 500; }
+  .pc-card__price { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.45rem; margin: 1.1rem 0 0; font-size: clamp(2.5rem, 4vw, 3.25rem); line-height: 1; letter-spacing: -0.03em; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+  .pc-card__unit { font-size: var(--text-small); letter-spacing: 0; color: var(--color-ink-soft); }
+  .pc-card__paid { margin: 0.6rem 0 0; min-height: 1.5em; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .pc-card__list { margin: 1.25rem 0 1.5rem; padding: 0; list-style: none; font-size: var(--text-body); line-height: 1.5; color: var(--color-ink-soft); }
+  .pc-card__list li { padding: 0.45rem 0; border-top: 1px solid var(--color-rule); }
+  .pc-card__go { justify-content: center; margin-top: auto; }
+  .pc-card__same { margin: 0.9rem 0 0; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-faint); }
+  .pc-plus { margin-top: 2.75rem; }
+  .pc-plus__title { margin: 0; font-size: 1.375rem; font-weight: 500; letter-spacing: -0.01em; scroll-margin-top: 6rem; }
+  .pc-plus__text { margin: 0.6rem 0 1.25rem; max-width: 60ch; line-height: 1.6; color: var(--color-ink-soft); }
+  .pc-scroll { overflow-x: auto; margin-bottom: 1.25rem; }
+  .pc-table { width: 100%; border-collapse: collapse; }
+  .pc-table th, .pc-table td { padding: 0.8rem 1rem 0.8rem 0; border-bottom: 1px solid var(--color-rule); text-align: left; font-weight: 400; color: var(--color-ink-soft); }
+  .pc-table thead th { font-size: var(--text-small); color: var(--color-ink-faint); }
+  .pc-table td { width: 22%; font-variant-numeric: tabular-nums; }
+  .pc-table td:last-child { font-weight: 500; color: var(--color-ink); }
+  .pc-fine { margin: 1.75rem 0 0; max-width: 66ch; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-faint); }
+  @media (max-width: 760px) {
+    .pc-cards { grid-template-columns: minmax(0, 1fr); }
+    .pc-card + .pc-card { border-left: 0; border-top: 1px solid var(--color-rule-strong); }
+  }
+</style>

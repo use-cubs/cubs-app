@@ -8,6 +8,7 @@ import { brand, priceFor } from "../../../brand.config";
 
 const p = brand.pricing;
 const base = priceFor(4);
+const { sizes, plus, sharedRaces, reminderDays } = p.plans;
 const money = (n: number) => `$${n.toFixed(2)}`;
 /* Paying with $CUBS is described only once its payment contract is deployed and set in brand.config.ts. */
 const t = brand.token;
@@ -19,6 +20,7 @@ const toc = [
   { label: "Pausing", href: "#pause" },
   { label: "Topping up", href: "#topup" },
   { label: "USDC with one signature", href: "#x402" },
+  { label: "Monthly plans", href: "#plans" },
   { label: "Christmas bonus", href: "#bonus" },
   ...(payContract ? [{ label: `Paying with ${t.symbol}`, href: "#cubs" }] : []),
 ];
@@ -35,8 +37,8 @@ const toc = [
 >
   <h2 id="credit" class="docs__h2">Prepaid credit</h2>
   <p class="docs__p">
-    There is no monthly invoice. You hold a credit balance and machines draw it down. A new account
-    starts at zero, and the smallest top-up is {money(p.minTopupUsd)}. Nothing renews on its own.
+    You hold a credit balance and machines draw it down. A new account
+    starts at zero, and the smallest top-up is {money(p.minTopupUsd)}. Nothing renews unless you take a <a href="#plans">plan</a>.
   </p>
   <p class="docs__p">
     Credit does not expire. An unused balance stays on the account, with no time limit, until computers spend it.
@@ -78,6 +80,42 @@ const toc = [
     for the exact amount in USDC on Base. There is no address to copy and no network fee, and the credit is added once the transfer
     is on Base, usually within seconds. It uses <a href="/x402/">x402</a>, which also lets an agent pay by itself.
   </p>
+
+  <h2 id="plans" class="docs__h2">Monthly plans</h2>
+  <p class="docs__p">
+    A plan pays for one computer of its size at one price, whether it runs all month or not. Choose one under Plans on the
+    credit screen, for a computer you have or a new one.
+  </p>
+  <div class="docs__table-wrap" tabindex="0" role="region" aria-label="Plan prices">
+    <table class="docs__table">
+      <thead><tr><th scope="col">Plan</th><th scope="col">Computer</th><th scope="col">1 month</th><th scope="col">3 months</th><th scope="col">6 months</th></tr></thead>
+      <tbody>
+        {sizes.map((size) => (
+          <tr><th scope="row">{size.name}</th><td>{size.vcpus} vCPU, {priceFor(size.vcpus).ramGb} GB</td><td>${size.monthUsd[1]}</td><td>${size.monthUsd[3] * 3} (${size.monthUsd[3]} a month)</td><td>${size.monthUsd[6] * 6} (${size.monthUsd[6]} a month)</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="docs__p">
+    Every plan includes {plus.name}: {plus.computers} computers at the same time instead of {t.holderComputers.none}, {plus.schedules} schedules
+    instead of {t.holderSchedules.none}, {plus.sharedRaces} <a href="/docs/project/#race-share">shared races</a> instead of {sharedRaces},
+    and <a href="/docs/recipes/schedule/#issues">GitHub issues worked on by an agent</a>. If you pay by the second you can add {plus.name} by
+    itself for ${plus.monthUsd} a month. Staking {t.whaleTokens.toLocaleString("en-US")} {t.symbol} gives it for free. Where a limit from
+    staking is higher, the higher one counts.
+  </p>
+  <p class="docs__p">
+    A plan is paid from credit, and renews from it at the end of its 1, 3 or 6 months. We email you {reminderDays} days before with
+    the price it will cost. Turn renewal off at any time and the plan runs to its end. If there is not enough credit when it should
+    renew, or no computer uses it, the plan ends and the computer is billed by the second again. Your files stay where they are.
+  </p>
+  <p class="docs__p">
+    You can move a plan to another computer of the same size. What a plan costs is not refunded when you stop early, delete the
+    computer or change your mind.
+  </p>
+  <div class="docs__note">
+    Credit from {t.symbol} payments, gifts and referral rewards pays for computers by the second, not for plans. It is used first for
+    what your computers cost by the second, so your other credit stays free for a plan.
+  </div>
 
   <h2 id="bonus" class="docs__h2">Christmas bonus</h2>
   <p class="docs__p">

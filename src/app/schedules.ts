@@ -7,7 +7,7 @@
  */
 import { showAgentsTab } from "./agents.ts";
 
-type Kind = "claude" | "codex" | "command";
+type Kind = "claude" | "codex" | "command" | "issues";
 type Every = "hour" | "day" | "week";
 type Tier = "none" | "holder" | "whale";
 
@@ -28,6 +28,7 @@ interface Schedule {
   kind: Kind;
   task: string;
   folder: string;
+  options: { agent: "claude" | "codex"; label: string; check: string } | null;
   every: Every;
   minute: number;
   hour: number;
@@ -48,7 +49,7 @@ interface Listing {
 
 type Answer<T> = { ok: true; data: T } | { ok: false; error?: { message?: string } };
 
-const KIND_LABEL: Record<Kind, string> = { claude: "Claude Code", codex: "Codex", command: "Command" };
+const KIND_LABEL: Record<Kind, string> = { claude: "Claude Code", codex: "Codex", command: "Command", issues: "GitHub issues" };
 const STATE_LABEL: Record<Run["status"], string> = { running: "Running", ok: "Done", failed: "Failed", skipped: "Skipped", timed_out: "Stopped", lost: "Lost" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const POLL_MS = 15_000;
@@ -125,6 +126,9 @@ export function wireSchedules(): void {
   const runsTitle = panel.querySelector<HTMLElement>("[data-sched-runs-title]")!;
   const runsList = panel.querySelector<HTMLElement>("[data-sched-runs]")!;
   const task = form.elements.namedItem("task") as HTMLTextAreaElement;
+  const issueFields = panel.querySelector<HTMLElement>("[data-sched-issues]")!;
+  const issueNote = panel.querySelector<HTMLElement>("[data-sched-issues-note]")!;
+  const folderLabel = panel.querySelector<HTMLElement>("[data-sched-folder-label]")!;
 
   let listing: Listing | null = null;
   let editing: Schedule | null = null;
@@ -139,10 +143,16 @@ export function wireSchedules(): void {
 
   function shape(): void {
     const kind = kindSelect.value as Kind;
-    taskLabel.textContent = kind === "command" ? "The command to run" : "What the agent should do";
+    const issues = kind === "issues";
+    issueFields.hidden = issueNote.hidden = !issues;
+    folderLabel.textContent = issues ? "The repo's folder (inside home)" : "In the folder (inside home, optional)";
+    task.required = !issues;
+    taskLabel.textContent = kind === "command" ? "The command to run" : issues ? "Rules for every issue (optional)" : "What the agent should do";
     task.placeholder =
       kind === "command"
         ? "cd ~/bot && git pull && ./restart.sh"
+        : issues
+        ? "Add a test for every bug you fix. Do not change the database."
         : "Check BTC, ETH and SOL prices, the biggest moves in the last 24 hours and any news behind them. Write a short brief to ~/briefs/today.md and print it.";
     task.classList.toggle("mono", kind === "command");
     agentNote.hidden = kind === "command";
@@ -165,6 +175,11 @@ export function wireSchedules(): void {
       kindSelect.value = schedule.kind;
       (form.elements.namedItem("folder") as HTMLInputElement).value = schedule.folder;
       task.value = schedule.task;
+      if (schedule.options) {
+        (form.elements.namedItem("issueAgent") as HTMLSelectElement).value = schedule.options.agent;
+        (form.elements.namedItem("issueLabel") as HTMLInputElement).value = schedule.options.label;
+        (form.elements.namedItem("issueCheck") as HTMLInputElement).value = schedule.options.check;
+      }
       everySelect.value = schedule.every;
       (form.elements.namedItem("weekday") as HTMLSelectElement).value = String(schedule.weekday);
       (form.elements.namedItem("time") as HTMLInputElement).value = `${pad(schedule.hour)}:${pad(schedule.minute)}`;
@@ -182,6 +197,9 @@ export function wireSchedules(): void {
       name: (form.elements.namedItem("name") as HTMLInputElement).value,
       kind: kindSelect.value,
       task: task.value,
+      ...(kindSelect.value === "issues"
+        ? { options: { agent: (form.elements.namedItem("issueAgent") as HTMLSelectElement).value, label: (form.elements.namedItem("issueLabel") as HTMLInputElement).value, check: (form.elements.namedItem("issueCheck") as HTMLInputElement).value } }
+        : {}),
       folder: (form.elements.namedItem("folder") as HTMLInputElement).value,
       every,
       minute: every === "hour" ? Number((form.elements.namedItem("minute") as HTMLInputElement).value) : m,
@@ -200,7 +218,7 @@ export function wireSchedules(): void {
     const item = el("li", `xrow${s.enabled ? "" : " xrow--off"}`);
     const head = el("div");
     head.append(el("p", "xrow__name", s.name));
-    head.append(el("p", "xrow__meta", `${KIND_LABEL[s.kind]} · ${whenLabel(s)}${s.folder ? ` · ~/${s.folder}` : ""}`));
+    head.append(el("p", "xrow__meta", `${KIND_LABEL[s.kind]}${s.options ? ` labelled ${s.options.label}, ${KIND_LABEL[s.options.agent]}` : ""} · ${whenLabel(s)}${s.folder ? ` · ~/${s.folder}` : ""}`));
     const actions = el("div", "xrow__actions");
     const running = s.lastRun?.status === "running";
     const runNow = el("button", "ws-btn ws-btn--primary", running ? "Running…" : "Run now");
@@ -243,9 +261,10 @@ export function wireSchedules(): void {
     badge.hidden = tier === "none";
     badge.textContent = tier === "whale" ? "Whale" : "Holder";
     badge.className = `xbadge${tier === "whale" ? " xbadge--whale" : ""}`;
-    const { symbol, holderLimit, whaleLimit } = panel.dataset;
+    const { symbol, holderLimit, whaleLimit, plusLimit } = panel.dataset;
     const more = tier === "none" ? ` Stake ${symbol} to hold more: ${holderLimit} for holders, ${whaleLimit} for whales.` : tier === "holder" ? ` Whales can hold ${whaleLimit}.` : "";
-    limitText.textContent = `${used} of ${limit} schedules on this account.${more}`;
+    const plus = limit < Number(plusLimit) ? ` Plus and every monthly plan give ${plusLimit}.` : "";
+    limitText.textContent = `${used} of ${limit} schedules on this account.${more}${plus}`;
     newButton.disabled = used >= limit;
     if (schedules.length === 0) {
       list.append(el("li", "box__text", "No schedules on this computer yet. Press New schedule to make one, for example a market brief every morning."));

@@ -6,7 +6,9 @@
  */
 import { clock, firstHome, isGoing, money, result, STEP, verdict, type Lane, type Race } from "./race-core.ts";
 import { drawDiff } from "./wb-changes.ts";
-import { busy, button, call, el, page, plural, say } from "./wb-core.ts";
+import { busy, button, call, copyRow, el, page, plural, say } from "./wb-core.ts";
+import { goTo } from "./shell.ts";
+import type { SharedRace } from "../lib/workbench/race-share.ts";
 
 type Agent = Lane["agent"];
 interface Setup {
@@ -14,12 +16,25 @@ interface Setup {
   agents: Record<Agent, { installed: boolean; signedIn: boolean }>;
   ramGb: number;
 }
+interface Look { data: SharedRace; secrets: { where: string; what: string }[]; print: string }
+interface Shared { id: string; raceId: string; title: string; path: string; createdAt: string }
 interface Changed { files: { path: string; kind: "added" | "changed" | "deleted"; added?: number; removed?: number; binary?: boolean }[]; total: number }
 
 const NAME: Record<Agent, string> = { claude: "Claude Code", codex: "Codex" };
 const KIND = { added: "New", changed: "Changed", deleted: "Deleted" } as const;
 const MAX_LANES = 4;
 const POLL_MS = 3000;
+/* A task taken from a shared race (/r/<id>/), waiting for this form. Kept a day. */
+const AGAIN = "cubs-race";
+
+/** "Run this race on Cubs" was pressed on a shared race, and no computer is open yet: open the only one, or say why to choose. */
+export function continueSharedRace(): void {
+  const title = document.querySelector<HTMLElement>("[data-home-choose]");
+  if (!title || !localStorage.getItem(AGAIN)) return;
+  const computers = [...document.querySelectorAll<HTMLAnchorElement>("a.citem")];
+  if (computers.length === 1) location.replace(`${computers[0]!.href}#race`);
+  else title.textContent = "Choose a computer for the race";
+}
 
 export function wireRace(): void {
   page("race", ({ root, id, running, note }) => {
@@ -134,7 +149,7 @@ export function wireRace(): void {
       poll();
     }
 
-    let head: { sum: HTMLElement; stop: HTMLButtonElement; drop: HTMLButtonElement; time: HTMLElement } | null = null;
+    let head: { sum: HTMLElement; stop: HTMLButtonElement; share: HTMLButtonElement; drop: HTMLButtonElement; time: HTMLElement } | null = null;
     function draw(): void {
       const race = races.find((one) => one.id === shown);
       drawPast();
@@ -144,7 +159,8 @@ export function wireRace(): void {
         sum.setAttribute("role", "status");
         const stop = button("Stop all", "", (self) => void act(self, "Stopping…", { action: "stop", race: race.id }));
         const drop = button("Delete race", "wb-btn--danger", (self) => void remove(self, race.id));
-        head = { sum, stop, drop, time };
+        const share = button("Share", "", () => void look(race.id));
+        head = { sum, stop, share, drop, time };
         const about = el("p", "rc-head__about", el("span", "wb-mono", race.repo.replace(/^repos\//, "")), ` on ${race.branch}, from commit `, el("span", "wb-mono", race.base), ...(race.check ? [", checked with ", el("span", "wb-mono", race.check)] : []));
         const words = race.task === race.title ? "" : el("details", "rc-task", el("summary", "", "The whole task"), el("p", "", race.task));
         const grid = el("div", "rc-grid");
@@ -153,11 +169,12 @@ export function wireRace(): void {
           cards.set(`${lane.n}`, card);
           grid.append(card.root);
         }
-        stage.replaceChildren(el("header", "rc-head", el("div", "rc-head__main", el("h3", "rc-head__title", race.title), about, el("p", "rc-head__line", time, sum)), el("div", "rc-head__acts", stop, drop)), words, grid);
+        stage.replaceChildren(el("header", "rc-head", el("div", "rc-head__main", el("h3", "rc-head__title", race.title), about, el("p", "rc-head__line", time, sum)), el("div", "rc-head__acts", stop, share, drop)), words, grid);
       }
       head!.sum.textContent = result(race);
       head!.stop.hidden = !race.going;
       head!.drop.hidden = race.going;
+      head!.share.hidden = race.going;
       tick();
       for (const lane of race.lanes) cards.get(`${lane.n}`)!.draw(race, lane);
     }
@@ -283,6 +300,101 @@ export function wireRace(): void {
       show(null);
     }
 
+    /* ── sharing by link ───────────────────────────────────────────────── */
+    const dialog = at<HTMLDialogElement>("share"), withCode = at<HTMLInputElement>("share-code"), see = at("share-see"), shareNote = at("share-note"), shareLink = at("share-link"), publish = at<HTMLButtonElement>("share-go");
+    let looking: { race: string; print: string } | null = null;
+    const shareSay = (text: string, tone: "" | "bad" = ""): void => { say(shareNote, text, tone); shareNote.hidden = text === ""; };
+    /** The same figures the page's table has. */
+    const figures = (lane: SharedRace["lanes"][number], picked: number | null): string =>
+      [
+        lane.status === "failed" || lane.status === "lost" ? "Did not finish" : lane.status === "stopped" ? "Stopped" : !lane.changed ? "No changes" : !lane.check ? "Done" : lane.check.ok ? "Check passed" : "Check failed",
+        lane.n === picked ? "Kept" : "",
+        lane.agentMs === null ? "" : clock(lane.agentMs),
+        lane.changed ? `${plural(lane.files, "file")}, +${lane.added} \u2212${lane.removed}` : "",
+        lane.costUsd !== null && lane.costUsd > 0 ? money(lane.costUsd) : "cost not given",
+      ].filter(Boolean).join(" · ");
+    async function look(race: string): Promise<void> {
+      looking = null;
+      publish.disabled = true;
+      publish.hidden = false;
+      shareLink.replaceChildren();
+      shareSay("");
+      see.replaceChildren(el("p", "wb-status", "Reading…"));
+      if (!dialog.open) { withCode.checked = false; dialog.showModal(); }
+      const code = withCode.checked;
+      const got = await call<Look>(api, "POST", { action: "look", race, code });
+      if (code !== withCode.checked) return;
+      if (!got.ok) { see.replaceChildren(); return shareSay(got.error.message, "bad"); }
+      const { data, secrets, print } = got.data;
+      see.dataset.race = race;
+      see.replaceChildren(
+        el("p", "rc-share__title", data.title), el("p", "rc-share__text", data.task),
+        el("p", "wb-fine", `Repo name: ${data.repo}${data.check ? ` · Check: ${data.check}` : ""}`),
+        ...data.lanes.map((lane) => el("div", "rc-share__lane", el("p", "rc-share__name", `${lane.label}${lane.model ? ` ${lane.model}` : ""}`), el("p", "wb-fine", figures(lane, data.picked)), el("p", "rc-share__text", lane.summary || "No summary."), lane.diff ? el("pre", "wb-mono", lane.diff) : null)),
+      );
+      if (secrets.length > 0) return shareSay(`This cannot be shared: there may be ${secrets.map((s) => `${s.what} in ${s.where}`).join(", ")}.${code ? " Try it without the code." : ""}`, "bad");
+      if (code) shareSay("Read the code before you publish it. Lock files and files that usually hold secrets, such as .env, are left out, but nothing can find every secret.");
+      looking = { race, print };
+      publish.disabled = false;
+    }
+    withCode.addEventListener("change", () => void look(see.dataset.race ?? shown ?? ""));
+    publish.addEventListener("click", async () => {
+      if (!looking) return;
+      const got = await busy(publish, "Publishing…", () => call<{ path: string }>(api, "POST", { action: "share", race: looking!.race, code: withCode.checked, print: looking!.print }));
+      if (!got.ok) return shareSay(got.error.message, "bad");
+      publish.hidden = true;
+      const url = `${location.origin}${got.data.path}`;
+      const open = el("a", "wb-btn wb-btn--small", "Open the page");
+      open.href = got.data.path;
+      open.target = "_blank";
+      const post = el("a", "wb-btn wb-btn--small", "Post on X");
+      post.href = `https://x.com/intent/post?text=${encodeURIComponent(`${see.querySelector(".rc-share__title")?.textContent ?? ""}\n`)}&url=${encodeURIComponent(url)}`;
+      post.target = "_blank";
+      open.rel = post.rel = "noopener";
+      shareLink.replaceChildren(copyRow(url), el("div", "rc-share__acts", open, post));
+      shareSay("It is online.");
+      void loadShared();
+    });
+    async function loadShared(): Promise<void> {
+      const got = await call<{ shares: Shared[] }>("/api/races");
+      if (!got.ok) return;
+      at("shared").hidden = got.data.shares.length === 0;
+      at("shared-list").replaceChildren(
+        ...got.data.shares.map((share) => {
+          const link = el("a", "wb-row__name", share.title);
+          link.href = share.path;
+          link.target = "_blank";
+          link.rel = "noopener";
+          const off = button("Take offline", "wb-btn--small wb-btn--danger", async (self) => {
+            const gone = await busy(self, "Taking it offline…", () => call(`/api/races/${share.id}`, "DELETE"));
+            if (!gone.ok) return note(gone.error.message, "bad");
+            void loadShared();
+          });
+          return el("div", "wb-row", el("span", "wb-row__main", link, el("span", "wb-row__sub", new Date(share.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }))), off);
+        }),
+      );
+    }
+
+    /* ── a task taken from a shared race ───────────────────────────────── */
+    function again(): boolean {
+      let from: { task?: unknown; check?: unknown; lanes?: unknown; at?: unknown } | null = null;
+      try { from = JSON.parse(localStorage.getItem(AGAIN) ?? "null"); } catch { /* not ours */ }
+      if (!from) return false;
+      localStorage.removeItem(AGAIN);
+      if (typeof from.at !== "number" || Date.now() - from.at > 86_400_000 || typeof from.task !== "string") return false;
+      task.value = from.task;
+      /* Its check is only a suggestion: it runs here, so the person sees it in the form before pressing Start. */
+      if (typeof from.check === "string") checkInput.value = from.check.slice(0, 500);
+      if (Array.isArray(from.lanes)) {
+        const same = from.lanes.slice(0, MAX_LANES).filter((l): l is { agent: Agent; model: string } => (l?.agent === "claude" || l?.agent === "codex") && typeof l.model === "string").map(({ agent, model }) => ({ agent, model: model.slice(0, 80) }));
+        if (same.length > 0) { lanes = same; fromShare = true; }
+      }
+      drawLanes();
+      say(status, "This task comes from a shared race. Read it and the check, then choose a repo of your own.");
+      return true;
+    }
+    let fromShare = false;
+
     function drawPast(): void {
       const others = races.filter((race) => race.id !== shown);
       past.hidden = others.length === 0;
@@ -341,6 +453,7 @@ export function wireRace(): void {
       if (!got.ok) return note(got.error.message, "bad");
       setup = got.data;
       const { claude, codex } = setup.agents;
+      if (fromShare) return drawForm();
       if (!codex.signedIn && claude.signedIn) lanes = [{ agent: "claude", model: "" }, { agent: "claude", model: "" }];
       else if (!claude.signedIn && codex.signedIn) lanes = [{ agent: "codex", model: "" }, { agent: "codex", model: "" }];
       drawForm();
@@ -351,13 +464,15 @@ export function wireRace(): void {
       if (!running) return;
       if (!first) return refresh();
       first = false;
+      const filled = again();
       const ready = loadSetup();
+      void loadShared();
       const got = await call<{ races: Race[] }>(api);
       if (got.ok) {
         take(got.data.races);
         /* Coming back to a race that is going, or one that finished while nobody looked: that is what the person is here for. */
         const latest = races[0];
-        if (latest && (latest.going || (latest.picked === null && Date.now() - latest.createdAt < 12 * 3600_000))) show(latest.id);
+        if (latest && !(filled && !latest.going) && (latest.going || (latest.picked === null && Date.now() - latest.createdAt < 12 * 3600_000))) show(latest.id);
         else draw();
         poll();
       } else note(got.error.message, "bad");
@@ -365,6 +480,7 @@ export function wireRace(): void {
     }
     for (const field of form.querySelectorAll<HTMLInputElement>("input, select, textarea, button")) field.disabled = !running;
     drawLanes();
+    if (running && localStorage.getItem(AGAIN)) queueMicrotask(() => goTo("race"));
     return { load: () => void load() };
   });
 }

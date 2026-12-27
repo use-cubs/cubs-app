@@ -260,6 +260,26 @@ export const brand = {
       from: "2026-12-24T17:00:00Z", // the first hour of 25 December in Jakarta, so it was on when it was announced
       until: "2027-01-01T00:00:00Z",
     },
+    /**
+     * Plans (src/lib/billing/plans.ts): a computer for a fixed price per 1, 3 or 6 months with Plus included, and Plus alone
+     * for an account that pays by the second. All prices are USD per month.
+     *
+     * 10% of what customers pay in coins buys $CUBS, so what is left of a plan has to cover a month of the server running
+     * nonstop: 90% of every price here is above `costMonthUsd` of its size.
+     */
+    plans: {
+      months: [1, 3, 6],
+      sizes: [
+        { id: "pro", name: "Pro", vcpus: 2, monthUsd: { 1: 45, 3: 42, 6: 39 } },
+        { id: "max", name: "Max", vcpus: 4, monthUsd: { 1: 80, 3: 77, 6: 74 } },
+        { id: "ultra", name: "Ultra", vcpus: 8, monthUsd: { 1: 148, 3: 146, 6: 143 } },
+      ],
+      plus: { name: "Plus", monthUsd: 15, computers: 8, schedules: 15, sharedRaces: 50 },
+      /** Shared race results an account without Plus can have online at once. */
+      sharedRaces: 3,
+      /** Days before a plan ends when its email goes out. */
+      reminderDays: 3,
+    },
     /** The range a single top-up may take. The payment route reads these, and so does every page that states them. */
     minTopupUsd: 5,
     maxTopupUsd: 1000,

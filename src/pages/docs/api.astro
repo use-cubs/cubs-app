@@ -181,6 +181,7 @@ const desktop = `{
     "creditUsd": 0,
     "computers": 0,
     "maxComputers": 4,
+    "plans": [],
     "sizes": [
       { "vcpus": 1, "ramGb": 2, "diskGb": 20, "runningPerHourUsd": 0.0233, "pausedPerMonthUsd": 4 },
       { "vcpus": 2, "ramGb": 4, "diskGb": 40, "runningPerHourUsd": 0.0466, "pausedPerMonthUsd": 7 },
@@ -188,6 +189,7 @@ const desktop = `{
     ]
   }
 }`}</code></pre>
+  <p class="docs__p"><code>plans</code> lists the <a href="/docs/billing/#plans">monthly plans</a> you have now, each with <code>plan</code>, <code>months</code>, <code>computerId</code>, <code>renews</code> and <code>endsAt</code>.</p>
   <ul class="docs__points">
     <li><strong>120 requests a minute</strong> per key. Over it, 429 with a Retry-After header.</li>
     <li><strong>4 commands at once</strong> per account, across all its keys.</li>

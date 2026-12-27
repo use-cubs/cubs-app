@@ -47,6 +47,8 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           ...(brand.token.cardBuy
             ? [{ what: "Card purchases of the token we refused: the wallet, the country and the time", why: "To keep to sanctions law and to the countries where card purchases are offered. Your IP address is not stored with it.", where: "card_refusals" }]
             : []),
+          { what: "Races you chose to share by link: the task, the results and, if you chose it, the code", why: "To show the page to anyone who has the link, until you take it offline.", where: "race_shares" },
+          { what: "Plans you bought: which one, for which computer, its price and its dates", why: "To bill them and to remind you before one renews.", where: "plans" },
           { what: "That a race between agents is running, on which computer and with how many agents", why: "To tell you when it is done, and deleted then. The task and the code stay on your computer.", where: "races" },
           { what: "The secrets you save, encrypted", why: "So your computers can have them. Never shown again, and removed when you remove them or delete your account.", where: "user_secrets" },
           { what: "Your GitHub name and an encrypted key, if you connect GitHub", why: "To list, clone and push the repos you chose. Removed when you disconnect or delete your account.", where: "github_links" },
@@ -112,6 +114,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           "One person per account. You are responsible for activity under your account.",
           "No using the machine to attack others, mine cryptocurrency, send unsolicited bulk messages, host material that is illegal in the operating jurisdiction, or evade a provider's terms.",
           "Resource use must be proportionate. A computer that is abused can be paused.",
+          "A race you share by link is yours to answer for. Share only what you may publish. We can take a shared page offline if it breaks these rules.",
           "An account that breaks these rules can be blocked. It then cannot sign in or use its API keys, and its computers are paused. A person decides this, not a program.",
           ...(brand.contactEmail ? [`If your account was blocked by mistake, write to ${brand.contactEmail}.`] : []),
         ],
@@ -121,7 +124,9 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
         body: [
           `Credit is prepaid and consumed per second. It does not expire: an unused balance stays on the account until computers use it. The smallest top-up is $${brand.pricing.minTopupUsd}.`,
           `When the balance reaches zero the machine pauses, and it does not resume by itself. A paused machine still bills for its disk, so a machine with no credit is deleted with its files ${brand.pricing.unpaidGraceHours} hours after the credit ran out.`,
-          "Prices shown for a month are estimates over 730 hours of running, not a subscription.",
+          "Monthly figures for paying by the second are estimates over 730 hours of running. A plan is a fixed price for one computer, or for the Plus features, for 1, 3 or 6 months.",
+          `A plan is paid from credit when you choose it and again when it renews. We email you ${brand.pricing.plans.reminderDays} days before, with the price. You can turn renewal off at any time, and the plan then runs to its end. If the credit is not enough when it should renew, the plan ends and its computer is billed per second again.`,
+          `Credit bought with ${brand.token.symbol}, gifts and rewards do not pay for plans. What a plan costs is not refunded when you stop early.`,
           "Purchases of credit are final and are not refunded. The refund policy explains the exceptions.",
         ],
       },

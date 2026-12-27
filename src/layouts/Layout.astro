@@ -26,6 +26,8 @@ export interface Props {
   /** Marketing pages use the dark header; compare/landing use the light one. */
   header?: "dark" | "light";
   ogImage?: "og" | "og-mini";
+  /** A picture of this page's own for link previews, from the site root. Replaces `ogImage`. */
+  image?: string;
   /** App surfaces render their own chrome: no marketing header or footer. */
   bare?: boolean;
   /** Load the saved language before paint on a bare page that carries its own language picker. */
@@ -40,6 +42,7 @@ const {
   jsonLd = [],
   header = "dark",
   ogImage = "og",
+  image,
   bare = false,
   translatable = false,
 } = Astro.props;
@@ -53,7 +56,7 @@ const ogPath = `/og-${ogImage === "og-mini" ? "mini" : "main"}.jpg`;
 /* Link previews are cached by image address, so a new card gets a new `v`: without it X, WhatsApp and Discord keep
    showing the old picture for days. Bump it whenever og-main.jpg is retaken. */
 const OG_VERSION = "20261215b";
-const ogUrl = site ? `https://${site}${ogPath}?v=${OG_VERSION}` : "";
+const ogUrl = site ? `https://${site}${image ?? `${ogPath}?v=${OG_VERSION}`}` : "";
 
 const fullTitle = title.includes(brand.name) ? title : `${title} — ${brand.name}`;
 

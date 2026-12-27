@@ -10,10 +10,12 @@ const toc = [
   { label: "When it helps", href: "#when" },
   { label: "Make a schedule", href: "#make" },
   { label: "What a run does", href: "#run" },
+  { label: "GitHub issues", href: "#issues" },
   { label: "Limits", href: "#limits" },
   { label: "Or use cron", href: "#cron" },
 ];
 const s = brand.token.holderSchedules;
+const { plus } = brand.pricing.plans;
 ---
 
 <DocsLayout
@@ -67,6 +69,30 @@ const s = brand.token.holderSchedules;
     starts one by hand. A run still going after 3 hours is stopped, with everything it started.
   </p>
 
+  <h2 id="issues" class="docs__h2">GitHub issues</h2>
+  <p class="docs__p">
+    Part of <a href="/docs/billing/#plans">{plus.name} and every plan</a>. Pick <strong>GitHub issues</strong> as what runs, then the
+    folder of a repo you cloned from GitHub, a label such as <code>cubs</code>, who does the work, and the command that checks it.
+  </p>
+  <p class="docs__p">
+    Each run takes the oldest open issue with that label. The agent gets its title and text and works in a fresh copy of your default
+    branch, not in your folder. Then your check runs, the work is pushed to a branch named <code>cubs/issue-…</code>, and a pull
+    request is opened that closes the issue. If the check failed, it is a draft and says so. Nothing is merged for you. A run that
+    finds no issue sends no mail.
+  </p>
+  <p class="docs__p">
+    The computer needs a GitHub key that can read issues and write code and pull requests on that repo. Make a fine-grained token on
+    GitHub for that one repo and save it as <code>GITHUB_TOKEN</code> under Secrets.
+  </p>
+  <div class="docs__note">
+    An agent does what an issue tells it, with its permission prompts off. Read an issue before you label it. A label counts only
+    when it was put on by someone who can write to the repo, and an issue edited after that is skipped until you take the label off
+    and put it back. Comments are never read.
+  </div>
+  <p class="docs__p">
+    An issue is worked on once. To have it done again, take the label off and put it back.
+  </p>
+
   <h2 id="limits" class="docs__h2">Limits</h2>
   <div class="docs__note">
     A run happens only while the computer is running. If it is paused at the set time, the run is skipped and shows as
@@ -75,7 +101,7 @@ const s = brand.token.holderSchedules;
   </div>
   <p class="docs__p">
     An account can have {s.none} schedules. Holding {brand.token.symbol} raises that to {s.holder} for holders
-    and {s.whale} for whales; see <a href="/stake/">holder perks</a>.
+    and {s.whale} for whales; see <a href="/stake/">holder perks</a>. {plus.name} and every plan give {plus.schedules}.
   </p>
 
   <h2 id="cron" class="docs__h2">Or use cron</h2>

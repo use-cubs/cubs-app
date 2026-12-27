@@ -19,7 +19,7 @@ rows:
     us: "One price per size with no pool to divide, lower while paused. A 4 vCPU machine is $67/month running and $13 paused, with 8 GB RAM and 80 GB SSD included."
   - label: "Billing"
     them: "A monthly plan for the pool, with a 7-day trial. Unused capacity is not refunded, because the pool is the purchase."
-    us: "Prepaid credit metered per second, so a machine that runs four hours costs four hours. Monthly figures are estimates at 730 hours, not a subscription."
+    us: "Prepaid credit metered per second, so a machine that runs four hours costs four hours. Monthly figures are estimates at 730 hours. Monthly plans exist too."
   - label: "Agents included"
     them: "Their own agent and preinstalled tooling are part of the product, and you can run your own CLIs inside the VMs."
     us: "No agent bundled. Install Claude Code, Codex or anything else, and copy sign-ins from your machine so you are not re-authenticating per box."
