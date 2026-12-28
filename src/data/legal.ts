@@ -52,7 +52,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           { what: "That a race between agents is running, on which computer and with how many agents", why: "To tell you when it is done, and deleted then. The task and the code stay on your computer.", where: "races" },
           { what: "The secrets you save, encrypted", why: "So your computers can have them. Never shown again, and removed when you remove them or delete your account.", where: "user_secrets" },
           { what: "Your GitHub name and an encrypted key, if you connect GitHub", why: "To list, clone and push the repos you chose. Removed when you disconnect or delete your account.", where: "github_links" },
-          { what: "The number of your GitHub account and the time, if you take the Free plan", why: "So each person has it once. Kept after you disconnect GitHub or delete your account.", where: "free_claims" },
+          { what: "If you take the Free plan: keyed hashes of your email address and your IP address, and the time", why: "So each person has it once. The addresses cannot be read back from the hashes. Kept after you delete your account.", where: "free_claims" },
           { what: "The domains you add", why: "So visitors reach the right computer. Removed when you remove them or delete your account.", where: "custom_domains" },
           { what: "A hash of each sign-in link", why: "To check the link once and expire it. The link itself is never stored.", where: "login_tokens.token_hash" },
         ],

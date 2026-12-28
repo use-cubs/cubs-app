@@ -62,7 +62,7 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Free plan",
-        text: `One ${p.free.vcpus} vCPU computer for ${p.free.hours} hours of running, once per person, for the first ${p.free.accounts} people. It needs a GitHub account that is at least ${p.free.githubDays} days old.`,
+        text: `One ${p.free.vcpus} vCPU computer for ${p.free.hours} hours of running, once per person, for the first ${p.free.accounts} people. No card needed.`,
         proof: [{ label: "Billing docs", href: "/docs/billing/#free" }],
       },
       {

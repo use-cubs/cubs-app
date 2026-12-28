@@ -19,15 +19,14 @@ The day is given as credit. If you pause the computer, only its disk uses the cr
 ## How to start
 
 1. Sign in to the [app](/app/) with an account that has not paid yet.
-2. Press **Connect GitHub to start**. Your GitHub account has to be at least 90 days old.
-3. Press **Start my free day** and create the computer.
+2. Press **Create my free computer**. It starts by itself.
 
 You do not need a card.
 
 ## What to know first
 
 - There are **50 places**, and at most 10 can be taken in 24 hours. The app shows how many are left.
-- It is **once per person**. To hold that, we keep the number of your GitHub account, also after you delete your Cubs account.
+- It is **once per person**: each email address and each internet connection can have it once, and temporary email addresses are not taken. We keep a hash of both, also after you delete your account.
 - When the credit is gone, the computer pauses. Its files are kept for 72 hours. Add credit before then and you go on where you were. After that the computer and its files are deleted.
 - The free credit does not pay for a larger computer or a monthly plan.
 - Mining cryptocurrency is not allowed. A computer that does it is paused.
