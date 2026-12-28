@@ -1,12 +1,12 @@
 ---
 title: "Changes, GitHub, Database, Domains, Secrets and Usage"
-description: "New pages in the app: review what your agent changed, add Postgres, use your own domain, save API keys once, and set a daily limit. GitHub is next."
+description: "New pages in the app: review what your agent changed, add Postgres, use your own domain, save API keys once, and set a daily limit."
 published: 2026-12-23
 order: -20
-summary: "Review what your agent changed, add a Postgres database, use your own domain, save API keys once, and stop spending you did not plan. GitHub is next."
+summary: "Review what your agent changed, add a Postgres database, use your own domain, save API keys once, and stop spending you did not plan."
 ---
 
-Open a computer in the [app](/app/) and look under **Project** in the sidebar. Changes, Database, Domains, Secrets and Usage are there now. GitHub joins them when we switch it on.
+Open a computer in the [app](/app/) and look under **Project** in the sidebar. Changes, Database, Domains, Secrets and Usage came on 23 December. GitHub followed on 28 December.
 
 <video controls playsinline preload="metadata" poster="/news/project-tools.jpg" src="/news/project-tools.mp4" aria-label="Changes, GitHub, Database, Domains, Secrets and Usage shown one after another"></video>
 
@@ -14,9 +14,9 @@ Open a computer in the [app](/app/) and look under **Project** in the sidebar. C
 
 See every file your agent touched, line by line. Tick the ones you want, then commit and push without typing a command. Discard the rest: a copy is kept for a week, in case you change your mind.
 
-## GitHub, next
+## GitHub
 
-You will sign in once and choose which repos Cubs may use. They are then listed in the app, one press away from a clone, and Changes can open a pull request for you. Agents can push too, if you let them.
+Sign in once and choose which repos Cubs may use. They are then listed in the app, one press away from a clone, and Changes can open a pull request for you. Agents can push too, if you let them. More in [GitHub is on Cubs](/news/github-sign-in/).
 
 ## Database
 
