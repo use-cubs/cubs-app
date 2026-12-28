@@ -61,6 +61,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Plans", href: "/pricing/#plans" }],
       },
       {
+        name: "Free plan",
+        text: `One ${p.free.vcpus} vCPU computer for ${p.free.hours} hours of running, once per person, for the first ${p.free.accounts} people. It needs a GitHub account that is at least ${p.free.githubDays} days old.`,
+        proof: [{ label: "Billing docs", href: "/docs/billing/#free" }],
+      },
+      {
         name: "When you close the tab",
         text: "It keeps running until you pause it or your credit runs out. You can also set it to pause when idle.",
         proof: [{ label: "Terminals docs", href: "/docs/terminals/" }],
@@ -72,7 +77,7 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Not included",
-        text: "There is no graphical desktop and no free plan.",
+        text: "There is no graphical desktop.",
         proof: [],
       },
     ],

@@ -21,6 +21,7 @@ const toc = [
   { label: "Topping up", href: "#topup" },
   { label: "USDC with one signature", href: "#x402" },
   { label: "Monthly plans", href: "#plans" },
+  { label: "Free plan", href: "#free" },
   { label: "Christmas bonus", href: "#bonus" },
   ...(payContract ? [{ label: `Paying with ${t.symbol}`, href: "#cubs" }] : []),
 ];
@@ -38,7 +39,7 @@ const toc = [
   <h2 id="credit" class="docs__h2">Prepaid credit</h2>
   <p class="docs__p">
     You hold a credit balance and machines draw it down. A new account
-    starts at zero, and the smallest top-up is {money(p.minTopupUsd)}. Nothing renews unless you take a <a href="#plans">plan</a>.
+    starts at zero, unless it takes the <a href="#free">Free plan</a>, and the smallest top-up is {money(p.minTopupUsd)}. Nothing renews unless you take a <a href="#plans">plan</a>.
   </p>
   <p class="docs__p">
     Credit does not expire. An unused balance stays on the account, with no time limit, until computers spend it.
@@ -116,6 +117,19 @@ const toc = [
     Credit from {t.symbol} payments, gifts and referral rewards pays for computers by the second, not for plans. It is used first for
     what your computers cost by the second, so your other credit stays free for a plan.
   </div>
+
+  <h2 id="free" class="docs__h2">Free plan</h2>
+  <p class="docs__p">
+    A new account can have one {p.free.vcpus} vCPU computer for {p.free.hours} hours of running, without paying. There are {p.free.accounts} places,
+    at most {p.free.perDay} a day, and the app shows whether one is left. It is once per person, for an account that has not paid yet. To hold
+    that, you connect a GitHub account that is at least {p.free.githubDays} days old. We keep its number, also after you delete your account.
+  </p>
+  <p class="docs__p">
+    The day is given as credit: what {p.free.hours} hours of that computer cost. If you pause it, only the disk uses the credit, so
+    it lasts longer. When the credit is gone the computer pauses, and {p.unpaidGraceHours} hours later it is deleted with its files. Add
+    credit before then and it goes on where it was. The free credit does not pay for a larger computer or a plan.
+  </p>
+  <p class="docs__p">Mining cryptocurrency is not allowed on any computer. On the Free plan, a computer that does it is paused by itself.</p>
 
   <h2 id="bonus" class="docs__h2">Christmas bonus</h2>
   <p class="docs__p">

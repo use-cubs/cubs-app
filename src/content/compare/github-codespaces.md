@@ -45,7 +45,7 @@ faq:
   - q: "Why does the idle timeout matter for an agent?"
     a: "Because an agent waiting on a long build looks idle to anything watching the terminal. When the codespace stops, its processes stop with it, and the agent comes back on a machine that restarted."
   - q: "Is Codespaces free?"
-    a: "Personal accounts get an included monthly allowance of compute and storage, then usage is billed. Cubs has no free tier and no free credit: a computer is paid for from the first second."
+    a: "Personal accounts get an included monthly allowance of compute and storage, then usage is billed. Cubs has no monthly allowance. Its Free plan is one small computer for a day, once per person and while places last. After that a computer is paid for by the second."
 sources:
   - label: "What are GitHub Codespaces?"
     url: "https://docs.github.com/en/codespaces/overview"

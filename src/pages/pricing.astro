@@ -81,7 +81,7 @@ const faq = [
   },
   {
     q: "Is there a free trial?",
-    a: `No. A computer is a real server that costs money from the moment it exists, so nothing here is free. The smallest top-up is $${p.minTopupUsd}, which runs the smallest computer for about ${Math.floor((p.minTopupUsd / smallest.runningMonth) * p.hoursPerMonth)} hours.`,
+    a: `There is a ${p.free.name} plan with a limited number of places: one ${p.free.vcpus} vCPU computer for ${p.free.hours} hours of running, once per person, without a card. It needs a GitHub account that is at least ${p.free.githubDays} days old. When the places are gone, or your free day is over, the smallest top-up is $${p.minTopupUsd}, which runs the smallest computer for about ${Math.floor((p.minTopupUsd / smallest.runningMonth) * p.hoursPerMonth)} hours.`,
   },
   {
     q: "Does credit expire?",
@@ -133,6 +133,11 @@ const productJsonLd = {
           Pay by the second, or take a monthly plan.
         </p>
         <a class="btn" href="/getcubs/">Create an account</a>
+        {/* Shown by the script below, and only when /api/free says there is a place now. */}
+        <p class="pr-bonus" data-free hidden>
+          <strong>Your first day is free.</strong> One {p.free.vcpus} vCPU computer for {p.free.hours} hours of running, no card needed. For the first {p.free.accounts} people.{" "}
+          <a href="/docs/billing/#free">How it works</a>
+        </p>
       </div>
     </header>
 
@@ -295,6 +300,16 @@ const productJsonLd = {
       .then((response) => (response.ok ? response.json() : null))
       .then((bonus) => {
         if (bonus?.ok && bonus.open) offer.hidden = false;
+      })
+      .catch(() => {});
+  }
+
+  const freeDay = document.querySelector<HTMLElement>("[data-free]");
+  if (freeDay) {
+    void fetch("/api/free")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((free) => {
+        if (free?.ok && free.state === "open") freeDay.hidden = false;
       })
       .catch(() => {});
   }

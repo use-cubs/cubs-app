@@ -18,7 +18,7 @@ Now they are on one: [usecubs.com/facts](/facts/).
 - **The code:** what you can read today, and what is not public yet.
 - **Live numbers:** where to see usage, burns and payouts as they are now.
 
-Under almost every fact there is a link to the page, contract or code behind it. The page also says what Cubs does not have: a graphical desktop and a free plan.
+Under almost every fact there is a link to the page, contract or code behind it. The page also says what Cubs does not have: a graphical desktop, for example.
 
 ## For AI tools
 
