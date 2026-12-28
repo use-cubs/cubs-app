@@ -17,9 +17,17 @@
  */
 import { drawQr } from "./qr.ts";
 import { copyText } from "./clipboard.ts";
+import { firstStartKey } from "./agent-status-core.ts";
 import { browserWallet, payWithWallet } from "./wallet-pay.ts";
 
 /** POST and return a message a person can read, whatever happened. */
+/** Start a computer that has never run. It installs Claude Code and Codex by itself then, and the Agents page says so. */
+async function firstStart(id: string): Promise<{ ok: boolean; message: string }> {
+  const result = await act(`/api/machines/${encodeURIComponent(id)}/resume`);
+  if (result.ok) sessionStorage.setItem(firstStartKey(id), String(Date.now()));
+  return result;
+}
+
 async function act(url: string, body?: unknown): Promise<{ ok: boolean; message: string }> {
   return actWith("POST", url, body);
 }
@@ -490,7 +498,7 @@ export function wireActions(): void {
       const id = typeof machine?.id === "string" ? machine.id : "";
       if (start && id) {
         say("Starting…");
-        await act(`/api/machines/${encodeURIComponent(id)}/resume`);
+        await firstStart(id);
       }
       say("Done.");
       /* Back to the page with the list: the new computer is in the sidebar, and the right side stays empty until one is opened. */
@@ -543,7 +551,7 @@ export function wireActions(): void {
         const verb = button.dataset.action === "pause" ? "pause" : "resume";
         const line = statusLine(button.closest<HTMLElement>("[data-ws]") ?? document.querySelector<HTMLElement>("[data-mbar]") ?? document.body);
         line.textContent = verb === "pause" ? "Pausing…" : "Starting…";
-        const result = await act(`/api/machines/${encodeURIComponent(id)}/${verb}`);
+        const result = await (verb === "resume" && "firstStart" in button.dataset ? firstStart(id) : act(`/api/machines/${encodeURIComponent(id)}/${verb}`));
         line.textContent = result.message;
         if (result.ok) setTimeout(() => location.reload(), 700);
       }),

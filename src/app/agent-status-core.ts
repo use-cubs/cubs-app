@@ -11,12 +11,19 @@ export interface Probe {
   keys: string[];
 }
 
-export type AgentState = "unknown" | "installed" | "missing" | "installing" | "stalled";
+export type AgentState = "unknown" | "installed" | "missing" | "arriving" | "installing" | "stalled";
 
 /** An install that has not shown up after this long is called stalled and the person is told where to look. */
 export const STALL_MS = 120_000;
 /** The page stops asking after this long; a person can still press Check again. */
 export const GIVE_UP_MS = 15 * 60_000;
+
+/** The agents a computer installs by itself on its very first start (machine/entrypoint.sh). */
+export const FIRST_START_AGENTS: readonly string[] = ["claude-code", "codex"];
+/** How long that may take before the page offers Install after all. Measured on 1 vCPU, 28 Dec 2026: about 90 seconds for both. */
+export const FIRST_START_MS = 180_000;
+/** Where the tab that started a computer for the first time keeps when that was. */
+export const firstStartKey = (computerId: string): string => `cubs.first-start.${computerId}`;
 
 /** The program a start line runs: its first word. `openclaw dashboard` is the program `openclaw`. */
 export const binOf = (start: string): string => start.trim().split(/\s+/)[0] ?? "";
@@ -28,11 +35,13 @@ export function binsQuery(starts: readonly string[]): string {
 
 /**
  * The state of one agent. `probe` is null when the computer could not be asked (not running, an older image, no answer);
- * then nothing is claimed, except that an install the person started is still shown as under way.
+ * then nothing is claimed, except that an install the person started is still shown as under way. `firstStart` is when the
+ * computer was first started, given only for an agent it installs by itself.
  */
-export function stateFor(bin: string, probe: Probe | null, startedAt: number | null, now: number): AgentState {
+export function stateFor(bin: string, probe: Probe | null, startedAt: number | null, now: number, firstStart: number | null = null): AgentState {
   if (probe?.installed.includes(bin)) return "installed";
   if (startedAt !== null && now - startedAt < GIVE_UP_MS) return now - startedAt < STALL_MS ? "installing" : "stalled";
+  if (firstStart !== null && now - firstStart < FIRST_START_MS) return "arriving";
   return probe ? "missing" : "unknown";
 }
 
@@ -60,6 +69,8 @@ export function stateLine(state: AgentState, signIn: SignIn): string {
   switch (state) {
     case "installed":
       return signIn.label ? `Installed · ${signIn.label}` : "Installed";
+    case "arriving":
+      return "Installing by itself, about a minute…";
     case "installing":
       return "Installing in the terminal…";
     case "stalled":

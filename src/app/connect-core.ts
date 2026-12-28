@@ -14,6 +14,24 @@ export function composeRun(install: string, then: string | null): string {
   return `${install} && exec bash -lic '${then}; exec bash -l'`;
 }
 
+/** What a new computer installs by itself on its first start (machine/entrypoint.sh): the program, and how to spot that installer. */
+const FIRST_START: Record<string, { bin: string; script: string }> = {
+  "claude-code": { bin: "claude", script: "claude.ai/install.sh" },
+  codex: { bin: "codex", script: "codex/install.sh" },
+};
+
+/**
+ * The install line for an agent a new computer also installs by itself. Two installers of the same program at once break
+ * each other's download ("Download failed", seen on real computers on 28 Dec 2026), so this one waits for the first, and
+ * runs only if the program is still not there. Every other agent's line comes back as it is.
+ */
+export function afterFirstStart(agentId: string, install: string): string {
+  const own = Object.hasOwn(FIRST_START, agentId) ? FIRST_START[agentId] : undefined;
+  if (!own) return install;
+  const there = `[ -x ~/.local/bin/${own.bin} ]`;
+  return `until ${there} || ! pgrep -u "$(id -u)" -f ${own.script} >/dev/null; do echo "This new computer is already installing it. One moment."; sleep 5; done; ${there} || ${install}`;
+}
+
 const quote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
 /**

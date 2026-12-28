@@ -3,11 +3,11 @@
  *
  * The computer is asked (`GET /term/<computer>/agents`, which the machine answers from its own shell and home folder), and
  * each row shows what is true: Install when the program is not there, Run when it is, "Installing…" while a terminal is
- * installing it, and a plain "Not finished yet" with where to look when it has not appeared after two minutes. An older
+ * installing it, "Installing by itself" while a new computer is on its first start, and a plain "Not finished yet" with where to look when it has not appeared after two minutes. An older
  * computer that cannot answer is said to be unable, not shown as empty. Run and Sign in only type into a terminal.
  */
 import { cleanFolder } from "./names-core";
-import { GIVE_UP_MS, STALL_MS, binOf, binsQuery, signInFor, stateFor, stateLine, whyUnknown, type Probe } from "./agent-status-core";
+import { FIRST_START_AGENTS, FIRST_START_MS, GIVE_UP_MS, STALL_MS, binOf, binsQuery, firstStartKey, signInFor, stateFor, stateLine, whyUnknown, type Probe } from "./agent-status-core";
 import { REPOS_DIR } from "./repos-core";
 import { relayHttp } from "./relay-route.ts";
 
@@ -41,11 +41,13 @@ export function wireAgentStatus(): void {
   /** Rows already opened for a stalled install, so the person's own closing of one is not undone on the next look. */
   const opened = new Set<string>();
 
-  const startedAt = (agentId: string): number | null => {
-    const raw = sessionStorage.getItem(KEY(computerId, agentId));
+  const timeAt = (key: string): number | null => {
+    const raw = sessionStorage.getItem(key);
     const at = raw ? Number(raw) : NaN;
     return Number.isFinite(at) ? at : null;
   };
+  const startedAt = (agentId: string) => timeAt(KEY(computerId, agentId));
+  const firstStart = (agentId: string) => (FIRST_START_AGENTS.includes(agentId) ? timeAt(firstStartKey(computerId)) : null);
   const visible = () => !panel.hidden && panel.closest<HTMLElement>("[data-view]")?.hidden === false;
 
   function render(): void {
@@ -55,13 +57,13 @@ export function wireAgentStatus(): void {
       const id = row.dataset.agentId ?? "";
       const bin = binOf(row.dataset.start ?? "");
       let began = startedAt(id);
-      let state = stateFor(bin, probe, began, now);
+      let state = stateFor(bin, probe, began, now, firstStart(id));
       /* Once it is there, the note that it was being installed is done with. */
       if (state === "installed" && began !== null) {
         sessionStorage.removeItem(KEY(computerId, id));
         began = null;
       }
-      if (state === "installing" || state === "stalled") waiting = true;
+      if (state === "arriving" || state === "installing" || state === "stalled") waiting = true;
       const sign = signInFor(id, row.dataset.hasFile === "1", probe, (row.dataset.keyEnvs ?? "").split(",").filter(Boolean));
       row.dataset.state = state;
       row.dataset.sign = sign.tone;
@@ -70,7 +72,7 @@ export function wireAgentStatus(): void {
       const install = row.querySelector<HTMLButtonElement>("[data-run-agent]");
       const run = row.querySelector<HTMLButtonElement>("[data-start-agent]");
       if (install) {
-        install.hidden = state === "installed";
+        install.hidden = state === "installed" || state === "arriving";
         install.textContent = state === "stalled" ? "Install again" : "Install";
       }
       if (run) run.hidden = state !== "installed";
@@ -99,8 +101,11 @@ export function wireAgentStatus(): void {
   function schedule(waiting: boolean): void {
     clearTimeout(timer);
     if (!waiting || !visible()) return;
+    const now = Date.now();
     const oldest = Math.min(...rows.map((row) => startedAt(row.dataset.agentId ?? "") ?? Infinity));
-    const age = Date.now() - oldest;
+    const first = timeAt(firstStartKey(computerId));
+    /* A new computer that is still installing by itself is asked often, whatever else is under way. */
+    const age = first !== null && now - first < FIRST_START_MS ? 0 : now - oldest;
     if (age > GIVE_UP_MS) return;
     timer = setTimeout(() => void refresh(), age < STALL_MS ? 4000 : 10_000);
   }

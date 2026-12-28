@@ -14,7 +14,7 @@
 import { AGENTS } from "../data/agents";
 import { AGENT_CONNECT, type ConnectKey, type ConnectMethod } from "../data/agent-connect";
 import { relaySocket } from "./relay-route.ts";
-import { KEY_SHAPE, composeRun, saveScript } from "./connect-core";
+import { KEY_SHAPE, afterFirstStart, composeRun, saveScript } from "./connect-core";
 
 /** Save the variables on the computer through a terminal nobody sees. Resolves with whether it was written. */
 export async function saveOnComputer(computerId: string, entries: Array<[string, string]>): Promise<{ ok: boolean; message: string }> {
@@ -96,7 +96,8 @@ export function wireConnect(): void {
     document.dispatchEvent(new CustomEvent("cubs:workspace", { detail: { act: "terminal", run: command, ...(agent ? { kind: "agent", agent: agent.id, agentName: agent.name } : {}) } }));
   };
 
-  function open(agentId: string, install: string, tile: Node | null): void {
+  function open(agentId: string, command: string, tile: Node | null): void {
+    const install = command && afterFirstStart(agentId, command);
     const agent = AGENTS.find((candidate) => candidate.id === agentId);
     const connect = AGENT_CONNECT[agentId];
     if (!agent || !install) return;
