@@ -1,9 +1,9 @@
 ---
 title: "Your first day is free"
-description: "The Free plan: one Linux computer for 24 hours of running, with no card needed. For the first 50 people, at most 10 a day."
+description: "The Free plan: one Linux computer for 24 hours of running, with no card needed. For the first 50 people, at most 25 a day."
 published: 2026-12-28
 order: -32
-summary: "One Linux computer for 24 hours of running, with no card needed. For the first 50 people, at most 10 a day."
+summary: "One Linux computer for 24 hours of running, with no card needed. For the first 50 people, at most 25 a day."
 ---
 
 Until now you had to add $5 before you could see what a Cubs computer is like. From today you can try one first.
@@ -25,7 +25,7 @@ You do not need a card.
 
 ## What to know first
 
-- There are **50 places**, and at most 10 can be taken in 24 hours. The app shows how many are left.
+- There are **50 places**, and at most 25 can be taken in 24 hours. It was 10 when the film was made: on the first day more people came than that, so we raised it on 30 December. The app shows how many are left.
 - It is **once per person**: each email address and each internet connection can have it once, and temporary email addresses are not taken. We keep a hash of both, also after you delete your account.
 - When the credit is gone, the computer pauses. Its files are kept for 72 hours. Add credit before then and you go on where you were. After that the computer and its files are deleted.
 - The free credit does not pay for a larger computer or a monthly plan.

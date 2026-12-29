@@ -250,7 +250,7 @@ export const brand = {
      * The Free plan: one computer of `vcpus` for `hours` of running, once per person, for an account that never paid.
      * Held by email address and internet connection.
      */
-    free: { name: "Free", vcpus: 1, hours: 24, accounts: 50, perDay: 10 },
+    free: { name: "Free", vcpus: 1, hours: 24, accounts: 50, perDay: 25 },
     /**
      * The Christmas bonus: a top-up of at least `minUsd` brings `creditUsd` of extra credit, once
      * per account, for the first `accounts` accounts, when the payment is confirmed from `from` up to `until`. Not for
