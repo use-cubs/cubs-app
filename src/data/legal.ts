@@ -65,6 +65,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           "The contents of your repositories are not inspected for any purpose other than running the machine you asked for.",
           "Model conversations happen between you and the agent provider you sign into; they are not resold or mined here.",
           "What you ask the free AI in Make goes from your computer to OpenCode and the provider of the free model it uses. OpenCode says these providers do not train on it, and that one of them keeps requests for 30 days. Do not write anything private in it.",
+          "If you switch on Backup agent and it hands a conversation over, a summary of that conversation goes from your computer to the company behind the agent that goes on: Anthropic, OpenAI, or OpenCode and the provider of a free model. The summary stays on your computer and is not written to this service's database.",
           "What a terminal shows is passed to your browser and is not written to this service's database.",
         ],
       },

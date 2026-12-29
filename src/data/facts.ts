@@ -76,6 +76,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Agents docs", href: "/docs/agents/" }],
       },
       {
+        name: "Backup agent",
+        text: "When Claude Code or Codex reaches its usage limit, another agent on the same computer can go on with the task. When the first one is back, it hears what was done. You switch it on and choose who may take over.",
+        proof: [{ label: "Backup agent docs", href: "/docs/agents/#backup" }],
+      },
+      {
         name: "Not included",
         text: "There is no graphical desktop.",
         proof: [],

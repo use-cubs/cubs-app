@@ -916,8 +916,10 @@ export function wireWorkspace(): void {
   });
 
   document.addEventListener("cubs:show-terminal", (event) => {
+    const name = (event as CustomEvent<{ name?: string }>).detail?.name ?? "";
     goTo("workspace");
-    void showTerminal((event as CustomEvent<{ name?: string }>).detail?.name ?? "");
+    /* One that the computer opened by itself may be newer than the last look at what is there. */
+    void (state.terminals.includes(name) ? showTerminal(name) : poll().then(() => showTerminal(name)));
   });
 
   document.addEventListener("cubs:pin", (event) => {
@@ -1086,26 +1088,23 @@ export function wireWorkspace(): void {
 
   /* While the page is in front, what runs in each terminal is asked again now and then, so a dev server that starts or an
      agent that is opened shows in the sidebar, and a terminal ended elsewhere leaves it. A hidden tab asks nothing. */
-  let polling = false;
+  let polling: Promise<void> | null = null;
   let lastLive = new Set<string>();
-  const poll = async () => {
-    if (polling || !started || !running || !provisioned || demo || document.visibilityState !== "visible") return;
-    polling = true;
-    try {
-      const live = await liveSessions();
-      if (!live) return;
-      /* Only a terminal the computer had last time and has no more is gone. One opened a moment ago may not have reached the
-         computer yet, and is left alone. */
-      for (const name of [...state.terminals]) if (lastLive.has(name) && !live.includes(name)) forget(name);
-      const added = live.filter((name) => !state.terminals.includes(name));
-      state.terminals = [...state.terminals, ...added].slice(0, MAX_TERMINALS);
-      lastLive = new Set(live);
-      persist();
-      render();
-    } finally {
-      polling = false;
-    }
+  const look = async () => {
+    if (!started || !running || !provisioned || demo || document.visibilityState !== "visible") return;
+    const live = await liveSessions();
+    if (!live) return;
+    /* Only a terminal the computer had last time and has no more is gone. One opened a moment ago may not have reached the
+       computer yet, and is left alone. */
+    for (const name of [...state.terminals]) if (lastLive.has(name) && !live.includes(name)) forget(name);
+    const added = live.filter((name) => !state.terminals.includes(name));
+    state.terminals = [...state.terminals, ...added].slice(0, MAX_TERMINALS);
+    lastLive = new Set(live);
+    persist();
+    render();
   };
+  /** One look at a time: whoever asks while one is under way gets that one. */
+  const poll = (): Promise<void> => (polling ??= look().finally(() => { polling = null; }));
   setInterval(() => void poll(), 12_000);
   document.addEventListener("visibilitychange", () => void poll());
 

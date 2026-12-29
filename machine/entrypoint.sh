@@ -45,6 +45,13 @@ if [ "$FIRST_BOOT" = 1 ]; then
   su - ubuntu -c 'mkdir -p ~/.local/state/cubs && setsid nohup nice sh -c "curl -fsSL https://claude.ai/install.sh | bash; curl -fsSL https://chatgpt.com/codex/install.sh | sh" > ~/.local/state/cubs/first-boot-agents.log 2>&1 < /dev/null &' || true
 fi
 
+# Backup agent (src/lib/workbench/backup-programs.ts): Codex takes hooks without asking from /etc alone, and /etc is new on
+# every start. The copy is the customer's own file, there only while they have this switched on.
+CODEX_HOOKS=/home/ubuntu/.cubs/backup/codex-hooks.json
+if [ -f "$CODEX_HOOKS" ]; then
+  install -D -m 0644 "$CODEX_HOOKS" /etc/codex/hooks.json || echo "[entrypoint] Codex's hooks were not put back" >&2
+fi
+
 /usr/sbin/sshd -D -e &
 
 exec node /opt/cubs/daemon/server.mjs

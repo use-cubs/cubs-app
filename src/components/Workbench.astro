@@ -1,6 +1,6 @@
 ---
 /**
- * Nine pages of the open computer: Make, Race, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * Ten pages of the open computer: Backup agent, Make, Race, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
  * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
  *
  * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
@@ -19,7 +19,60 @@ interface Props {
 const { machine, running, github } = Astro.props;
 const stopped = "This computer is not running. Start it, then come back here.";
 const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
+const backups = [
+  { id: "claude", name: "Claude Code", logo: AGENT_LOGOS["claude-code"] },
+  { id: "codex", name: "Codex", logo: AGENT_LOGOS.codex },
+  { id: "free", name: "Free AI", logo: AGENT_LOGOS.opencode },
+] as const;
 ---
+
+<section class="wb" data-view="backup-agent" data-wb="backup-agent" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-bk-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-bk-h">Backup agent</h2>
+        <p class="wb__sub">When Claude Code or Codex reaches its usage limit, another agent goes on with the same task. When the first one is back, it hears what was done.</p>
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    {backups.map(({ id, logo }) => <template data-bk-mark={id}><svg viewBox="0 0 24 24" fill={logo.hex} focusable="false" aria-hidden="true"><path d={logo.path} /></svg></template>)}
+    <form class="wb-card bk-form" data-bk-form hidden>
+      <label class="bk-on"><input type="checkbox" role="switch" name="on" /><span><b data-bk-word></b><small data-bk-what></small></span></label>
+      <fieldset class="mk-who bk-who">
+        <legend>Who may take over, in this order</legend>
+        {backups.map(({ id, name, logo }) => (
+          <label>
+            <input type="checkbox" name={id} />
+            <span class="bk-mark"><svg viewBox="0 0 24 24" fill={logo.hex} focusable="false" aria-hidden="true"><path d={logo.path} /></svg></span>
+            <span><b>{name}</b><small {...{ [`data-bk-state-${id}`]: "" }}></small></span>
+          </label>
+        ))}
+      </fieldset>
+      <p class="wb-status" data-bk-status role="status" aria-live="polite"></p>
+      <p class="wb-note" data-bk-codex hidden></p>
+      <p class="wb-fine">A backup never gets more freedom than the agent that stopped. If that one asks before it acts, the backup may change files in the project folder and nothing else, and leaves the rest for you.</p>
+      <p class="wb-fine">The free AI runs on free models in OpenCode, a separate program that is installed here the first time: the companies behind those models see the conversation. By OpenCode's account they do not train on it, and one of them keeps it for 30 days.</p>
+    </form>
+    <p class="wb-note" data-bk-missed role="status" hidden></p>
+    <section class="rc-before" data-bk-open hidden aria-labelledby="bk-open-h">
+      <h3 class="wb-card__title" id="bk-open-h">Open now</h3>
+      <p class="wb-fine" data-bk-none>No conversation of Claude Code or Codex is open in a terminal. One that is shows up here, and you can hand it over without waiting for a limit.</p>
+      <div class="wb-list" data-bk-talks></div>
+    </section>
+    <section class="rc-before" data-bk-past hidden aria-labelledby="bk-past-h">
+      <h3 class="wb-card__title" id="bk-past-h">Handed over</h3>
+      <div class="wb-list" data-bk-runs></div>
+    </section>
+    <dialog class="wb-dlg bk-dlg" data-bk-dialog aria-labelledby="bk-dlg-h">
+      <form method="dialog" class="wb-dlg__in">
+        <h3 class="wb-dlg__title" id="bk-dlg-h">What the backup was told</h3>
+        <p class="wb-dlg__text">This computer wrote it, from the first agent's own record of the conversation and from the folder. Keys and passwords that Cubs recognizes were left out.</p>
+        <pre data-bk-brief tabindex="0"></pre>
+        <div class="wb-dlg__acts"><button class="wb-btn" type="submit">Close</button></div>
+      </form>
+    </dialog>
+  </div>
+</section>
 
 <section class="wb" data-view="make" data-wb="make" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-make-h">
   <div class="wb__in">
@@ -440,6 +493,37 @@ const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
   .wb-dlg__title { margin: 0; font-size: 1.1rem; font-weight: 500; }
   .wb-dlg__text { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
   .wb-dlg__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+
+  /* backup agent */
+  .bk-form { gap: 1.1rem; padding: 1.25rem; }
+  .bk-on { display: flex; align-items: flex-start; gap: 0.9rem; cursor: pointer; }
+  .bk-on b { display: block; font-size: 1rem; font-weight: 500; }
+  .bk-on small { display: block; margin-top: 0.15rem; font-size: var(--text-small); line-height: 1.55; color: var(--color-ink-soft); }
+  .bk-on input { flex: none; appearance: none; position: relative; width: 2.6rem; height: 1.5rem; margin: 0.05rem 0 0; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: var(--a-page); cursor: pointer; transition: background 0.18s, border-color 0.18s; }
+  .bk-on input::after { content: ""; position: absolute; top: 50%; left: 0.2rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--color-ink-soft); transform: translateY(-50%); transition: left 0.18s, background 0.18s; }
+  .bk-on input:checked { border-color: var(--wb-mark); background: var(--wb-mark); }
+  .bk-on input:checked::after { left: 1.3rem; background: #fff; }
+  .bk-on input:disabled { opacity: 0.6; cursor: default; }
+  .bk-who.mk-who label { align-items: center; }
+  .bk-who.mk-who input { margin: 0; }
+  .bk-who small[data-ready="false"] { color: var(--color-ink-faint); }
+  .bk-mark { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; background: #f2f2f0; }
+  .bk-mark svg { width: 1.2rem; height: 1.2rem; }
+  .bk-run { display: grid; gap: 0.75rem; min-width: 0; padding: 1rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; }
+  .bk-run > * { min-width: 0; }
+  .bk-run__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; }
+  .bk-run__head .rc-lane__time { margin-left: auto; }
+  .bk-run__title { margin: 0 0 0.2rem; font-size: 1rem; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; }
+  .bk-run__files { display: grid; gap: 0.2rem; margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
+  .bk-run__files b { font-weight: 500; color: var(--color-ink); }
+  .bk-pass { display: inline-flex; align-items: center; }
+  .bk-pass__line { position: relative; width: 2.6rem; height: 2px; background: var(--a-line); }
+  .bk-pass__line::after { content: ""; position: absolute; top: 50%; left: 100%; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--color-ink-faint); transform: translate(-100%, -50%); }
+  .bk-run[data-live="true"] .bk-pass__line:last-of-type::after { background: var(--wb-mark); animation: bk-pass 1.6s ease-in-out infinite; }
+  @keyframes bk-pass { 0% { left: 0; transform: translate(0, -50%); opacity: 0; } 20%, 80% { opacity: 1; } 100% { left: 100%; transform: translate(-100%, -50%); opacity: 0; } }
+  .wb-dlg.bk-dlg { width: min(46rem, calc(100vw - 2rem)); }
+  .bk-dlg .wb-dlg__in > * { min-width: 0; }
+  .bk-dlg pre { max-height: 50vh; margin: 0; padding: 0.9rem; overflow: auto; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-page); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
   /* live */
   .lv-form { max-width: 44rem; gap: 1rem; padding: 1.25rem; }
