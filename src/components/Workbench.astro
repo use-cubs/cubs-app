@@ -1,10 +1,11 @@
 ---
 /**
- * Seven pages of the open computer: Race, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * Eight pages of the open computer: Race, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
  * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
  *
  * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
  */
+import "../styles/live.css";
 import { AGENT_LOGOS } from "../data/agent-logos.ts";
 
 interface Props {
@@ -70,6 +71,52 @@ const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
         <div class="wb-dlg__acts">
           <button class="wb-btn" type="submit">Close</button>
           <button class="wb-btn wb-btn--main" type="button" data-rc-share-go>Make it public</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</section>
+
+<section class="wb" data-view="live" data-wb="live" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-live-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-live-h">Live</h2>
+        <p class="wb__sub">Let anyone with a link watch a terminal while your agent works. They can watch, not type.</p>
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    <section class="lv-now" data-lv-now hidden aria-labelledby="lv-now-h">
+      <h3 class="wb-card__title" id="lv-now-h">Live now</h3>
+      <div class="wb-list" data-lv-list></div>
+    </section>
+    <div class="wb-empty" data-lv-none hidden>
+      <p>No terminal is open on this computer. Open one, start your agent in it, then come back here.</p>
+      <button class="wb-btn" type="button" data-lv-open>Open terminal</button>
+    </div>
+    <form class="wb-card lv-form" data-lv-form novalidate hidden>
+      <label class="wb-field"><span>What will people be watching?</span><input data-lv-title placeholder="Claude builds a snake game" maxlength="80" autocomplete="off" /></label>
+      <div class="wb-inline">
+        <label class="wb-field wb-field--grow"><span>Terminal</span><select data-lv-terminal></select></label>
+        <label class="wb-field wb-field--grow"><span>Stop by itself after</span><select data-lv-hours><option value="1">1 hour</option><option value="4" selected>4 hours</option><option value="12">12 hours</option></select></label>
+      </div>
+      <p class="wb-status" data-lv-status role="status" aria-live="polite"></p>
+      <div class="rc-go">
+        <button class="wb-btn wb-btn--main" type="submit">See what people will see</button>
+        <p class="wb-fine">Nothing is public until you press Go live on the next screen.</p>
+      </div>
+    </form>
+    <p class="wb-fine">Passwords, API keys, the secrets you saved here, email addresses and IP addresses are covered with dots before anything leaves our server. Nothing can find every secret, so keep private things out of a terminal while it is live. What it shows is never recorded.</p>
+    <dialog class="wb-dlg lv-dlg" data-lv-dialog aria-labelledby="lv-dlg-h">
+      <form method="dialog" class="wb-dlg__in">
+        <h3 class="wb-dlg__title" id="lv-dlg-h" data-lv-head>This is what people will see</h3>
+        <p class="wb-dlg__text" data-lv-text>And everything that comes after it in this terminal, until you stop. Read it once before you start.</p>
+        <div class="lv-stage" data-lv-stage tabindex="0" role="region" aria-label="What will be public"></div>
+        <p class="wb-note" data-lv-note role="status" hidden></p>
+        <div data-lv-link></div>
+        <div class="wb-dlg__acts">
+          <button class="wb-btn" type="submit">Close</button>
+          <button class="wb-btn wb-btn--main" type="button" data-lv-go>Go live</button>
         </div>
       </form>
     </dialog>
@@ -295,6 +342,15 @@ const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
   .wb-dlg__title { margin: 0; font-size: 1.1rem; font-weight: 500; }
   .wb-dlg__text { margin: 0; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
   .wb-dlg__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+
+  /* live */
+  .lv-form { max-width: 44rem; gap: 1rem; padding: 1.25rem; }
+  .lv-now { display: grid; gap: 0.6rem; margin-bottom: 0.5rem; }
+  .lv-now .wb-copy { flex: 1 1 100%; }
+  .wb-dlg.lv-dlg { width: min(56rem, calc(100vw - 2rem)); }
+  .lv-dlg .wb-dlg__in > * { min-width: 0; }
+  .lv-dlg .lv-stage { max-height: 55vh; border: 1px solid var(--a-line); border-radius: 8px; }
+  .lv-dlg [hidden] { display: none; }
 
   /* race */
   .wb .rc { max-width: 76rem; }

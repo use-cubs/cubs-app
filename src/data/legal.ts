@@ -48,6 +48,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
             ? [{ what: "Card purchases of the token we refused: the wallet, the country and the time", why: "To keep to sanctions law and to the countries where card purchases are offered. Your IP address is not stored with it.", where: "card_refusals" }]
             : []),
           { what: "Races you chose to share by link: the task, the results and, if you chose it, the code", why: "To show the page to anyone who has the link, until you take it offline.", where: "race_shares" },
+          { what: "Terminals you let people watch: the title, which computer, when it started and ends, and how often it was opened", why: "To show the page to anyone who has the link while it is live. What the terminal shows is passed on and never stored. Deleted 30 days after it ends.", where: "live_shares" },
           { what: "Plans you bought: which one, for which computer, its price and its dates", why: "To bill them and to remind you before one renews.", where: "plans" },
           { what: "That a race between agents is running, on which computer and with how many agents", why: "To tell you when it is done, and deleted then. The task and the code stay on your computer.", where: "races" },
           { what: "The secrets you save, encrypted", why: "So your computers can have them. Never shown again, and removed when you remove them or delete your account.", where: "user_secrets" },

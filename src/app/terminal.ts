@@ -275,7 +275,7 @@ export function wireWorkspace(): void {
        what runs in it. A terminal comes back from the sidebar. */
     const items = [item("Full screen", "data-pane-full"), item("Hide", "data-pane-hide")];
     /* A terminal also has a name a person can change, and an end: Hide leaves it running, End stops it. */
-    if (pane.dataset.pane?.startsWith("term:")) items.push(item("Rename…", "data-pane-rename"), item("End terminal…", "data-pane-end"));
+    if (pane.dataset.pane?.startsWith("term:")) items.push(...(provisioned ? [item("Go live…", "data-pane-live")] : []), item("Rename…", "data-pane-rename"), item("End terminal…", "data-pane-end"));
     menu.append(...items);
     host.append(more, menu);
   };
@@ -415,6 +415,26 @@ export function wireWorkspace(): void {
     return cwd === undefined ? {} : { folder: cwd === "" ? undefined : cwd };
   };
 
+  /* Terminals people are watching (src/app/wb-live.ts), and how many. The mark opens the page where it can be stopped. */
+  let liveNow: Record<string, number> = {};
+  function liveMark(name: string): HTMLButtonElement {
+    const mark = el("button", "pane__live");
+    mark.type = "button";
+    mark.dataset.panel = "live";
+    mark.dataset.paneLiveMark = name;
+    paintLive(mark);
+    return mark;
+  }
+  function paintLive(mark: HTMLElement): void {
+    const count = liveNow[mark.dataset.paneLiveMark ?? ""];
+    mark.hidden = count === undefined;
+    mark.textContent = count === undefined ? "" : `Live · ${count} watching`;
+  }
+  document.addEventListener("cubs:live", (event) => {
+    liveNow = (event as CustomEvent<Record<string, number>>).detail;
+    for (const mark of gridEl.querySelectorAll<HTMLElement>("[data-pane-live-mark]")) paintLive(mark);
+  });
+
   async function buildTerminal(name: string): Promise<TermPane> {
     const already = panes.get(name);
     if (already) return already;
@@ -432,7 +452,7 @@ export function wireWorkspace(): void {
     where.dataset.paneWhere = "";
     head.append(icon, title, where);
     if (!provisioned && demoFor(meta.kind)) head.append(el("span", "tag mono", "demo"));
-    head.append(el("span", "pane__spacer"));
+    head.append(el("span", "pane__spacer"), liveMark(name));
     const tools = el("span");
     tools.setAttribute("data-pane-tools", "");
     head.append(tools);
@@ -956,6 +976,11 @@ export function wireWorkspace(): void {
           if (found) fitPane(found);
         }
       });
+      return;
+    }
+    if (target.closest("[data-pane-live]") && pane) {
+      closeMenus();
+      document.dispatchEvent(new CustomEvent("cubs:ask-live", { detail: { name: (pane.dataset.pane ?? "").slice(5) } }));
       return;
     }
     if (target.closest("[data-pane-rename]") && pane) {

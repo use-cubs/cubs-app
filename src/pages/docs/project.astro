@@ -1,10 +1,12 @@
 ---
-/** Docs — Project tools: the seven pages under Project in the app's sidebar (src/components/Workbench.astro). */
+/** Docs — Project tools: the eight pages under Project in the app's sidebar (src/components/Workbench.astro). */
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { brand } from "../../../brand.config";
+import { MAX_LIVE } from "../../lib/workbench/live.ts";
 
 const toc = [
   { label: "Race", href: "#race" },
+  { label: "Live", href: "#live" },
   { label: "Changes", href: "#changes" },
   { label: "GitHub", href: "#github" },
   { label: "Database", href: "#database" },
@@ -17,7 +19,7 @@ const toc = [
 <DocsLayout
   heading="Project tools"
   path="/docs/project/"
-  description="Give one task to several agents and keep the best result, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
+  description="Give one task to several agents and keep the best result, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
   lead="Open a computer and look under Project in the sidebar. These pages do the work around the code: checking it, sending it to GitHub, and putting it online."
   toc={toc}
   next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
@@ -69,6 +71,27 @@ const toc = [
     If something in it looks like a password or a key, it is not published. That search cannot find every secret, so read the page first.
     Shared pages are kept out of search engines and stay online until you press <em>Take offline</em>, also after the race is deleted.
     An account can have {brand.pricing.plans.sharedRaces} online, or {brand.pricing.plans.plus.sharedRaces} with <a href="/docs/billing/#plans">{brand.pricing.plans.plus.name}</a>.
+  </p>
+
+  <h2 id="live" class="docs__h2">Live</h2>
+  <p class="docs__p">
+    <em>Live</em> gives a terminal a link that anyone can open to watch your agent work, without an account. Choose <em>Go live…</em>
+    in a terminal's <em>⋯</em> menu, or open <em>Live</em> in the sidebar. Write a title and choose when it should stop by itself: after
+    1, 4 or 12 hours. You see exactly what people will see before anything is public. Then press <em>Go live</em> and share the link.
+  </p>
+  <p class="docs__p">
+    People can watch and nothing else. They are not connected to your terminal: Cubs copies its screen a few times a second and
+    sends them the copy, so they are a few seconds behind. They cannot type, change its size, or scroll back to what was there before. Your
+    laptop can be closed. The terminal's header shows how many people are watching, and <em>Stop</em> under <em>Live</em> ends it at once.
+  </p>
+  <p class="docs__p">
+    Before a screen leaves our server, what looks private is covered with dots: passwords, API keys, tokens, private keys, wallet
+    recovery phrases, email addresses, public IP addresses, and every value you saved under <em>Secrets</em>. Nothing can find every
+    secret, so do not open a file of keys in a terminal that is live. What it shows is never recorded, and the page stays out of search engines.
+  </p>
+  <p class="docs__p">
+    Live costs nothing extra, and while nobody watches it does nothing on your computer. You can have {MAX_LIVE} terminals live at
+    once, with up to 300 people watching each. Pausing the computer pauses the picture; ending the terminal ends it.
   </p>
 
   <h2 id="changes" class="docs__h2">Changes</h2>

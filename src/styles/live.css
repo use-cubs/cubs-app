@@ -1,0 +1,10 @@
+/* A terminal being watched (src/app/live-view.ts): on /live/<id>/ and in the app before going live. */
+.lv-stage { --lv-back: #171615; --lv-ink: #e9e5e1; min-width: 0; padding: 0.9rem; overflow: auto; background: var(--lv-back); color: var(--lv-ink); }
+.lv-grid { --lv-size: 13px; --lv-line: calc(var(--lv-size) * 1.32); position: relative; width: max-content; font-family: var(--font-mono); font-size: var(--lv-size); line-height: var(--lv-line); font-variant-ligatures: none; letter-spacing: 0; }
+.lv-row { height: var(--lv-line); white-space: pre; }
+.lv-row > span { display: inline-block; height: var(--lv-line); vertical-align: top; white-space: pre; }
+.lv-odd { display: inline-block; width: 1ch; height: var(--lv-line); overflow: visible; vertical-align: top; text-align: center; }
+.lv-odd--wide { width: 2ch; }
+.lv-cursor { position: absolute; top: 0; left: 0; width: 1ch; height: var(--lv-line); background: var(--lv-ink); opacity: 0.55; pointer-events: none; }
+.lv-cursor[hidden] { display: none; }
+.lv-probe { position: absolute; visibility: hidden; font-size: 100px; white-space: pre; }

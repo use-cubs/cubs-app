@@ -116,6 +116,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Race docs", href: "/docs/project/#race" }],
       },
       {
+        name: "Live",
+        text: "Give a terminal a link and anyone can watch the agent in it work, without an account. They cannot type, and passwords, keys and email addresses that Cubs recognizes are covered.",
+        proof: [{ label: "Live docs", href: "/docs/project/#live" }],
+      },
+      {
         name: "GitHub issues",
         text: `An agent takes issues with a label you choose, one a run, and opens a pull request for each. Part of ${p.plans.plus.name} and every plan.`,
         proof: [{ label: "Issues docs", href: "/docs/recipes/schedule/#issues" }],
