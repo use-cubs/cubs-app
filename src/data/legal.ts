@@ -49,6 +49,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
             : []),
           { what: "Races you chose to share by link: the task, the results and, if you chose it, the code", why: "To show the page to anyone who has the link, until you take it offline.", where: "race_shares" },
           { what: "Terminals you let people watch: the title, which computer, when it started and ends, and how often it was opened", why: "To show the page to anyone who has the link while it is live. What the terminal shows is passed on and never stored. Deleted 30 days after it ends.", where: "live_shares" },
+          { what: "Pages you put online with Make: the page itself, its name and picture, the idea if you chose to show it, which AI made it, how long it took, and how often it was opened", why: "To show the page to anyone who has the link, also while your computer is paused, until you take it offline or delete your account.", where: "made_pages" },
           { what: "Plans you bought: which one, for which computer, its price and its dates", why: "To bill them and to remind you before one renews.", where: "plans" },
           { what: "That a race between agents is running, on which computer and with how many agents", why: "To tell you when it is done, and deleted then. The task and the code stay on your computer.", where: "races" },
           { what: "The secrets you save, encrypted", why: "So your computers can have them. Never shown again, and removed when you remove them or delete your account.", where: "user_secrets" },
@@ -63,6 +64,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
         body: [
           "The contents of your repositories are not inspected for any purpose other than running the machine you asked for.",
           "Model conversations happen between you and the agent provider you sign into; they are not resold or mined here.",
+          "What you ask the free AI in Make goes from your computer to OpenCode and the provider of the free model it uses. OpenCode says these providers do not train on it, and that one of them keeps requests for 30 days. Do not write anything private in it.",
           "What a terminal shows is passed to your browser and is not written to this service's database.",
         ],
       },
@@ -117,6 +119,7 @@ const docs: Record<Kind, { title: string; description: string; lead: string; sec
           "No using the machine to attack others, mine cryptocurrency, send unsolicited bulk messages, host material that is illegal in the operating jurisdiction, or evade a provider's terms.",
           "Resource use must be proportionate. A computer that is abused can be paused.",
           "A race you share by link is yours to answer for. Share only what you may publish. We can take a shared page offline if it breaks these rules.",
+          "The same goes for a page you put online with Make, whichever AI wrote it. It must not pretend to be another person, company or service, or ask people for passwords, recovery phrases or payment details.",
           "An account that breaks these rules can be blocked. It then cannot sign in or use its API keys, and its computers are paused. A person decides this, not a program.",
           ...(brand.contactEmail ? [`If your account was blocked by mistake, write to ${brand.contactEmail}.`] : []),
         ],

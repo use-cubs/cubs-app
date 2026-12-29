@@ -1,10 +1,14 @@
 ---
-/** Docs — Project tools: the eight pages under Project in the app's sidebar (src/components/Workbench.astro). */
+/** Docs — Project tools: the nine pages under Project in the app's sidebar (src/components/Workbench.astro). */
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { brand } from "../../../brand.config";
 import { MAX_LIVE } from "../../lib/workbench/live.ts";
+import { FREE_MODELS, MAX_ONLINE } from "../../lib/workbench/make.ts";
+import { MAKE_MINUTES, MAX_PAGE_BYTES } from "../../lib/workbench/make-programs.ts";
 
+const freeModels = Object.values(FREE_MODELS).join(" and ");
 const toc = [
+  { label: "Make", href: "#make" },
   { label: "Race", href: "#race" },
   { label: "Live", href: "#live" },
   { label: "Changes", href: "#changes" },
@@ -19,7 +23,7 @@ const toc = [
 <DocsLayout
   heading="Project tools"
   path="/docs/project/"
-  description="Give one task to several agents and keep the best result, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
+  description="Turn an idea into a page with a link, give one task to several agents and keep the best result, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
   lead="Open a computer and look under Project in the sidebar. These pages do the work around the code: checking it, sending it to GitHub, and putting it online."
   toc={toc}
   next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
@@ -28,6 +32,54 @@ const toc = [
   <p class="docs__p">
     On a computer made before 19 December 2026, pause it and start it again once: that brings it to the current version, and
     your files are kept.
+  </p>
+
+  <h2 id="make" class="docs__h2">Make</h2>
+  <p class="docs__p">
+    <em>Make</em> turns an idea into a page: a game, a small tool, an invitation, a menu. Open <em>Make</em> in the sidebar, write what it
+    is, how it works and how it should look, and press <em>Make it</em>. Most ideas take a minute or two. The work happens on
+    your computer, so you can close the browser. After {MAKE_MINUTES} minutes it is stopped.
+  </p>
+  <p class="docs__p">
+    The result opens right there. Write what should change and press <em>Change it</em>, as often as you like; <em>Undo the last
+    change</em> brings the version before it back. If the page reports a mistake while it runs, <em>Repair it</em> sends exactly that
+    mistake to the AI. A change that cannot be made to work leaves the page as it was.
+  </p>
+
+  <h3 id="make-ai" class="docs__h3">Who makes it</h3>
+  <p class="docs__p">
+    <em>Free AI</em> needs no account and no key. The first time, Cubs installs OpenCode on your computer, which takes about half a minute,
+    and uses the free models that OpenCode offers for a limited time: now {freeModels}. They can be busy, and OpenCode decides
+    how much you can use. It says their providers do not train on what you write, and that the one behind Muse Ember keeps it for 30 days.
+    Do not write anything private in an idea.
+  </p>
+  <p class="docs__p">
+    <em>Claude Code</em> and <em>Codex</em> use your own account, which bills you directly. Sign in to them in a terminal first. Cubs
+    lets Claude Code write the page and turns off its commands and web access while it does.
+  </p>
+
+  <h3 id="make-online" class="docs__h3">Putting it online</h3>
+  <p class="docs__p">
+    Nothing is public until you press <em>Put it online</em>. You choose the name and whether people see the idea, and you see
+    the picture the link gets when you post it. Then anyone with the link can open the page on a phone or a laptop, without an account. It
+    stays online while your computer is paused or after you delete it, until you press <em>Take offline</em>. After a change, the link shows
+    the old version until you press <em>Update it online</em>. You can have {MAX_ONLINE} pages online. They are kept out of search engines.
+  </p>
+  <p class="docs__p">
+    Something in the page that looks like a password or a key, or a value you saved under <em>Secrets</em>, keeps it from going online. That
+    search cannot find everything, so look at the page first.
+  </p>
+
+  <h3 id="make-limits" class="docs__h3">What a page can and cannot do</h3>
+  <p class="docs__p">
+    A page is one HTML file of up to {MAX_PAGE_BYTES / 1024} KB that brings everything with it. People open it in a locked frame: it can draw, move, play
+    sound and react to keys and touch. It cannot load or send anything, open other sites, remember anything after it is closed, or see
+    anything of Cubs or of the person's account. So no payments, no sign-in and no shared high scores.
+  </p>
+  <p class="docs__p">
+    The file is yours: <code>~/made/&lt;name&gt;/index.html</code> on your computer. Download it from <em>Browse files</em> and host it
+    anywhere. For something with a server or a database, open a terminal and let your agent build it, then use <a href="#domains">Domains</a>.
+    Make costs nothing extra on any plan.
   </p>
 
   <h2 id="race" class="docs__h2">Race</h2>

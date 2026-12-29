@@ -1,12 +1,14 @@
 ---
 /**
- * Eight pages of the open computer: Race, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * Nine pages of the open computer: Make, Race, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
  * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
  *
  * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
  */
 import "../styles/live.css";
 import { AGENT_LOGOS } from "../data/agent-logos.ts";
+import { MAKE_IDEAS } from "../data/make-ideas.ts";
+import { MAX_IDEA } from "../lib/workbench/make.ts";
 
 interface Props {
   machine: { id: string; name: string };
@@ -18,6 +20,102 @@ const { machine, running, github } = Astro.props;
 const stopped = "This computer is not running. Start it, then come back here.";
 const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
 ---
+
+<section class="wb" data-view="make" data-wb="make" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-make-h">
+  <div class="wb__in">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-make-h">Make</h2>
+        <p class="wb__sub">Write an idea. AI builds it on this computer, and you get a link anyone can open.</p>
+      </div>
+      <button class="wb-btn" type="button" data-mk-new hidden>New idea</button>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    <form class="wb-card mk-form" data-mk-form novalidate hidden={!running}>
+      <label class="wb-field mk-idea"><span>What do you want to make?</span><textarea rows="4" data-mk-idea maxlength={MAX_IDEA} placeholder="A game where a bear cub hops across ice floes to reach its mother. Soft colours, falling snow."></textarea></label>
+      <div class="mk-tries" role="group" aria-label="Ideas to start from">
+        {MAKE_IDEAS.map(({ label, idea }) => <button type="button" data-mk-try={idea}>{label}</button>)}
+      </div>
+      <fieldset class="mk-who">
+        <legend>Who makes it</legend>
+        <label><input type="radio" name="agent" value="free" checked /><span><b>Free AI</b><small>No account needed.</small></span></label>
+        <label><input type="radio" name="agent" value="claude" /><span><b>Claude Code</b><small data-mk-state>Uses your own account.</small></span></label>
+        <label><input type="radio" name="agent" value="codex" /><span><b>Codex</b><small data-mk-state>Uses your own account.</small></span></label>
+      </fieldset>
+      <p class="wb-status" data-mk-status role="status" aria-live="polite"></p>
+      <div class="rc-go">
+        <button class="wb-btn wb-btn--main" type="submit" data-mk-start>Make it</button>
+        <p class="wb-fine">Most ideas take a minute or two, and it goes on if you close this page. Nothing is public until you put it online.</p>
+      </div>
+    </form>
+    <div class="mk-stage" data-mk-stage hidden>
+      <div>
+        <h3 class="rc-head__title" data-mk-title></h3>
+        <p class="rc-head__about mk-about" data-mk-about></p>
+      </div>
+      <p class="wb-note" data-mk-ended role="status" hidden></p>
+      <button class="wb-btn mk-again" type="button" data-mk-again hidden>Change the idea and try again</button>
+      <div class="mk-work" data-mk-work hidden>
+        <p class="mk-clock" data-mk-clock></p>
+        <p class="mk-words" data-mk-stage-words role="status"></p>
+        <ul class="rc-feed" data-mk-feed></ul>
+        <button class="wb-btn wb-btn--small" type="button" data-mk-stop>Stop</button>
+      </div>
+      <div class="mk-result" data-mk-result hidden>
+        <div class="mk-frame">
+          <div class="mk-view" data-mk-view></div>
+          <div class="mk-bar">
+            <button class="wb-btn wb-btn--small" type="button" data-mk-restart>Start over</button>
+            <span class="wb-fine">Press it to play. This is what people with the link get.</span>
+          </div>
+        </div>
+        <div class="wb-note mk-problem" data-mk-problem hidden><p></p><button class="wb-btn wb-btn--small" type="button" data-mk-repair>Repair it</button></div>
+        <div class="mk-online">
+          <button class="wb-btn wb-btn--main" type="button" data-mk-online>Put it online</button>
+          <div data-mk-where hidden></div>
+          <p class="wb-status" data-mk-older role="status"></p>
+        </div>
+        <form class="wb-card mk-change" data-mk-change novalidate>
+          <label class="wb-field"><span>What should change?</span><textarea rows="2" data-mk-ask maxlength={MAX_IDEA} placeholder="Make it a little slower, and add a sound when you collect a star."></textarea></label>
+          <div class="rc-go">
+            <button class="wb-btn" type="submit" data-mk-change-go>Change it</button>
+            <label class="mk-with"><span>with</span><select data-mk-who><option value="free">Free AI</option><option value="claude">Claude Code</option><option value="codex">Codex</option></select></label>
+            <button class="wb-btn" type="button" data-mk-undo hidden>Undo the last change</button>
+          </div>
+          <p class="wb-status" data-mk-change-status role="status" aria-live="polite"></p>
+        </form>
+        <div class="mk-foot"><p class="wb-fine" data-mk-by></p><button class="wb-btn wb-btn--small wb-btn--danger" type="button" data-mk-delete>Delete</button></div>
+      </div>
+    </div>
+    <section class="rc-before" data-mk-pages hidden aria-labelledby="mk-pages-h">
+      <h3 class="wb-card__title" id="mk-pages-h">Online</h3>
+      <p class="wb-fine">These stay online, also while the computer is paused or after it is deleted, until you take them offline.</p>
+      <div class="wb-list" data-mk-pages-list></div>
+    </section>
+    <section class="rc-before" data-mk-past hidden aria-labelledby="mk-past-h">
+      <h3 class="wb-card__title" id="mk-past-h">Made on this computer</h3>
+      <div class="wb-list" data-mk-past-list></div>
+    </section>
+    <p class="wb-fine">The free AI runs in OpenCode, a separate program that is installed here the first time, on free models. By OpenCode's own account their providers do not train on what you write; one of them keeps it for 30 days. How much you can use is up to OpenCode. An agent writes the page and it can contain mistakes, so try it before you share it.</p>
+    <dialog class="wb-dlg mk-dlg" data-mk-dialog aria-labelledby="mk-dlg-h">
+      <form method="dialog" class="wb-dlg__in">
+        <h3 class="wb-dlg__title" id="mk-dlg-h" data-mk-dialog-title>Put it online</h3>
+        <div class="mk-before" data-mk-before>
+          <p class="wb-dlg__text">Anyone with the link can open it, without an account. It stays out of search engines.</p>
+          <img data-mk-shot alt="The picture people see when you post the link" hidden />
+          <label class="wb-field"><span>Name</span><input data-mk-name maxlength="80" autocomplete="off" /></label>
+          <label class="wb-switch"><input type="checkbox" data-mk-show-idea /><span><b>Show the idea</b><span data-mk-dialog-idea></span></span></label>
+        </div>
+        <p class="wb-note" data-mk-note role="status" hidden></p>
+        <div class="mk-link" data-mk-link></div>
+        <div class="wb-dlg__acts">
+          <button class="wb-btn" type="submit">Close</button>
+          <button class="wb-btn wb-btn--main" type="button" data-mk-go>Put it online</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</section>
 
 <section class="wb" data-view="race" data-wb="race" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-race-h">
   <div class="wb__in rc">
@@ -354,6 +452,50 @@ const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
 
   /* race */
   .wb .rc { max-width: 76rem; }
+  .mk-form { max-width: 52rem; gap: 1rem; padding: 1.25rem; }
+  .wb-field.mk-idea textarea { min-height: 6.5rem; font-size: 1rem; }
+  .mk-tries { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .mk-tries button { padding: 0.35rem 0.75rem; border: 1px solid var(--a-line); border-radius: 999px; background: transparent; font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .mk-tries button:hover { border-color: var(--color-ink-faint); color: var(--color-ink); }
+  .mk-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.6rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .mk-who legend { padding: 0; margin-bottom: 0.45rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .mk-who label { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.7rem 0.85rem; border: 1px solid var(--a-line); border-radius: 10px; cursor: pointer; }
+  .mk-who label:has(input:checked) { border-color: var(--wb-mark); }
+  .mk-who label:has(input:disabled) { cursor: default; opacity: 0.6; }
+  .mk-who label:has(input:focus-visible) { outline: 2px solid var(--wb-mark); outline-offset: 2px; }
+  .mk-who input { flex: none; width: 1.05rem; height: 1.05rem; margin: 0.15rem 0 0; accent-color: var(--wb-mark); }
+  .mk-who b { display: block; font-size: var(--text-small); font-weight: 500; }
+  .mk-who small { font-size: var(--text-micro); line-height: 1.45; color: var(--color-ink-soft); }
+  .mk-stage, .mk-result { display: grid; gap: 1rem; min-width: 0; }
+  .mk-stage[hidden], .mk-result[hidden], .mk-work[hidden], .mk-problem[hidden], .mk-before[hidden] { display: none; }
+  .mk-about { margin-top: 0.3rem; max-width: 70ch; white-space: pre-line; overflow-wrap: anywhere; }
+  .mk-again, .mk-work .wb-btn { justify-self: start; }
+  .mk-work { display: grid; align-content: center; gap: 0.75rem; min-height: 20rem; padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--a-card); border: 1px solid var(--a-line); border-radius: 12px; }
+  .mk-clock { margin: 0; font-size: clamp(2.5rem, 7vw, 4rem); font-weight: 500; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .mk-words { margin: 0; font-size: 1rem; line-height: 1.5; }
+  .mk-work .rc-feed { min-height: 8.5rem; align-content: start; }
+  .mk-frame { overflow: hidden; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-card); }
+  .mk-view { height: min(70vh, 40rem); background: #fff; }
+  .mk-view iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .mk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.6rem 0.75rem; border-top: 1px solid var(--a-line); }
+  .mk-problem { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+  .mk-problem p { flex: 1 1 18rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  .mk-online { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; }
+  .mk-online > div { flex: 1 1 18rem; min-width: 0; }
+  .mk-online > div[hidden] { display: none; }
+  .mk-online .wb-status { flex: 1 0 100%; }
+  .mk-with { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .mk-with select { padding: 0.5rem 0.65rem; background: var(--a-page); border: 1px solid var(--color-rule-strong); border-radius: 8px; font: inherit; color: var(--color-ink); }
+  .mk-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+  .mk-foot .wb-fine { flex: 1 1 18rem; }
+  .wb-dlg.mk-dlg { width: min(36rem, calc(100vw - 2rem)); }
+  .mk-before { display: grid; gap: 1rem; min-width: 0; }
+  .mk-before img { width: 100%; height: auto; aspect-ratio: 1200 / 630; border: 1px solid var(--a-line); border-radius: 8px; }
+  .mk-before img[hidden] { display: none; }
+  .mk-before .wb-switch span span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+  .mk-link { display: grid; gap: 0.75rem; min-width: 0; }
+  .mk-link:empty { display: none; }
+
   .rc-form { gap: 1rem; padding: 1.25rem; max-width: 52rem; }
   .rc-form textarea { min-height: 7rem; }
   .rc-lanes { display: grid; gap: 0.6rem; justify-items: start; min-width: 0; margin: 0; padding: 0; border: 0; }

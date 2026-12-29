@@ -121,6 +121,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Live docs", href: "/docs/project/#live" }],
       },
       {
+        name: "Make",
+        text: "Write an idea and AI builds it as a game, a page or a small tool on your computer. One press gives it a link anyone can open. A free AI is included and needs no account; Claude Code and Codex work too.",
+        proof: [{ label: "Make", href: "/make/" }, { label: "Make docs", href: "/docs/project/#make" }],
+      },
+      {
         name: "GitHub issues",
         text: `An agent takes issues with a label you choose, one a run, and opens a pull request for each. Part of ${p.plans.plus.name} and every plan.`,
         proof: [{ label: "Issues docs", href: "/docs/recipes/schedule/#issues" }],

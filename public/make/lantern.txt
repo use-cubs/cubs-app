@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lantern Café — Menu, Hours &amp; Finding Us</title>
+<style>
+  :root{
+    --paper:#f6ecd7;
+    --paper2:#fdf6e3;
+    --ink:#3b2a1e;
+    --ink-soft:#6b5540;
+    --accent:#b45a2b;
+    --accent2:#7a6a2f;
+    --line:#3b2a1e;
+    --card:#fffaf0;
+    --gold:#e9a13b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:Georgia,"Times New Roman",serif;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(180,120,60,.08) 0 2px, transparent 3px),
+      radial-gradient(circle at 85% 70%, rgba(180,120,60,.07) 0 2px, transparent 3px),
+      repeating-linear-gradient(0deg, transparent 0 27px, rgba(107,85,64,.045) 27px 28px),
+      var(--paper);
+    color:var(--ink);
+    line-height:1.55;
+    overflow-x:hidden;
+  }
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:20;
+    background:rgba(246,236,215,.96);
+    border-bottom:2px solid var(--ink);
+    backdrop-filter:blur(4px);
+  }
+  .bar{
+    max-width:1060px;margin:0 auto;padding:.65rem 1.1rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--ink)}
+  .brand b{font-size:1.35rem;letter-spacing:.02em}
+  .brand span{font-style:italic;color:var(--ink-soft);font-size:.85rem;display:block;line-height:1}
+  .nav{display:flex;gap:.35rem;flex-wrap:wrap}
+  .nav a{
+    color:var(--ink);text-decoration:none;font-size:.95rem;
+    padding:.35rem .7rem;border:1.5px solid transparent;border-radius:999px;
+  }
+  .nav a:hover,.nav a:focus-visible{border-color:var(--ink);background:var(--paper2);outline:none}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:.45rem;
+    border:2px solid var(--ink);border-radius:999px;background:var(--card);
+    padding:.3rem .75rem;font-size:.86rem;font-weight:bold;white-space:nowrap;
+  }
+  .dot{width:11px;height:11px;border-radius:50%;background:#9a8a74;border:2px solid var(--ink);flex:none}
+  .dot.open{background:#5a8a3c;box-shadow:0 0 0 3px rgba(90,138,60,.25)}
+  .dot.closed{background:#b45a2b}
+
+  main{max-width:1060px;margin:0 auto;padding:0 1.1rem 3rem}
+
+  /* ---------- hero ---------- */
+  .hero{
+    display:grid;grid-template-columns:1.35fr .9fr;gap:1.5rem;align-items:center;
+    padding:2.6rem 0 1.8rem;
+  }
+  .kicker{
+    letter-spacing:.22em;text-transform:uppercase;font-size:.78rem;color:var(--accent);
+    font-weight:bold;margin-bottom:.6rem;
+  }
+  h1{font-size:clamp(3rem,9vw,5.6rem);line-height:.95;font-weight:700;letter-spacing:-.01em}
+  h1 em{font-style:italic;font-weight:400;color:var(--accent)}
+  .lede{font-size:clamp(1.05rem,2.5vw,1.3rem);color:var(--ink-soft);max-width:32rem;margin-top:1rem;font-style:italic}
+  .hero-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.4rem}
+  .btn{
+    font-family:inherit;font-size:1rem;cursor:pointer;text-decoration:none;
+    color:var(--ink);background:var(--gold);border:2px solid var(--ink);border-radius:999px;
+    padding:.55rem 1.2rem;box-shadow:3px 3px 0 var(--ink);transition:transform .12s, box-shadow .12s;
+  }
+  .btn.secondary{background:var(--card)}
+  .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+  .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .hero-note{margin-top:1.1rem;font-size:.92rem;color:var(--ink-soft)}
+  .hero-note strong{color:var(--ink)}
+
+  .lantern-wrap{
+    background:var(--paper2);border:2px solid var(--ink);border-radius:18px 22px 16px 24px;
+    box-shadow:5px 6px 0 rgba(59,42,30,.85);
+    padding:1rem .8rem .6rem;text-align:center;transform:rotate(1deg);
+  }
+  .lantern-wrap figcaption{font-style:italic;color:var(--ink-soft);font-size:.9rem;padding:.2rem 0 .4rem}
+  .swing{transform-origin:50% 0;animation:swing 5s ease-in-out infinite}
+  @keyframes swing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.2deg)}}
+  .flame{animation:flicker 1.6s ease-in-out infinite;transform-origin:center}
+  @keyframes flicker{0%,100%{transform:scale(1)}30%{transform:scale(1.08,.92)}60%{transform:scale(.94,1.1)}}
+  @media (prefers-reduced-motion:reduce){.swing,.flame{animation:none}}
+
+  /* ---------- sections ---------- */
+  section{padding:2.2rem 0 0}
+  .sec-head{display:flex;align-items:end;justify-content:space-between;gap:1rem;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:.6rem;margin-bottom:1.4rem}
+  h2{font-size:clamp(2rem,5.5vw,3.1rem);line-height:1.05}
+  h2 em{font-style:italic;font-weight:400;color:var(--accent)}
+  .sec-head p{color:var(--ink-soft);font-style:italic;max-width:24rem}
+
+  /* menu */
+  .tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.2rem}
+  .tab{
+    font-family:inherit;font-size:.98rem;cursor:pointer;background:transparent;color:var(--ink);
+    border:2px solid var(--ink);border-radius:999px;padding:.4rem 1rem;
+  }
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--paper2)}
+  .tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem 2.2rem}
+  .item{
+    display:flex;gap:.9rem;align-items:flex-start;background:transparent;
+    padding:.55rem .3rem;border-radius:10px;
+  }
+  .item:hover{background:rgba(255,250,240,.75)}
+  .thumb{flex:none;width:58px;height:58px;background:var(--paper2);border:1.8px solid var(--ink);border-radius:50% 46% 52% 48%;display:grid;place-items:center}
+  .item-text{flex:1;min-width:0}
+  .item-row{display:flex;align-items:baseline;gap:.5rem}
+  .item-name{font-weight:bold;font-size:1.08rem}
+  .dots{flex:1;border-bottom:2px dotted var(--ink-soft);transform:translateY(-4px);min-width:1.2rem}
+  .price{font-weight:bold;color:var(--accent);font-size:1.08rem;white-space:nowrap}
+  .item-desc{color:var(--ink-soft);font-size:.93rem;font-style:italic}
+  .tag{display:inline-block;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-style:normal;font-weight:bold;border:1.5px solid var(--accent2);color:var(--accent2);border-radius:999px;padding:.05rem .5rem;margin-left:.4rem;vertical-align:middle}
+  .hidden-item{display:none}
+  .menu-foot{margin-top:1.3rem;color:var(--ink-soft);font-style:italic;font-size:.95rem;display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+  .menu-foot .rule{flex:1;border-top:2px solid var(--ink);opacity:.35;min-width:60px}
+
+  /* hours + find */
+  .two-col{display:grid;grid-template-columns:1fr 1.15fr;gap:1.4rem;align-items:start}
+  .card{
+    background:var(--card);border:2px solid var(--ink);border-radius:16px 20px 14px 22px;
+    box-shadow:4px 5px 0 rgba(59,42,30,.85);padding:1.3rem 1.4rem;
+  }
+  .card h3{font-size:1.5rem;margin-bottom:.3rem}
+  .now-line{font-size:1rem;margin:.4rem 0 1rem}
+  .now-line strong.open{color:#4c7a2e}
+  .now-line strong.closed{color:var(--accent)}
+  .clock{font-style:italic;color:var(--ink-soft)}
+  table.hours{width:100%;border-collapse:collapse;font-size:1rem}
+  table.hours td{padding:.42rem .2rem;border-bottom:1.5px dashed rgba(59,42,30,.4)}
+  table.hours tr:last-child td{border-bottom:none}
+  table.hours td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.hours tr.today td{font-weight:bold;background:rgba(233,161,59,.22);border-radius:6px}
+  table.hours tr.today td:first-child::after{
+    content:" · today";color:var(--accent);font-style:italic;font-weight:normal;font-size:.85rem;
+  }
+  .kitchen-note{margin-top:.9rem;font-size:.92rem;color:var(--ink-soft);font-style:italic}
+
+  .address{font-size:1.25rem;line-height:1.4;margin:.3rem 0 .8rem}
+  .map-box{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#f3e6c8}
+  .directions{list-style:none;margin-top:1rem}
+  .directions li{display:flex;gap:.7rem;padding:.45rem 0;border-bottom:1.5px dashed rgba(59,42,30,.35);font-size:.98rem}
+  .directions li:last-child{border-bottom:none}
+  .step{
+    flex:none;width:26px;height:26px;border:1.8px solid var(--ink);border-radius:50% 46% 52% 48%;
+    display:grid;place-items:center;font-weight:bold;background:var(--gold);font-size:.85rem;margin-top:.1rem;
+  }
+  .directions b{color:var(--accent)}
+
+  footer{
+    border-top:2px solid var(--ink);margin-top:3rem;padding:1.6rem 1.1rem 2rem;text-align:center;
+  }
+  footer .foot-big{font-size:1.6rem;font-style:italic}
+  footer p{color:var(--ink-soft);font-size:.92rem;margin-top:.4rem}
+  .ornament{color:var(--accent);letter-spacing:.6em;font-size:.9rem;margin-bottom:.6rem}
+
+  @media (max-width:760px){
+    .hero{grid-template-columns:1fr;padding-top:1.8rem}
+    .menu-grid{grid-template-columns:1fr}
+    .two-col{grid-template-columns:1fr}
+    .nav a{padding:.3rem .55rem;font-size:.88rem}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="#top" aria-label="Lantern café — back to top">
+      <svg width="34" height="42" viewBox="0 0 34 42" aria-hidden="true">
+        <path d="M17 1v5" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M11 6h12l2 4H9z" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M9 10c-3 4-4 8-4 13 0 5 2 9 5 12h14c3-3 5-7 5-12 0-5-1-9-4-13" fill="#f9e2ae" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/>
+        <path d="M17 17c3 3 4 5 4 7.5S19.5 29 17 29s-4-1.8-4-4.5S14 20 17 17z" fill="#e9a13b" stroke="#b45a2b" stroke-width="1.6"/>
+        <path d="M10 38h14l1.5 3h-17z" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span><b>Lantern</b><span>small café</span></span>
+    </a>
+    <nav class="nav" aria-label="Page sections">
+      <a href="#menu">Menu</a>
+      <a href="#hours">Hours</a>
+      <a href="#find">Find us</a>
+    </nav>
+    <div class="status-pill" role="status" aria-live="polite">
+      <span class="dot" id="statusDot"></span><span id="statusText">Checking the clock…</span>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <p class="kicker">Est. by the old mill race · seats twelve</p>
+      <h1>The <em>Lantern</em> café</h1>
+      <p class="lede">Coffee, cake and a quiet corner table — lit warmly, served slowly, in the middle of Mill Lane.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#menu">See the menu</a>
+        <a class="btn secondary" href="#find">How to find us</a>
+      </div>
+      <p class="hero-note">No booking needed. <strong>Dogs welcome</strong>, newspapers provided, coat hooks by the door.</p>
+    </div>
+
+    <figure class="lantern-wrap">
+      <svg viewBox="0 0 260 300" width="100%" height="300" role="img" aria-label="Hand-drawn glowing lantern hanging above a café table">
+        <!-- string -->
+        <path d="M130 0 C 126 30, 138 52, 130 78" fill="none" stroke="#3b2a1e" stroke-width="2.5" stroke-linecap="round"/>
+        <g class="swing">
+          <path d="M104 78h52l8 16H96z" fill="none" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M96 94 C 72 128, 64 162, 70 196 C 74 220, 86 236, 100 244 h60 c14-8 26-24 30-48 6-34-2-68-26-102" fill="#f9e2ae" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M112 100 C 96 132, 92 168, 100 232" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+          <path d="M148 100 C 164 132, 168 168, 160 232" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+          <g class="flame">
+            <path d="M130 140c14 16 20 26 20 38 0 13-9 22-20 22s-20-9-20-22c0-12 6-22 20-38z" fill="#e9a13b" stroke="#b45a2b" stroke-width="2.5"/>
+            <path d="M130 168c6 7 8 11 8 16 0 6-4 9-8 9s-8-3-8-9c0-5 2-9 8-16z" fill="#fdf6e3"/>
+          </g>
+          <path d="M60 196h-14M214 196h-14M84 150l-12-4M176 150l12-4" stroke="#b45a2b" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M98 248h64l7 14H91z" fill="none" stroke="#3b2a1e" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="130" cy="274" r="5" fill="none" stroke="#3b2a1e" stroke-width="2.5"/>
+          <path d="M130 262v7" stroke="#3b2a1e" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <!-- table + cup -->
+        <path d="M38 288h184" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round"/>
+        <path d="M52 288l6-14h56l6 14" fill="none" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M168 258h34v16c0 7-6 12-17 12s-17-5-17-12z" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2.5"/>
+        <path d="M202 262c8 0 12 3 12 7s-4 7-12 7" fill="none" stroke="#3b2a1e" stroke-width="2.5"/>
+        <path d="M178 248c-3-6 3-7 0-13M190 248c-3-6 3-7 0-13" fill="none" stroke="#b45a2b" stroke-width="2" stroke-linecap="round"/>
+        <path d="M190 286h24" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <figcaption>the lantern is lit from eight until close</figcaption>
+    </figure>
+  </div>
+
+  <!-- MENU -->
+  <section id="menu" aria-labelledby="menu-title">
+    <div class="sec-head">
+      <h2 id="menu-title">The <em>menu</em></h2>
+      <p>Made in our little kitchen, prices on the board — and here too.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Menu categories">
+      <button class="tab" role="tab" aria-selected="true" data-filter="all">Everything</button>
+      <button class="tab" role="tab" aria-selected="false" data-filter="drinks">To drink</button>
+      <button class="tab" role="tab" aria-selected="false" data-filter="food">To eat</button>
+      <button class="tab" role="tab" aria-selected="false" data-filter="sweet">Sweet things</button>
+    </div>
+
+    <div class="menu-grid" id="menuGrid">
+
+      <article class="item" data-cat="drinks">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M8 14h22v10c0 6-5 10-11 10S8 30 8 24z" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/><path d="M30 17c5 0 7 2 7 5s-2 5-7 5" fill="none" stroke="#3b2a1e" stroke-width="2"/><path d="M15 9c-2-3 2-4 0-7M22 9c-2-3 2-4 0-7" fill="none" stroke="#b45a2b" stroke-width="2" stroke-linecap="round"/><path d="M6 36h26" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Lantern coffee</span><span class="dots"></span><span class="price">£3.20</span></div><p class="item-desc">Our house blend, dark and gentle. Proper mug, no rush.</p></div>
+      </article>
+
+      <article class="item" data-cat="drinks">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M9 16h20l-2 12a5 5 0 0 1-5 4h-6a5 5 0 0 1-5-4z" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/><path d="M29 19c4 0 6 2 6 4.5S33 28 29 28" fill="none" stroke="#3b2a1e" stroke-width="2"/><path d="M16 8c2 2 2 3 0 5M22 8c2 2 2 3 0 5" fill="none" stroke="#b45a2b" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Flat white</span><span class="dots"></span><span class="price">£3.60</span></div><p class="item-desc">Double shot, silky milk, the way the morning regulars like it.</p></div>
+      </article>
+
+      <article class="item" data-cat="drinks">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M14 6h12v14c0 2-1 3-3 3h-6c-2 0-3-1-3-3z" fill="#f9e2ae" stroke="#3b2a1e" stroke-width="2"/><path d="M26 10c4 0 6 2 6 5s-2 5-6 5" fill="none" stroke="#3b2a1e" stroke-width="2"/><path d="M12 30h16M20 23v6" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Pot of tea</span><span class="dots"></span><span class="price">£2.80</span></div><p class="item-desc">Breakfast, Earl Grey or peppermint — a whole pot, every time.</p></div>
+      </article>
+
+      <article class="item" data-cat="drinks">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M12 10h16l-2 22H14z" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/><path d="M14 18h12M15 24h10" stroke="#b45a2b" stroke-width="2" stroke-linecap="round"/><path d="M24 10l7-6" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Hot chocolate</span><span class="tag">since day one</span><span class="dots"></span><span class="price">£3.90</span></div><p class="item-desc">Thick, dark, with a spoon of cream. Winter’s best excuse.</p></div>
+      </article>
+
+      <article class="item" data-cat="food">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M5 24c0-8 6-14 15-14s15 6 15 14" fill="#e9c46a" stroke="#3b2a1e" stroke-width="2"/><path d="M5 24h30v3H5z" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/><path d="M14 13c-1 3 1 4 0 6M21 11c-1 3 1 4 0 6M28 13c-1 3 1 4 0 6" fill="none" stroke="#3b2a1e" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Toasted cheese sourdough</span><span class="dots"></span><span class="price">£5.50</span></div><p class="item-desc">Three cheeses, tomato, grilled until it just holds together.</p></div>
+      </article>
+
+      <article class="item" data-cat="food">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M8 27C6 18 12 9 22 8c8-1 13 5 12 12-1 6-6 9-12 9-6 0-12 1-14-2z" fill="#e9c46a" stroke="#3b2a1e" stroke-width="2"/><path d="M13 15l5 4M20 12l3 6M25 16l5 3" stroke="#3b2a1e" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Soup of the day</span><span class="dots"></span><span class="price">£4.80</span></div><p class="item-desc">Ask at the counter — always vegetarian, always with bread.</p></div>
+      </article>
+
+      <article class="item" data-cat="food">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M6 22h28l-3 8H9z" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/><circle cx="15" cy="18" r="5" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/><circle cx="25" cy="18" r="5" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Eggs on toast</span><span class="dots"></span><span class="price">£5.20</span></div><p class="item-desc">Two eggs any way you like, on thick buttered toast.</p></div>
+      </article>
+
+      <article class="item" data-cat="sweet">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M20 6c1 6 8 8 11 13 4 6 1 13-5 15H14c-6-2-9-9-5-15 3-5 10-7 11-13z" fill="#f4a261" stroke="#3b2a1e" stroke-width="2"/><circle cx="20" cy="6" r="3" fill="#b45a2b" stroke="#3b2a1e" stroke-width="1.8"/><path d="M14 26c2 2 4 2 6 0s4-2 6 0" fill="none" stroke="#3b2a1e" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Baked on the premises</span><span class="tag">today</span><span class="dots"></span><span class="price">from £2.60</span></div><p class="item-desc">Scones, ginger cake and whatever the baker fancied at dawn.</p></div>
+      </article>
+
+      <article class="item" data-cat="sweet">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M20 8l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z" fill="#e9a13b" stroke="#3b2a1e" stroke-width="2" stroke-linejoin="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Toasted teacake</span><span class="dots"></span><span class="price">£2.60</span></div><p class="item-desc">With butter, and jam if you ask nicely. Best at four o’clock.</p></div>
+      </article>
+
+      <article class="item" data-cat="sweet">
+        <div class="thumb" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 40 40"><path d="M10 30V16c0-5 4-8 10-8s10 3 10 8v14" fill="#f9e2ae" stroke="#3b2a1e" stroke-width="2"/><path d="M10 22h20M10 26h20" stroke="#3b2a1e" stroke-width="1.8"/><path d="M17 8c0-3 6-3 6 0" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="item-text"><div class="item-row"><span class="item-name">Shortbread, always</span><span class="dots"></span><span class="price">£1.80</span></div><p class="item-desc">Two fingers with any coffee. Made Thursdays, gone by Sunday.</p></div>
+      </article>
+
+    </div>
+    <div class="menu-foot"><span>✦</span><span>Oat milk, decaf and gluten-free loaves — just ask, no extra charge for asking.</span><span class="rule"></span></div>
+  </section>
+
+  <!-- HOURS + FIND -->
+  <section aria-labelledby="visit-title">
+    <div class="sec-head">
+      <h2 id="visit-title">Hours &amp; <em>finding us</em></h2>
+      <p>The lantern in the window is lit whenever we are.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="card" id="hours">
+        <h3>Opening hours</h3>
+        <p class="now-line" id="nowLine">—</p>
+        <p class="clock" id="clockLine"></p>
+        <table class="hours" aria-label="Opening hours by day">
+          <tbody id="hoursBody"></tbody>
+        </table>
+        <p class="kitchen-note">Kitchen closes half an hour before we do. On rainy days, stay as long as you like.</p>
+      </div>
+
+      <div class="card" id="find">
+        <h3>How to find it</h3>
+        <p class="address">14 Mill Lane<br>Lower Wexford<br><span style="color:var(--ink-soft);font-style:italic;font-size:1rem">door painted green, lantern by the step</span></p>
+
+        <div class="map-box">
+          <svg viewBox="0 0 520 250" width="100%" height="250" role="img" aria-label="Hand-drawn map: Mill Lane runs past the walk bridge to Lantern café, opposite the old mill">
+            <rect width="520" height="250" fill="#f3e6c8"/>
+            <!-- river -->
+            <path d="M0 178 C 90 165, 170 190, 260 178 C 350 166, 430 188, 520 172 L520 250 L0 250 Z" fill="#a8c3b8" opacity=".65"/>
+            <path d="M0 196 C 120 184, 300 204, 520 190" fill="none" stroke="#5f7f74" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 7"/>
+            <text x="392" y="224" font-family="Georgia,serif" font-style="italic" font-size="15" fill="#47655a">mill race</text>
+            <!-- roads -->
+            <path d="M20 120 C 150 108, 330 126, 500 104" fill="none" stroke="#fffaf0" stroke-width="26" stroke-linecap="round"/>
+            <path d="M20 120 C 150 108, 330 126, 500 104" fill="none" stroke="#3b2a1e" stroke-width="2" stroke-dasharray="8 7" stroke-linecap="round"/>
+            <path d="M250 118 C 258 150, 262 168, 268 190" fill="none" stroke="#fffaf0" stroke-width="16" stroke-linecap="round"/>
+            <path d="M250 118 C 258 150, 262 168, 268 190" fill="none" stroke="#3b2a1e" stroke-width="1.6" stroke-dasharray="6 6"/>
+            <path d="M120 112 C 118 78, 122 58, 128 34" fill="none" stroke="#fffaf0" stroke-width="14" stroke-linecap="round"/>
+            <path d="M120 112 C 118 78, 122 58, 128 34" fill="none" stroke="#3b2a1e" stroke-width="1.6" stroke-dasharray="6 6"/>
+            <text x="34" y="104" font-family="Georgia,serif" font-style="italic" font-size="16" fill="#3b2a1e">Mill Lane →</text>
+            <text x="92" y="62" font-family="Georgia,serif" font-style="italic" font-size="14" fill="#6b5540">to the station</text>
+            <!-- bridge -->
+            <path d="M238 184h58M242 184c0-10 10-14 24-14s24 4 24 14" fill="none" stroke="#3b2a1e" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="302" y="180" font-family="Georgia,serif" font-style="italic" font-size="14" fill="#3b2a1e">footbridge</text>
+            <!-- mill -->
+            <g>
+              <rect x="392" y="34" width="64" height="52" rx="4" fill="#e8d5ae" stroke="#3b2a1e" stroke-width="2.5"/>
+              <path d="M388 36 L424 14 L460 36" fill="none" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="416" y="52" width="16" height="20" fill="#fffaf0" stroke="#3b2a1e" stroke-width="2"/>
+              <text x="394" y="102" font-family="Georgia,serif" font-style="italic" font-size="15" fill="#3b2a1e">the old mill</text>
+            </g>
+            <!-- houses -->
+            <g fill="#e8d5ae" stroke="#3b2a1e" stroke-width="2">
+              <rect x="52" y="128" width="36" height="26" rx="3"/><path d="M48 130 L70 112 L92 130" fill="none"/>
+              <rect x="168" y="130" width="36" height="26" rx="3"/><path d="M164 132 L186 114 L208 132" fill="none"/>
+              <rect x="330" y="128" width="36" height="26" rx="3"/><path d="M326 130 L348 112 L370 130" fill="none"/>
+            </g>
+            <!-- cafe -->
+            <g>
+              <circle cx="268" cy="112" r="30" fill="none" stroke="#b45a2b" stroke-width="2.5" stroke-dasharray="5 5"/>
+              <rect x="248" y="112" width="40" height="30" rx="3" fill="#fdf6e3" stroke="#3b2a1e" stroke-width="2.5"/>
+              <path d="M244 114 L268 94 L292 114" fill="none" stroke="#3b2a1e" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M268 100v-8M264 92h8" stroke="#b45a2b" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="300" y="106" font-family="Georgia,serif" font-weight="bold" font-size="19" fill="#3b2a1e">Lantern</text>
+              <text x="248" y="162" font-family="Georgia,serif" font-style="italic" font-size="14" fill="#b45a2b">you are nearly here ↓</text>
+            </g>
+            <!-- trees -->
+            <g stroke="#3b2a1e" stroke-width="2" fill="none" stroke-linecap="round">
+              <path d="M470 150v-18M462 138c0-8 16-8 16 0M470 132v-8"/>
+              <path d="M60 168v-14M53 156c0-7 14-7 14 0"/>
+            </g>
+          </svg>
+        </div>
+
+        <ol class="directions">
+          <li><span class="step">1</span><span>From the <b>station</b>, walk down Station Road and turn left onto <b>Mill Lane</b>.</span></li>
+          <li><span class="step">2</span><span>Cross the <b>footbridge</b> over the mill race — we are just past it, opposite the old mill.</span></li>
+          <li><span class="step">3</span><span>Look for the <b>green door</b> and the lantern by the step. That’s us.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p class="ornament" aria-hidden="true">✦ ✦ ✦</p>
+  <p class="foot-big">“Come in out of the weather.”</p>
+  <p>Lantern Café · 14 Mill Lane, Lower Wexford · tel. 01632 960 014<br>See you under the lantern.</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- menu filter ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  var items = Array.prototype.slice.call(document.querySelectorAll(".item"));
+
+  function setFilter(name, focusTab){
+    tabs.forEach(function(t){
+      var on = t.getAttribute("data-filter") === name;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    items.forEach(function(it){
+      var show = (name === "all") || (it.getAttribute("data-cat") === name);
+      it.classList.toggle("hidden-item", !show);
+    });
+    if (focusTab) {
+      var active = document.querySelector('.tab[data-filter="'+name+'"]');
+      if (active) active.focus();
+    }
+  }
+
+  tabs.forEach(function(tab, i){
+    tab.addEventListener("click", function(){ setFilter(tab.getAttribute("data-filter"), false); });
+    tab.addEventListener("keydown", function(e){
+      var next = null;
+      if (e.key === "ArrowRight") next = tabs[(i+1) % tabs.length];
+      else if (e.key === "ArrowLeft") next = tabs[(i-1+tabs.length) % tabs.length];
+      else if (e.key === "Home") next = tabs[0];
+      else if (e.key === "End") next = tabs[tabs.length-1];
+      if (next){ e.preventDefault(); setFilter(next.getAttribute("data-filter"), true); }
+    });
+  });
+
+  /* ---------- opening hours + live status ---------- */
+  // index follows JS getDay(): 0 = Sunday
+  var HOURS = [
+    { day:"Sunday",    open:9,  close:16 },
+    { day:"Monday",    open:8,  close:18 },
+    { day:"Tuesday",   open:8,  close:18 },
+    { day:"Wednesday", open:8,  close:18 },
+    { day:"Thursday",  open:8,  close:18 },
+    { day:"Friday",    open:8,  close:18 },
+    { day:"Saturday",  open:9,  close:17 }
+  ];
+
+  function fmt(h){
+    var suffix = h >= 12 ? "pm" : "am";
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return hh + suffix;
+  }
+  function fmtRange(h){ return fmt(h.open) + " – " + fmt(h.close); }
+
+  var tbody = document.getElementById("hoursBody");
+  var order = [1,2,3,4,5,6,0]; // Monday first
+
+  order.forEach(function(idx){
+    var h = HOURS[idx];
+    var tr = document.createElement("tr");
+    if (idx === new Date().getDay()) tr.className = "today";
+    var td1 = document.createElement("td"); td1.textContent = h.day;
+    var td2 = document.createElement("td"); td2.textContent = fmtRange(h);
+    tr.appendChild(td1); tr.appendChild(td2);
+    tbody.appendChild(tr);
+  });
+
+  var dot = document.getElementById("statusDot");
+  var statusText = document.getElementById("statusText");
+  var nowLine = document.getElementById("nowLine");
+  var clockLine = document.getElementById("clockLine");
+
+  function at(dayIdx, hour){ var d = new Date(); d.setHours(hour,0,0,0); return d; }
+
+  function updateStatus(){
+    var now = new Date();
+    var today = HOURS[now.getDay()];
+    var openDate = at(now.getDay(), today.open);
+    var closeDate = at(now.getDay(), today.close);
+    var isOpen = now >= openDate && now < closeDate;
+
+    var mins = Math.round((isOpen ? closeDate - now : openDate - now) / 60000);
+    var when;
+    if (isOpen){
+      when = mins >= 60 ? Math.floor(mins/60) + "h " + (mins%60) + "m until we close"
+                        : mins + "m until we close";
+    } else if (now < openDate){
+      when = "we open today at " + fmt(today.open);
+    } else {
+      var nxt = HOURS[(now.getDay()+1) % 7];
+      when = "we open tomorrow at " + fmt(nxt.open);
+    }
+
+    dot.className = "dot " + (isOpen ? "open" : "closed");
+    statusText.textContent = isOpen ? "Open now — until " + fmt(today.close) : "Closed — opens " + fmt(today.open) + " " + (now < openDate ? "today" : "tomorrow");
+
+    nowLine.innerHTML = "";
+    var strong = document.createElement("strong");
+    strong.className = isOpen ? "open" : "closed";
+    strong.textContent = isOpen ? "We are open now." : "We are closed just now.";
+    nowLine.appendChild(strong);
+    nowLine.appendChild(document.createTextNode(" The lantern " + (isOpen ? "is lit" : "is out") + " — " + when + "."));
+
+    var timeStr = now.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    clockLine.textContent = "It is " + timeStr + " where you are — we keep the same hours here.";
+  }
+
+  updateStatus();
+  setInterval(updateStatus, 30000);
+})();
+</script>
+</body>
+</html>

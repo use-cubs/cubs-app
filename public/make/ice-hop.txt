@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pip's Ice Hop — Reach Mama Bear</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
+    width:100%; height:100%; overflow:hidden; background:#0b2340;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+    touch-action:none; overscroll-behavior:none; user-select:none; -webkit-user-select:none;
+  }
+  #game { position:fixed; inset:0; display:block; }
+
+  .hud {
+    position:fixed; top:calc(10px + env(safe-area-inset-top)); left:0; right:0;
+    display:flex; flex-direction:column; align-items:center; gap:7px;
+    pointer-events:none; z-index:5; padding:0 12px;
+  }
+  .title {
+    color:#eaf6ff; font-size:clamp(18px,4.5vw,28px); font-weight:800; letter-spacing:.5px;
+    text-shadow:0 2px 10px rgba(0,20,50,.7);
+  }
+  .title span { color:#9fd4ef; }
+  .pills { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .pill {
+    background:rgba(10,35,64,.55); border:1.5px solid rgba(165,215,245,.45);
+    color:#eaf6ff; border-radius:999px; padding:5px 14px;
+    font-size:clamp(12px,3vw,16px); font-weight:700; backdrop-filter:blur(3px);
+    box-shadow:0 3px 10px rgba(0,15,40,.35);
+  }
+  .pill b { color:#ffd9a0; }
+  .track {
+    width:min(300px,62vw); height:10px; border-radius:999px;
+    background:rgba(10,35,64,.55); border:1.5px solid rgba(165,215,245,.45);
+    overflow:hidden; position:relative;
+  }
+  #prog { height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(90deg,#7fc6e8,#bfe6f7); transition:width .5s ease; }
+  .track i {
+    position:absolute; right:3px; top:50%; transform:translateY(-54%);
+    font-style:normal; font-size:11px; line-height:1;
+  }
+  .track i::before { content:"🐻"; font-size:11px; filter:grayscale(.2); }
+
+  #msg {
+    position:fixed; left:50%; top:22%; transform:translateX(-50%);
+    color:#eaf6ff; text-align:center; pointer-events:none; z-index:5;
+    font-size:clamp(15px,4vw,24px); font-weight:800; line-height:1.45;
+    text-shadow:0 2px 12px rgba(0,20,50,.85); width:min(92vw,560px);
+    opacity:0; transition:opacity .35s ease;
+  }
+  #msg.show { opacity:1; }
+  #msg .small { display:block; font-size:.62em; font-weight:700; color:#bfe0f2; margin-top:6px; }
+
+  #btnWrap {
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(16px + env(safe-area-inset-bottom)); z-index:6;
+    display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none;
+  }
+  #btn {
+    width:clamp(76px,18vmin,104px); height:clamp(76px,18vmin,104px); border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fdfefe, #d7edf8 55%, #a9d3ea);
+    border:3px solid rgba(230,247,255,.9);
+    box-shadow:0 8px 22px rgba(0,15,40,.5), inset 0 -6px 12px rgba(90,150,190,.35);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(34px,8vmin,46px);
+    transition:transform .08s ease;
+    position:relative; overflow:hidden;
+  }
+  #btn .fill {
+    position:absolute; left:0; right:0; bottom:0; height:0%;
+    background:rgba(255,183,102,.55); pointer-events:none;
+  }
+  #btn .paw { position:relative; z-index:1; filter:drop-shadow(0 2px 3px rgba(0,30,60,.25)); }
+  #btn.pressing { transform:scale(.9); }
+  #btnLabel {
+    color:#eaf6ff; font-weight:800; font-size:clamp(12px,3.2vw,16px);
+    background:rgba(10,35,64,.55); border:1.5px solid rgba(165,215,245,.4);
+    padding:5px 16px; border-radius:999px; text-shadow:0 1px 6px rgba(0,20,50,.8);
+    letter-spacing:.4px; white-space:nowrap;
+  }
+  .hint {
+    position:fixed; left:12px; bottom:calc(14px + env(safe-area-inset-bottom));
+    color:rgba(200,230,248,.75); font-size:12px; font-weight:700; z-index:5; pointer-events:none;
+    text-shadow:0 1px 6px rgba(0,20,50,.9); line-height:1.5;
+  }
+  @media (max-width:520px){ .hint{ display:none; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud">
+  <div class="title">Pip's <span>Ice Hop</span> ❄</div>
+  <div class="pills">
+    <div class="pill">Floes hopped <b id="score">0</b> / 12</div>
+    <div class="pill">Best <b id="best">0</b></div>
+  </div>
+  <div class="track"><div id="prog"></div><i></i></div>
+</div>
+
+<div id="msg"></div>
+
+<div id="btnWrap">
+  <div id="btn"><div class="fill" id="btnFill"></div><div class="paw">🐾</div></div>
+  <div id="btnLabel">Hold to hop!</div>
+</div>
+
+<div class="hint">Hold SPACE or press &amp; hold<br>anywhere — let go to hop 🐻‍❄️</div>
+
+<script>
+(function(){
+"use strict";
+var canvas = document.getElementById('game');
+var ctx = canvas.getContext('2d');
+var scoreEl = document.getElementById('score');
+var bestEl  = document.getElementById('best');
+var progEl  = document.getElementById('prog');
+var msgEl   = document.getElementById('msg');
+var btnEl   = document.getElementById('btn');
+var btnFill = document.getElementById('btnFill');
+var btnLabel = document.getElementById('btnLabel');
+
+var W=0,H=0,DPR=1,S=1;
+var GOAL = 12;
+var MINHOP = 0, MAXHOP = 0;
+
+var state = 'ready';        // ready | charging | hopping | splash | won
+var score = 0, best = 0;
+var power = 0;
+var time = 0;
+var camX = 0, camTarget = 0;
+
+var floes = [];
+var nextIdx = 0;
+var current = null;         // floe bear stands on
+var bear = { x:0, hop:null, blink:0, mood:'happy' };
+var splash = null;
+var hearts = [];
+var snow = [];
+var stars = [];
+var mountains = [];
+
+var audioCtx = null, chargeOsc = null, chargeGain = null;
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function rand(a,b){ return a+Math.random()*(b-a); }
+
+/* ---------- sizing ---------- */
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W*DPR); canvas.height = Math.round(H*DPR);
+  canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  S = clamp(Math.min(W/820, H/560), 0.55, 1.35);
+  MINHOP = 58*S; MAXHOP = 345*S;
+  if (current) bear.x = clamp(bear.x, 0, 1e9);
+}
+window.addEventListener('resize', resize);
+
+/* ---------- world ---------- */
+function floorY(){ return H*0.70; }
+
+function makeFloe(prev){
+  var idx = nextIdx++;
+  var home = (idx === GOAL);
+  var diff = clamp(score/GOAL, 0, 1);
+  var w, gap;
+  if (!prev){
+    w = 190*S; gap = 0;
+    var f0 = { idx:idx, x:-pos0(), w:w, home:false, phase:rand(0,6.28), drift:rand(0,6.28), amp:3*S };
+    return f0;
+  }
+  if (home){
+    w = 200*S; gap = 95*S;
+  } else {
+    w = Math.max(52, rand(118,148) - score*6.5 - Math.random()*22)*S;
+    gap = rand(52,128)*S + diff*26*S;
+  }
+  var x = prev.x + prev.w + gap;
+  var f = { idx:idx, x:x, w:w, home:home, phase:rand(0,6.28), drift:rand(0,6.28),
+            amp:(2 + diff*7)*S };
+  // keep reachable: centre-to-centre must be < max hop
+  var prevC = prev.x + prev.w/2, thisC = x + w/2;
+  var maxC = MAXHOP*0.92;
+  if (thisC - prevC > maxC){
+    x -= (thisC - prevC - maxC);
+    f.x = x;
+  }
+  return f;
+}
+function pos0(){ return 210*S; }
+
+function floeTopY(f, t){
+  var bob = Math.sin(t*1.4 + f.phase) * f.amp;
+  return floorY() + bob;
+}
+function floeX(f, t){
+  var diff = clamp(f.idx/GOAL,0,1);
+  return f.x + Math.sin(t*(0.5+diff*0.7) + f.drift) * (3 + diff*9)*S;
+}
+
+function ensureFloes(){
+  var last = floes[floes.length-1];
+  while (last && last.idx < GOAL && last.x < camX + W + 500*S){
+    last = makeFloe(last);
+    floes.push(last);
+  }
+}
+
+function reset(){
+  floes = []; nextIdx = 0; score = 0; power = 0;
+  splash = null; hearts = []; bear.hop = null; bear.mood='happy';
+  var f0 = makeFloe(null);
+  floes.push(f0);
+  ensureFloes();
+  current = f0;
+  bear.x = f0.x + f0.w/2;
+  camX = bear.x - W*0.30; camTarget = camX;
+  state = 'ready';
+  updateHUD();
+  setMsg('Mama is waiting across the ice! 🧊<span class="small">Hold anywhere to charge your hop — let go to leap!</span>', true);
+  btnLabel.textContent = 'Hold to hop!';
+}
+
+/* ---------- audio ---------- */
+function audio(){
+  if (!audioCtx){
+    try { audioCtx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, t0, dur, type, vol, slideTo){
+  var ac = audio(); if (!ac) return;
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||'triangle'; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0+dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.16, t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0+dur+0.05);
+}
+function landTune(step){
+  var ac = audio(); if (!ac) return;
+  var scale = [0,2,4,7,9,12,14,16,19,21,24];
+  var base = 523.25; // C5
+  function f(semi){ return base*Math.pow(2, semi/12); }
+  var n = scale[clamp(step,0,scale.length-1)];
+  var t = ac.currentTime;
+  tone(f(n),       t,        0.22, 'triangle', 0.18);
+  tone(f(n+4),     t+0.09,   0.22, 'triangle', 0.15);
+  tone(f(n+7),     t+0.18,   0.34, 'sine',     0.16);
+}
+function winTune(){
+  var ac = audio(); if (!ac) return;
+  var notes = [523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5];
+  var t = ac.currentTime;
+  for (var i=0;i<notes.length;i++) tone(notes[i], t+i*0.13, 0.4, 'triangle', 0.15);
+}
+function hopSound(){
+  var ac = audio(); if (!ac) return;
+  tone(280, ac.currentTime, 0.18, 'sine', 0.10, 620);
+}
+function splashSound(){
+  var ac = audio(); if (!ac) return;
+  var t = ac.currentTime;
+  tone(500, t, 0.3, 'sine', 0.12, 90);
+  var len = Math.floor(ac.sampleRate*0.3);
+  var buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i=0;i<len;i++) d[i] = (Math.random()*2-1)*(1-i/len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var g = ac.createGain(); g.gain.value = 0.16;
+  var f = ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t);
+}
+function startChargeSound(){
+  var ac = audio(); if (!ac || chargeOsc) return;
+  chargeOsc = ac.createOscillator(); chargeGain = ac.createGain();
+  chargeOsc.type='sine'; chargeOsc.frequency.value = 190;
+  chargeGain.gain.value = 0.035;
+  chargeOsc.connect(chargeGain); chargeGain.connect(ac.destination);
+  chargeOsc.start();
+}
+function stopChargeSound(){
+  if (chargeOsc){ try{ chargeOsc.stop(); }catch(e){} chargeOsc=null; chargeGain=null; }
+}
+
+/* ---------- input ---------- */
+var ignoreUp = false;
+
+function press(){
+  audio();
+  if (state==='splash' || state==='won'){
+    reset();
+    ignoreUp = true;
+    return;
+  }
+  if (state==='ready'){
+    state = 'charging'; power = 0;
+    btnEl.classList.add('pressing');
+    btnLabel.textContent = 'Release to hop!';
+    startChargeSound();
+  }
+}
+function release(){
+  if (ignoreUp){ ignoreUp=false; return; }
+  if (state!=='charging') return;
+  stopChargeSound();
+  btnEl.classList.remove('pressing');
+  var dist = MINHOP + power*(MAXHOP-MINHOP);
+  var fromX = bear.x;
+  var toX = fromX + dist;
+  var target = nextFloeAhead();
+  var toY = target ? floeTopY(target, time) : floorY();
+  bear.hop = {
+    t:0, dur:0.5 + power*0.18,
+    fromX:fromX, toX:toX,
+    fromY:floeTopY(current, time), toY:toY,
+    h:(55 + power*75)*S
+  };
+  state = 'hopping';
+  bear.mood = 'excited';
+  hopSound();
+  power = 0;
+  btnFill.style.height = '0%';
+}
+
+function nextFloeAhead(){
+  for (var i=0;i<floes.length;i++){
+    if (floes[i].idx === current.idx+1) return floes[i];
+  }
+  return null;
+}
+
+window.addEventListener('pointerdown', function(e){
+  if (e.target && e.target.closest && e.target.closest('a,button,input')) return;
+  e.preventDefault();
+  press();
+}, {passive:false});
+window.addEventListener('pointerup', function(){ release(); });
+window.addEventListener('pointercancel', function(){ release(); });
+window.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+window.addEventListener('keydown', function(e){
+  if (e.code==='Space' || e.code==='ArrowUp' || e.code==='Enter'){
+    e.preventDefault();
+    if (!e.repeat) press();
+  }
+});
+window.addEventListener('keyup', function(e){
+  if (e.code==='Space' || e.code==='ArrowUp' || e.code==='Enter'){
+    e.preventDefault();
+    release();
+  }
+});
+
+/* ---------- scenery data ---------- */
+function initScenery(){
+  stars = [];
+  for (var i=0;i<110;i++) stars.push({x:Math.random(), y:Math.random()*0.55, r:rand(0.7,2.0), p:rand(0,6.28)});
+  snow = [];
+  for (var j=0;j<130;j++) snow.push({x:Math.random(), y:Math.random(), r:rand(1,3.4), v:rand(14,42), sw:rand(0,6.28), ss:rand(0.4,1.2)});
+  mountains = [];
+  for (var k=0;k<3;k++){
+    var pts = [];
+    for (var m=0;m<=14;m++) pts.push({x:m/14, y:rand(0.15,0.75)});
+    mountains.push({pts:pts, par:0.12+k*0.10, col:['#1b3d5e','#27506f','#33617f'][k], base:0.70-k*0.02});
+  }
+}
+
+/* ---------- drawing ---------- */
+function roundRectPath(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+function drawSky(){
+  var g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#081a33');
+  g.addColorStop(0.45,'#14365a');
+  g.addColorStop(0.75,'#2f6390');
+  g.addColorStop(1,'#5d97bd');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // stars
+  for (var i=0;i<stars.length;i++){
+    var s = stars[i];
+    var tw = 0.55 + 0.45*Math.sin(time*2 + s.p);
+    ctx.globalAlpha = 0.35 + 0.6*tw;
+    ctx.fillStyle = '#dff2ff';
+    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // moon
+  var mx = W*0.84, my = H*0.15, mr = clamp(Math.min(W,H)*0.055, 22, 46);
+  var mg = ctx.createRadialGradient(mx,my,mr*0.3,mx,my,mr*3.4);
+  mg.addColorStop(0,'rgba(220,240,255,0.35)'); mg.addColorStop(1,'rgba(220,240,255,0)');
+  ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx,my,mr*3.4,0,6.29); ctx.fill();
+  ctx.fillStyle = '#f2f8ff';
+  ctx.beginPath(); ctx.arc(mx,my,mr,0,6.29); ctx.fill();
+  ctx.fillStyle = '#0e2c4e';
+  ctx.beginPath(); ctx.arc(mx+mr*0.45,my-mr*0.18,mr*0.82,0,6.29); ctx.fill();
+  ctx.fillStyle = 'rgba(200,225,245,0.6)';
+  ctx.beginPath(); ctx.arc(mx-mr*0.3,my+mr*0.25,mr*0.14,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx-mr*0.45,my-mr*0.3,mr*0.1,0,6.29); ctx.fill();
+
+  // mountains (parallax ridges)
+  for (var k=0;k<mountains.length;k++){
+    var m = mountains[k], baseY = H*m.base;
+    ctx.fillStyle = m.col;
+    ctx.beginPath();
+    var span = W*1.4;
+    var off = -((camX*m.par) % span);
+    ctx.moveTo(-10,H);
+    for (var rep=-1; rep<3; rep++){
+      for (var p=0;p<m.pts.length;p++){
+        var px = off + rep*span + m.pts[p].x*span;
+        var py = baseY - m.pts[p].y*H*0.30;
+        ctx.lineTo(px,py);
+      }
+    }
+    ctx.lineTo(W+10,H); ctx.closePath(); ctx.fill();
+    // snow caps tint on far ridge
+    if (k===2){
+      ctx.fillStyle = 'rgba(220,240,255,0.18)';
+      ctx.fill();
+    }
+  }
+}
+
+function drawWater(){
+  var wy = floorY() + 34*S;
+  var g = ctx.createLinearGradient(0,wy,0,H);
+  g.addColorStop(0,'#2b6a9c'); g.addColorStop(0.35,'#1c4d78'); g.addColorStop(1,'#0d2f52');
+  ctx.fillStyle = g; ctx.fillRect(0,wy,W,H-wy);
+
+  // moon reflection shimmer
+  var mx = W*0.84;
+  ctx.save();
+  ctx.globalAlpha = 0.20; ctx.fillStyle = '#cfe9fa';
+  for (var i=0;i<9;i++){
+    var yy = wy + 8 + i*((H-wy)/9);
+    var ww = (14 + (i%3)*10)*S * (0.7+0.3*Math.sin(time*2+i));
+    ctx.beginPath();
+    ctx.ellipse(mx + Math.sin(time*1.3+i*1.7)*8*S, yy, ww, 2.2*S, 0, 0, 6.29);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // wave lines
+  ctx.strokeStyle = 'rgba(190,228,250,0.35)';
+  ctx.lineWidth = 2;
+  for (var r=0;r<3;r++){
+    ctx.beginPath();
+    var base = wy + 10*S + r*16*S;
+    for (var x=0;x<=W;x+=14){
+      var yy2 = base + Math.sin((x+camX*0.7)*0.02/S + time*2 + r*1.4)*2.4*S;
+      if (x===0) ctx.moveTo(x,yy2); else ctx.lineTo(x,yy2);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawFloe(f){
+  var x = floeX(f,time) - camX;
+  if (x + f.w < -80 || x > W+80) return;
+  var y = floeTopY(f,time);
+  var th = 30*S;
+
+  // shadow/reflection on water
+  ctx.fillStyle = 'rgba(6,25,48,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x+f.w/2, floorY()+44*S, f.w*0.55, 7*S, 0, 0, 6.29);
+  ctx.fill();
+
+  // ice body
+  var g = ctx.createLinearGradient(0,y,0,y+th);
+  g.addColorStop(0,'#a8d8f0'); g.addColorStop(0.5,'#6fb2dc'); g.addColorStop(1,'#3d83b8');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x+2*S, y+6*S);
+  ctx.lineTo(x+f.w-2*S, y+6*S);
+  ctx.lineTo(x+f.w-12*S, y+th);
+  ctx.lineTo(x+f.w*0.62, y+th*0.82);
+  ctx.lineTo(x+f.w*0.38, y+th);
+  ctx.lineTo(x+10*S, y+th);
+  ctx.closePath(); ctx.fill();
+
+  // cracks
+  ctx.strokeStyle = 'rgba(230,248,255,0.55)';
+  ctx.lineWidth = 1.4*S;
+  ctx.beginPath();
+  ctx.moveTo(x+f.w*0.3, y+10*S); ctx.lineTo(x+f.w*0.38, y+th*0.8);
+  ctx.moveTo(x+f.w*0.68, y+9*S); ctx.lineTo(x+f.w*0.6, y+th*0.7);
+  ctx.stroke();
+
+  // snowy top
+  ctx.fillStyle = '#f4fbff';
+  ctx.beginPath();
+  ctx.moveTo(x, y+8*S);
+  ctx.quadraticCurveTo(x+f.w*0.25, y-3*S, x+f.w*0.5, y+3*S);
+  ctx.quadraticCurveTo(x+f.w*0.78, y+8*S, x+f.w, y+6*S);
+  ctx.lineTo(x+f.w, y+11*S);
+  ctx.lineTo(x, y+12*S);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath(); ctx.ellipse(x+f.w*0.4, y+3*S, f.w*0.22, 4*S, 0, 0, 6.29); ctx.fill();
+
+  if (f.home){
+    // little flag
+    var fx = x + f.w*0.82, fy = y;
+    ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 3*S;
+    ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx, fy-38*S); ctx.stroke();
+    ctx.fillStyle = '#ffb366';
+    ctx.beginPath();
+    ctx.moveTo(fx, fy-38*S);
+    ctx.lineTo(fx+22*S, fy-31*S);
+    ctx.lineTo(fx, fy-24*S);
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+/* --- bear --- */
+function drawBear(x, y, s, opts){
+  opts = opts||{};
+  var squash = opts.squash||0;
+  var stretch = opts.stretch||0;
+  var rot = opts.rot||0;
+  var mood = opts.mood||'happy';
+  var mama = !!opts.mama;
+
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(rot);
+  ctx.scale(s*(1+stretch*0.4+squash*0.25), s*(1-stretch*0.25-squash*0.32));
+
+  var fur = mama ? '#7a4f30' : '#8f5f39';
+  var furD = mama ? '#664026' : '#774c2b';
+  var cream = '#ecd2ac';
+
+  // shadow handled outside
+  // tail
+  ctx.fillStyle = furD;
+  ctx.beginPath(); ctx.arc(-27, -16, 8, 0, 6.29); ctx.fill();
+
+  // legs / feet
+  ctx.fillStyle = furD;
+  var legSwing = opts.legSwing||0;
+  ctx.beginPath(); ctx.ellipse(-13, -3+legSwing, 8, 5, 0.3, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -3-legSwing, 8, 5, -0.3, 0, 6.29); ctx.fill();
+  ctx.fillStyle = cream;
+  ctx.beginPath(); ctx.ellipse(19, -3-legSwing, 4.5, 3, 0, 0, 6.29); ctx.fill();
+
+  // body
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.ellipse(0, -20, 25, 21, 0, 0, 6.29); ctx.fill();
+  ctx.fillStyle = cream;
+  ctx.beginPath(); ctx.ellipse(3, -17, 14, 13, 0, 0, 6.29); ctx.fill();
+
+  // arm
+  ctx.strokeStyle = fur; ctx.lineWidth = 9; ctx.lineCap='round';
+  var armA = opts.armAngle!==undefined ? opts.armAngle : 0.7;
+  ctx.beginPath();
+  ctx.moveTo(16,-24);
+  ctx.lineTo(16+Math.cos(armA)*17, -24+Math.sin(armA)*17);
+  ctx.stroke();
+
+  // scarf
+  ctx.fillStyle = mama ? '#e87a8a' : '#5fb3d9';
+  ctx.beginPath(); ctx.ellipse(2,-36,19,7,0,0,6.29); ctx.fill();
+  ctx.save();
+  ctx.translate(-13,-34); ctx.rotate(0.5 + Math.sin(time*3)*0.08);
+  ctx.fillRect(0,0,7,16); ctx.restore();
+
+  // head
+  ctx.fillStyle = fur;
+  // ears
+  ctx.beginPath(); ctx.arc(-15,-58,10,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(16,-59,10,0,6.29); ctx.fill();
+  ctx.fillStyle = '#f2b8c6';
+  ctx.beginPath(); ctx.arc(-15,-58,5,0,6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(16,-59,5,0,6.29); ctx.fill();
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.arc(1,-48,21,0,6.29); ctx.fill();
+
+  // muzzle
+  ctx.fillStyle = cream;
+  ctx.beginPath(); ctx.ellipse(7,-42,11,8.5,0,0,6.29); ctx.fill();
+  // nose
+  ctx.fillStyle = '#4a2c1c';
+  ctx.beginPath(); ctx.ellipse(13,-46,4.6,3.4,0.2,0,6.29); ctx.fill();
+  // smile
+  ctx.strokeStyle = '#4a2c1c'; ctx.lineWidth = 1.8; ctx.lineCap='round';
+  ctx.beginPath();
+  if (mood==='worried'){
+    ctx.arc(8,-36,4,Math.PI*1.15,Math.PI*1.85);
+  } else if (mood==='excited'){
+    ctx.arc(7,-40,5,Math.PI*0.1,Math.PI*0.9);
+  } else {
+    ctx.arc(7,-39,5,Math.PI*0.15,Math.PI*0.8);
+  }
+  ctx.stroke();
+
+  // eye
+  var blinking = (Math.sin(time*0.7) > 0.985) || opts.blink;
+  ctx.fillStyle = '#2e1a10';
+  if (blinking || mood==='sleepy'){
+    ctx.strokeStyle = '#2e1a10'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-8,-52); ctx.lineTo(-1,-52); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(-4,-52,3.1,0,6.29); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-3,-53.2,1.1,0,6.29); ctx.fill();
+  }
+  // cheek
+  ctx.globalAlpha = 0.55; ctx.fillStyle = '#f0a0ae';
+  ctx.beginPath(); ctx.ellipse(-11,-43,5,3.4,0,0,6.29); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function bearScreenPos(){
+  var x = bear.x - camX;
+  var y;
+  if (state==='hopping' && bear.hop){
+    var h = bear.hop, p = clamp(h.t/h.dur,0,1);
+    x = lerp(h.fromX,h.toX,p) - camX;
+    y = lerp(h.fromY,h.toY,p) - Math.sin(p*Math.PI)*h.h;
+  } else if (state==='splash' && splash){
+    x = splash.x - camX;
+    y = splash.y + splash.sink;
+  } else if (current){
+    y = floeTopY(current,time) + 4*S;
+  } else y = floorY();
+  return {x:x,y:y};
+}
+
+function drawBearWithShadow(){
+  var pos = bearScreenPos();
+  var unit = S;
+  // shadow on floe/water surface below
+  var shY;
+  if (state==='hopping' || state==='splash') shY = floorY() + 10*S;
+  else shY = pos.y + 3*S;
+  var air = clamp((shY - pos.y)/160, 0, 1);
+  ctx.fillStyle = 'rgba(6,25,48,'+(0.35-air*0.18)+')';
+  ctx.beginPath();
+  ctx.ellipse(pos.x+2*S, shY, (26-air*10)*unit, 6*unit, 0, 0, 6.29);
+  ctx.fill();
+
+  var squash=0, stretch=0, rot=0, legSwing=0, armAngle=0.7;
+  if (state==='charging'){ squash = power; legSwing = Math.sin(time*30)*1.5*power; }
+  if (state==='hopping' && bear.hop){
+    var p = clamp(bear.hop.t/bear.hop.dur,0,1);
+    stretch = Math.sin(p*Math.PI)*0.7;
+    rot = Math.sin(p*Math.PI*2 - Math.PI/2)*0.18;
+    legSwing = Math.sin(p*Math.PI*3)*4;
+    armAngle = 0.7 - Math.sin(p*Math.PI)*1.6;
+  }
+  if (state==='won'){ /* gentle bob handled by floe */ }
+
+  drawBear(pos.x, pos.y, unit, {
+    squash:squash, stretch:stretch, rot:rot, legSwing:legSwing,
+    armAngle:armAngle, mood:bear.mood
+  });
+}
+
+function drawPredicted(){
+  if (state!=='charging') return;
+  var dist = MINHOP + power*(MAXHOP-MINHOP);
+  var fromX = bear.x, fromY = floeTopY(current,time);
+  var hgt = (55+power*75)*S;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (var i=1;i<=14;i++){
+    var p = i/14;
+    var px = lerp(fromX, fromX+dist, p) - camX;
+    var py = lerp(fromY, fromY, p) - Math.sin(p*Math.PI)*hgt;
+    ctx.beginPath(); ctx.arc(px,py,2.4*S+ (i===14?1.5:0),0,6.29); ctx.fill();
+  }
+  // landing ring
+  var lx = fromX+dist-camX;
+  var ok = !!floeAt(fromX+dist);
+  ctx.strokeStyle = ok ? 'rgba(140,255,190,0.95)' : 'rgba(255,170,150,0.95)';
+  ctx.lineWidth = 3*S;
+  ctx.beginPath(); ctx.ellipse(lx, floorY()+8*S, 20*S, 7*S, 0, 0, 6.29); ctx.stroke();
+  // power arc over bear
+  var pos = bearScreenPos();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 5*S;
+  ctx.beginPath(); ctx.arc(pos.x, pos.y-78*S, 26*S, Math.PI*0.75, Math.PI*2.25); ctx.stroke();
+  ctx.strokeStyle = power>0.85 ? '#ffb366' : '#9fd4ef';
+  ctx.beginPath(); ctx.arc(pos.x, pos.y-78*S, 26*S, Math.PI*0.75, Math.PI*0.75 + power*Math.PI*1.5); ctx.stroke();
+}
+
+function drawSnow(dt){
+  ctx.fillStyle = 'rgba(240,249,255,0.9)';
+  for (var i=0;i<snow.length;i++){
+    var s = snow[i];
+    s.y += s.v*dt/H; s.x += Math.sin(time*s.ss + s.sw)*0.0006;
+    if (s.y>1.02){ s.y=-0.02; s.x=Math.random(); }
+    if (s.x<0) s.x+=1; if (s.x>1) s.x-=1;
+    ctx.globalAlpha = 0.35 + (s.r/3.4)*0.55;
+    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r*S+0.4, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawSplash(){
+  if (!splash) return;
+  var x = splash.x - camX, y = floorY()+38*S;
+  ctx.strokeStyle = 'rgba(210,240,255,0.85)';
+  ctx.lineWidth = 2.5*S;
+  for (var i=0;i<splash.drops.length;i++){
+    var d = splash.drops[i];
+    if (d.t<0) continue;
+    var px = x + d.vx*d.t;
+    var py = y + d.vy*d.t + 220*S*d.t*d.t;
+    ctx.beginPath(); ctx.arc(px,py,2.4*S,0,6.29); ctx.stroke();
+  }
+  // rings
+  for (var r=0;r<3;r++){
+    var rp = (splash.t*0.9 + r*0.33) % 1;
+    ctx.globalAlpha = 0.7*(1-rp);
+    ctx.strokeStyle = '#cfeeff'; ctx.lineWidth = 2*S;
+    ctx.beginPath(); ctx.ellipse(x,y, (10+rp*55)*S, (3+rp*13)*S, 0, 0, 6.29); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawHearts(dt){
+  for (var i=hearts.length-1;i>=0;i--){
+    var h = hearts[i];
+    h.t += dt; h.y -= 26*S*dt; h.x += Math.sin(h.t*3+h.p)*14*S*dt;
+    if (h.t>2.4){ hearts.splice(i,1); continue; }
+    var a = clamp(1 - h.t/2.4, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(h.x, h.y);
+    ctx.font = (16+h.s*10)*S+'px serif';
+    ctx.textAlign='center';
+    ctx.fillText('💙',0,0);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function floeAt(wx){
+  for (var i=0;i<floes.length;i++){
+    var f = floes[i];
+    var fx = floeX(f,time);
+    if (wx >= fx-4*S && wx <= fx+f.w+4*S) return f;
+  }
+  return null;
+}
+
+/* ---------- HUD ---------- */
+function updateHUD(){
+  scoreEl.textContent = score;
+  bestEl.textContent = best;
+  progEl.style.width = clamp(score/GOAL*100,0,100)+'%';
+}
+function setMsg(html, show){
+  msgEl.innerHTML = html||'';
+  if (show) msgEl.classList.add('show'); else msgEl.classList.remove('show');
+}
+
+/* ---------- game flow ---------- */
+function landSuccess(f){
+  var advanced = f.idx - current.idx;
+  current = f;
+  bear.x = clamp(floeX(f,time) + f.w/2 - (advanced>0? (bear.hop? (bear.hop.toX - floeX(f,time)) : f.w/2) : 0), floeX(f,time)+12*S, floeX(f,time)+f.w-12*S);
+  // simpler: keep landing spot within floe
+  if (bear.hop) bear.x = clamp(bear.hop.toX, floeX(f,time)+12*S, floeX(f,time)+f.w-12*S);
+  bear.hop = null;
+  bear.mood = 'happy';
+
+  if (advanced>0){
+    score = f.idx;
+    if (score>best) best = score;
+    updateHUD();
+    ensureFloes();
+  }
+
+  if (f.home){
+    state = 'won';
+    bear.mood = 'excited';
+    winTune();
+    for (var i=0;i<10;i++){
+      hearts.push({x:bear.x-camX+rand(-30,40)*S, y:floeTopY(f,time)-70*S-rand(0,30)*S, t:rand(0,0.8), s:rand(0.5,1.3), p:rand(0,6)});
+    }
+    setMsg('You found Mama! 🐻💙<span class="small">Pip made it across the ice. Press anywhere to hop again!</span>', true);
+    btnLabel.textContent = 'Play again!';
+    return;
+  }
+
+  landTune(score);
+  state = 'ready';
+  btnLabel.textContent = 'Hold to hop!';
+  if (score===0) setMsg('Hold anywhere to charge — let go to leap! 🐾', true);
+  else if (score===GOAL-3) setMsg('Almost there — Mama is close! 💙', true);
+  else setMsg('', false);
+}
+
+function landFail(){
+  state = 'splash';
+  bear.mood = 'worried';
+  var hx = bear.hop ? bear.hop.toX : bear.x;
+  splash = { x:hx, y:floorY()+30*S, t:0, sink:0, drops:[] };
+  for (var i=0;i<16;i++){
+    splash.drops.push({vx:rand(-70,70)*S, vy:rand(-190,-70)*S, t:rand(0,0.12)});
+  }
+  bear.hop = null;
+  splashSound();
+  stopChargeSound();
+  setMsg('Splash! Pip got chilly… 🥶<span class="small">You hopped '+score+' floe'+(score===1?'':'s')+'. Press anywhere to try again!</span>', true);
+  btnLabel.textContent = 'Try again!';
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  time += dt;
+
+  if (state==='charging'){
+    power = clamp(power + dt/0.85, 0, 1);
+    btnFill.style.height = (power*100)+'%';
+    if (chargeOsc) chargeOsc.frequency.value = 190 + power*320;
+    bear.mood = power>0.8 ? 'excited' : 'happy';
+  }
+
+  if (state==='hopping' && bear.hop){
+    bear.hop.t += dt;
+    var p = bear.hop.t/bear.hop.dur;
+    bear.x = lerp(bear.hop.fromX, bear.hop.toX, clamp(p,0,1));
+    if (p>=1){
+      var landed = floeAt(bear.hop.toX);
+      if (landed && landed.idx >= current.idx){
+        landSuccess(landed);
+      } else {
+        landFail();
+      }
+    }
+  }
+
+  if (state==='splash' && splash){
+    splash.t += dt;
+    splash.sink = clamp(splash.t*26*S, 0, 26*S);
+    for (var i=0;i<splash.drops.length;i++) splash.drops[i].t += dt;
+  }
+
+  // camera follows bear, gently
+  if (current && state!=='splash'){
+    camTarget = bear.x - W*0.30;
+  } else if (splash){
+    camTarget = splash.x - W*0.35;
+  }
+  camX = lerp(camX, camTarget, 1 - Math.pow(0.0015, dt));
+  if (Math.abs(camTarget-camX)<0.5) camX = camTarget;
+  ensureFloes();
+
+  // prune floes far behind (keep current)
+  while (floes.length>2 && floes[1].idx < current.idx && floes[0].x + floes[0].w < camX - 200){
+    floes.shift();
+  }
+}
+
+/* ---------- render ---------- */
+function render(dt){
+  drawSky();
+  drawWater();
+
+  // floes
+  for (var i=0;i<floes.length;i++) drawFloe(floes[i]);
+
+  // mama on home floe
+  var homeFloe = null;
+  for (var j=0;j<floes.length;j++) if (floes[j].home) homeFloe = floes[j];
+  if (homeFloe){
+    var hx = floeX(homeFloe,time) + homeFloe.w*0.42 - camX;
+    var hy = floeTopY(homeFloe,time) + 4*S;
+    if (hx > -160 && hx < W+160){
+      drawBear(hx, hy, 1.45*S, {mama:true, mood:(state==='won'?'excited':'happy'),
+        armAngle: state==='won' ? -2.2+Math.sin(time*6)*0.3 : -0.9+Math.sin(time*2)*0.15});
+      // hearts over mama when close
+      if (state!=='won' && score>=GOAL-3){
+        ctx.save();
+        ctx.font = (15+Math.sin(time*4)*2)+'px serif';
+        ctx.textAlign='center';
+        ctx.fillText('💙', hx+24*S, hy-108*S + Math.sin(time*3)*4);
+        ctx.restore();
+      }
+    }
+  }
+
+  drawSplash();
+  drawPredicted();
+  drawBearWithShadow();
+  drawHearts(dt);
+  drawSnow(dt);
+}
+
+var lastT = 0;
+function loop(ts){
+  var now = ts/1000;
+  var dt = clamp(now - (lastT||now), 0, 0.05);
+  lastT = now;
+  update(dt);
+  render(dt);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- init ---------- */
+resize();
+initScenery();
+reset();
+updateHUD();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

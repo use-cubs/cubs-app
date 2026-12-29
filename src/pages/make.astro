@@ -1,0 +1,209 @@
+---
+/**
+ * /make/: what Make is, with the box to write an idea in and pages made with it to try.
+ *
+ * The idea is kept in this browser and waits on the Make page of the person's computer (src/app/made-idea.ts). The pages shown
+ * came out of Make as they are (src/data/make-shown.ts), and run in the same locked frame as everyone's.
+ */
+import Layout from "../layouts/Layout.astro";
+import { brand } from "../../brand.config";
+import { clock } from "../app/race-core.ts";
+import { MAKE_IDEAS } from "../data/make-ideas.ts";
+import { MAKE_SHOWN } from "../data/make-shown.ts";
+import { MAX_IDEA, MAX_ONLINE } from "../lib/workbench/make.ts";
+import { MAKE_MINUTES } from "../lib/workbench/make-programs.ts";
+
+const p = brand.pricing;
+const steps = [
+  { title: "Write the idea", text: "Say what it is, how it works and how it should look. One sentence is enough to start." },
+  { title: "AI builds it", text: `It works on your own ${brand.name} computer, checks the page, and repairs what does not run. Close the tab if you like.` },
+  { title: "Try it, then change it", text: "Play it right there. Write what should be different, and undo a change you do not like." },
+  { title: "Put it online", text: "One press gives it a link with a picture. It opens on any phone or laptop, without an account." },
+];
+const know = [
+  { q: "What does the AI cost?", a: "The free AI costs nothing and needs no account or key. It is a free model offered through OpenCode, so it can be busy at times. If you have Claude Code or Codex, choose that instead and it uses your own account." },
+  { q: "What does the rest cost?", a: `Make is part of every ${brand.name} computer, at no extra charge. The computer runs on prepaid credit, by the second. New here, your first day can be free.`, link: { label: "Prices", href: "/pricing/" } },
+  { q: "What can it make?", a: "Anything that fits in one page: games, small tools, invitations, menus, portfolios, experiments. It cannot take payments, keep a database or sign people in. For those, open a terminal on the same computer and build a full app." },
+  { q: "Who can see it?", a: `Nobody, until you put it online. Then anyone with the link can. It stays online while your computer is paused, and you can take it offline at any time. You can have ${MAX_ONLINE} online.` },
+  { q: "Is it mine?", a: "Yes. It is an ordinary index.html on your computer. Download it, edit it, or host it anywhere." },
+  { q: "Is it safe to open someone else's?", a: "It runs in a locked frame. It cannot see your account, load anything or send anything anywhere. Still, never type a password into a page a stranger made." },
+];
+---
+
+<Layout
+  title={`Make — write an idea, get a link | ${brand.name}`}
+  description="Describe a game, a page or a small tool. AI builds it on your own cloud computer, and anyone can open it from the link you get."
+  path="/make/"
+  header="light"
+>
+  <div class="mm">
+    <header class="mm-head">
+      <h1>Write an idea.<br />Get a link.</h1>
+      <p class="mm-lede">Describe a game, a page or a small tool. AI builds it on your own {brand.name} computer, and anyone can open it.</p>
+      <form class="mm-box" data-mm-form novalidate>
+        <label class="mm-label" for="mm-idea">What should it be?</label>
+        <textarea id="mm-idea" rows="4" maxlength={MAX_IDEA} data-mm-idea placeholder="A game where a bear cub hops across drifting ice floes…"></textarea>
+        <div class="mm-row">
+          <p class="mm-hint" data-mm-hint role="status">With a free AI. No key needed.</p>
+          <button class="btn btn--lg" type="submit">Make it</button>
+        </div>
+      </form>
+      <div class="mm-ideas" role="group" aria-label="Ideas to start from">
+        {MAKE_IDEAS.map((one) => <button type="button" data-mm-try={one.idea}>{one.label}</button>)}
+      </div>
+    </header>
+
+    <section class="mm-shown" aria-labelledby="mm-shown">
+      <h2 id="mm-shown">Made from one idea each</h2>
+      <div class="mm-stage">
+        <figure class="mm-frame">
+          <div class="mm-view" data-mm-view>
+            <button class="mm-cover" type="button" data-mm-play>
+              <img src={`/make/${MAKE_SHOWN[0]!.id}.jpg`} alt="" width="1200" height="630" decoding="async" data-mm-cover />
+              <span class="mm-play"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z" /></svg><span data-mm-open>Open {MAKE_SHOWN[0]!.title}</span></span>
+            </button>
+          </div>
+        </figure>
+        <ul class="mm-list" role="list">
+          {MAKE_SHOWN.map((one, index) => (
+            <li>
+              <button type="button" data-mm-pick={one.id} data-title={one.title} aria-pressed={index === 0 ? "true" : "false"}>
+                <span class="mm-list__name">{one.title}</span>
+                <span class="mm-list__idea">“{one.idea}”</span>
+                <span class="mm-list__by">{one.by}, {clock(one.madeMs)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="mm-steps" aria-labelledby="mm-steps">
+      <h2 id="mm-steps">From idea to link</h2>
+      <ol role="list">
+        {steps.map((step, index) => (
+          <li>
+            <span class="mm-n mono" aria-hidden="true">{index + 1}</span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="mm-know" aria-labelledby="mm-know">
+      <h2 id="mm-know">Good to know</h2>
+      <dl>
+        {know.map((item) => (
+          <div>
+            <dt>{item.q}</dt>
+            <dd>{item.a}{item.link && <> <a href={item.link.href}>{item.link.label}</a></>}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="mm-more">Most ideas take a minute or two, and {MAKE_MINUTES} at most. More in the <a href="/docs/project/#make">docs</a>. <span data-mm-free hidden>A place for a free first day is open now: one {p.free.vcpus} vCPU computer for {p.free.hours} hours of running, no card needed.</span></p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { play, type Player } from "../app/made-frame";
+  import { keepIdea } from "../app/made-idea";
+
+  const at = <T extends HTMLElement>(name: string) => document.querySelector<T>(`[data-mm-${name}]`)!;
+  const idea = at<HTMLTextAreaElement>("idea"), hint = at("hint");
+  at<HTMLFormElement>("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (idea.value.trim() === "") { hint.textContent = "Write what you want to make first."; return idea.focus(); }
+    keepIdea(idea.value.trim());
+    location.assign("/app/");
+  });
+  for (const chip of document.querySelectorAll<HTMLButtonElement>("[data-mm-try]")) chip.addEventListener("click", () => { idea.value = chip.dataset.mmTry ?? ""; idea.focus(); idea.setSelectionRange(0, 0); idea.scrollTop = 0; });
+
+  /* The pages to try: only a picture until someone opens one. */
+  const view = at("view"), cover = at<HTMLButtonElement>("play"), picks = [...document.querySelectorAll<HTMLButtonElement>("[data-mm-pick]")];
+  let player: Player | null = null;
+  const chosen = () => picks.find((pick) => pick.getAttribute("aria-pressed") === "true")!;
+  for (const pick of picks) pick.addEventListener("click", () => {
+    player?.close();
+    player = null;
+    for (const one of picks) one.setAttribute("aria-pressed", String(one === pick));
+    at<HTMLImageElement>("cover").src = `/make/${pick.dataset.mmPick}.jpg`;
+    at("open").textContent = `Open ${pick.dataset.title}`;
+    cover.hidden = false;
+    if (view.getBoundingClientRect().top < 0) view.scrollIntoView({ block: "center" });
+  });
+  cover.addEventListener("click", async () => {
+    const pick = chosen(), label = at("open");
+    label.textContent = "Opening…";
+    const got = await fetch(`/make/${pick.dataset.mmPick}.txt`).catch(() => null);
+    if (pick !== chosen()) return;
+    if (!got?.ok) { label.textContent = "It could not be opened. Press to try again."; return; }
+    const html = await got.text();
+    if (pick !== chosen()) return;
+    cover.hidden = true;
+    player = play(view, html, pick.dataset.title ?? "");
+  });
+
+  void fetch("/api/free").then((r) => (r.ok ? r.json() : null)).then((free) => { if (free?.ok && free.state === "open") at("free").hidden = false; }).catch(() => undefined);
+</script>
+
+<style>
+  .mm { width: min(100% - 2.5rem, var(--measure-wide)); margin-inline: auto; padding-bottom: clamp(3.5rem, 8vw, 6rem); }
+  .mm h2 { margin: 0; font-size: var(--text-h1); font-weight: 500; letter-spacing: var(--track-heading); line-height: 1.15; }
+  .mm-head { padding-block: clamp(2.5rem, 7vw, 5rem) clamp(3rem, 7vw, 5rem); max-width: 50rem; }
+  .mm-head h1 { margin: 0; font-size: clamp(2.6rem, 7.4vw, 5rem); font-weight: 500; line-height: 1; letter-spacing: -0.045em; }
+  .mm-lede { margin: 1.4rem 0 0; max-width: 46ch; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); line-height: 1.5; color: var(--color-ink-soft); }
+  .mm-box { margin-top: clamp(1.75rem, 4vw, 2.5rem); border: 1px solid var(--color-rule-strong); border-radius: 14px; background: var(--color-raised); transition: border-color 120ms ease; }
+  .mm-box:focus-within { border-color: var(--color-ink-soft); }
+  .mm-label { display: block; padding: 0.95rem 1.15rem 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .mm-box textarea { display: block; width: 100%; min-height: 6.5rem; padding: 0.4rem 1.15rem 0.5rem; border: 0; background: transparent; color: var(--color-ink); font: inherit; font-size: 1.125rem; line-height: 1.5; resize: vertical; }
+  .mm-box textarea:focus { outline: none; }
+  .mm-box textarea::placeholder { color: var(--color-ink-faint); opacity: 1; }
+  .mm-row { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 0.75rem 0.75rem 1.15rem; }
+  .mm-hint { flex: 1; margin: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .mm-row .btn { flex: none; }
+  .mm-ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+  .mm-ideas button { padding: 0.45rem 0.85rem; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: transparent; color: var(--color-ink-soft); font: inherit; font-size: var(--text-small); cursor: pointer; }
+  .mm-ideas button:hover { border-color: var(--color-ink-faint); color: var(--color-ink); }
+  .mm-ideas button:focus-visible, .mm-list button:focus-visible, .mm-cover:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+  .mm-stage { display: grid; gap: 1.25rem; margin-top: 1.5rem; }
+  .mm-frame { margin: 0; overflow: hidden; border: 1px solid var(--color-rule-strong); border-radius: 12px; background: #171615; }
+  .mm-view { position: relative; height: clamp(24rem, 78vw, 34rem); }
+  .mm-view :global(iframe) { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+  .mm-cover { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+  .mm-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .mm-play { position: absolute; left: 1rem; bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.15rem 0.7rem 0.95rem; border-radius: 999px; background: #f2f2f2; color: #111; font-size: var(--text-body); font-weight: 500; box-shadow: 0 6px 24px rgb(0 0 0 / 35%); }
+  .mm-cover:hover .mm-play { background: #fff; }
+  .mm-list { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
+  .mm-list li { border-bottom: 1px solid var(--color-rule); }
+  .mm-list button { display: grid; gap: 0.35rem; width: 100%; padding: 1.05rem 0; border: 0; background: none; color: var(--color-ink-soft); font: inherit; text-align: left; cursor: pointer; }
+  .mm-list__name { font-size: 1.0625rem; font-weight: 500; color: var(--color-ink); }
+  .mm-list__idea { font-size: var(--text-body); line-height: 1.5; }
+  .mm-list__by { font-size: var(--text-small); color: var(--color-ink-faint); font-variant-numeric: tabular-nums; }
+  .mm-list button[aria-pressed="true"] .mm-list__name::after { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; margin-left: 0.55rem; border-radius: 50%; background: var(--color-lamp-live); vertical-align: 0.12em; }
+  .mm-list button[aria-pressed="false"] .mm-list__name { color: var(--color-ink-soft); }
+  .mm-list button[aria-pressed="false"]:hover .mm-list__name { color: var(--color-ink); }
+
+  .mm-steps, .mm-know { margin-top: clamp(3.5rem, 8vw, 6rem); }
+  .mm-steps ol { display: grid; gap: 1.75rem; margin: 1.75rem 0 0; padding: 0; list-style: none; }
+  .mm-n { font-size: var(--text-small); color: var(--color-ink-faint); }
+  .mm-steps h3 { margin: 0.35rem 0 0; font-size: 1.125rem; font-weight: 500; letter-spacing: -0.01em; }
+  .mm-steps p { margin: 0.4rem 0 0; max-width: 42ch; font-size: var(--text-body); line-height: 1.55; color: var(--color-ink-soft); }
+  .mm-know dl { margin: 1.25rem 0 0; }
+  .mm-know dl > div { display: grid; gap: 0.4rem; padding: 1.15rem 0; border-top: 1px solid var(--color-rule); }
+  .mm-know dt { font-weight: 500; }
+  .mm-know dd { margin: 0; max-width: 64ch; line-height: 1.6; color: var(--color-ink-soft); }
+  .mm-know a { color: var(--color-ink); }
+  .mm-more { margin: 0; padding-top: 1.15rem; border-top: 1px solid var(--color-rule); font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
+
+  @media (min-width: 40rem) {
+    .mm-steps ol { grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; }
+    .mm-know dl > div { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2rem; }
+  }
+  @media (min-width: 62rem) {
+    .mm-stage { grid-template-columns: minmax(0, 1fr) 21rem; gap: 2.25rem; }
+    .mm-steps ol { grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+  }
+</style>
