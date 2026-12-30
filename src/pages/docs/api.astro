@@ -37,6 +37,7 @@ const endpoints = [
   { method: "POST", path: "/computers/{id}/exec", scope: "full", does: "Run a shell command and wait for the result." },
   { method: "GET", path: "/computers/{id}/files?path=", scope: "read", does: "List a folder in the home folder." },
   { method: "GET", path: "/computers/{id}/file?path=", scope: "read", does: "Read a text file, up to 256 KB." },
+  { method: "POST", path: "/computers/{id}/fork", scope: "full", does: "Make a copy of a computer with everything on its disk. Body: name (optional)." },
   { method: "PUT", path: "/computers/{id}/file?path=", scope: "full", does: "Write a text file, up to 5 MB. Body: content." },
   { method: "GET", path: "/store", scope: "read", does: "The Store's setups: slug, what each one does, and its script's link and SHA-256." },
   { method: "POST", path: "/computers/{id}/store/{slug}", scope: "full", does: "Start a Store setup on a running computer, in the background." },
@@ -70,6 +71,7 @@ const tools = [
   ["list_files", "read", "A folder in the home folder."],
   ["read_file", "read", "A text file."],
   ["create_computer", "full", "Make a computer."],
+  ["fork_computer", "full", "Make a copy of a computer with everything on its disk."],
   ["start_computer", "full", "Start a paused computer."],
   ["pause_computer", "full", "Pause a computer."],
   ["delete_computer", "full", "Delete a computer. Needs its name in confirm_name."],
@@ -104,7 +106,7 @@ const x402Answer = `{
                  "wallet": "0x…", "tx": "0x…", "txUrl": "${brand.x402.explorer}/tx/0x…" },
     "account": { "wallet": "0x…", "creditUsd": 20 },
     "apiKey": "cubs_…",
-    "computer": { "id": "…", "name": "agent-box", "status": "setting_up", "vcpus": 2, … },
+    "computer": { "id": "…", "name": "agent-box", "status": "paused", "vcpus": 2, … },
     "message": "Credit added. Keep apiKey: it is shown once, and it opens this account in the API and the MCP server."
   }
 }`;
@@ -234,14 +236,25 @@ const desktop = `{
 }`}</code></pre>
   <p class="docs__p">
     <code>status</code> is one of <code>setting_up</code>, <code>running</code>, <code>paused</code> or{" "}
-    <code>needs_attention</code>. A new computer starts as <code>setting_up</code> and turns <code>running</code> on its
-    own; billing starts when it is running. Poll <code>GET /computers/{"{id}"}</code> to wait for it.
+    <code>needs_attention</code>. A new computer, and a fork, is <code>paused</code> and billed at the paused rate. Call{" "}
+    <code>POST /computers/{"{id}"}/start</code> to use it. It needs a few seconds to come up, so a first command that is answered
+    with <code>504</code> can be sent again.
   </p>
   <pre tabindex="0"><code>{`# make a 2 vCPU computer
 curl ${api}/computers \\
   -H "Authorization: Bearer cubs_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"name": "build-box", "vcpus": 2}'
+
+# start it
+curl -X POST ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23/start \\
+  -H "Authorization: Bearer cubs_YOUR_KEY"
+
+# make a copy to try something on; it is paused, like a new one
+curl ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23/fork \\
+  -H "Authorization: Bearer cubs_YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name": "build-box-try"}'
 
 # delete it, which needs its name
 curl -X DELETE ${api}/computers/69da9274-f24a-4eb9-9bad-1a79d2a25d23 \\

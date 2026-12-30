@@ -32,7 +32,7 @@ rows:
 whenThem:
   - "Your product creates sandboxes on demand for other people's agents, where destroying one is the expected end of a request."
   - "You are already deploying the service next to the sandbox and want it inside the same private network."
-  - "You want checkpoints and forks as first-class operations, so a fresh attempt starts from a configured state instead of a clean image."
+  - "You want checkpoints as a first-class operation, so every fresh attempt starts from a saved state instead of a clean image."
 whenUs:
   - "The agent should still be there tomorrow, with no keepalive job whose failure silently kills it."
   - "The machine holds state worth keeping: a local database, a dev server, uncommitted work."
@@ -95,4 +95,4 @@ That is why the two products tend to end up side by side rather than in competit
 
 ---
 
-Cubs is the workstation half: one computer, sized once, a flat price per size, reachable from a browser. It has no deploy pipeline, no checkpoints and no fork. Use Railway for those.
+Cubs is the workstation half: one computer, sized once, a flat price per size, reachable from a browser. It can be forked into a second computer, but it has no deploy pipeline and no checkpoints. Use Railway for those.

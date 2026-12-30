@@ -48,6 +48,8 @@ const url = `https://${brand.domains.marketing}${game.path}`;
   .ds:fullscreen, .ds:global(.is-full) { border: 0; border-radius: 0; }
   .ds:global(.is-full):not(:fullscreen) { position: fixed; inset: 0; z-index: 1000; }
   .ds:fullscreen .ds-view, .ds:global(.is-full) .ds-view { flex: 1; aspect-ratio: auto; max-height: none; min-height: 0; }
+  /* On a phone held upright only a strip of the wide picture would fit, so all of it is shown, smaller. */
+  @media (orientation: portrait) { .ds:fullscreen .ds-cover img, .ds:global(.is-full) .ds-cover img { object-fit: contain; } }
   @media (max-width: 34rem) {
     .ds-gap { display: none; }
     .ds-play { padding: 0.65rem 1.1rem 0.65rem 0.9rem; font-size: var(--text-body); }

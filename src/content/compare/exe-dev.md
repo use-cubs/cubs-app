@@ -87,9 +87,9 @@ The second case is more common than it sounds. Most people running several agent
 
 ## What the fork capability changes
 
-One thing on their side deserves specific credit, because it is not something a single machine offers. Their VMs fork fast, which means you can take a machine in a known-good state and make a copy to break. That is the operation you want before a migration against a real database, before a package upgrade you are unsure about, before you let an agent loose on a branch with no safety net. The copy diverges, you compare, you throw it away.
+One thing on their side deserves specific credit. Their VMs fork fast, which means you can take a machine in a known-good state and make a copy to break. That is the operation you want before a migration against a real database, before a package upgrade you are unsure about, before you let an agent loose on a branch with no safety net. The copy diverges, you compare, you throw it away.
 
-A single computer answers that differently: there is no fork, so the safety net has to be git and a backup rather than a hypervisor. For code that is enough, because a branch is a fork with better tooling. For a database with six months of local state, it is not, and that is the honest gap in the Cubs column.
+Cubs can do this too: Fork makes a second computer with everything on the first one's disk, usually in about a minute. The difference is in the bill. A copy on Cubs is one more computer at the normal price, counted by the second. On exe.dev a copy comes out of the pool you already pay for, so more of them cost nothing extra until the pool is full. For one copy before a risky change, both do the job. For a habit of many, theirs fits better.
 
 ## A note on what a pool buys you later
 

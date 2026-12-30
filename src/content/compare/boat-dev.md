@@ -1,12 +1,12 @@
 ---
 competitor: "boat.dev"
-title: "Cubs vs boat.dev: fork an environment or stay on"
-description: "boat.dev bills Ubuntu VMs per second from $20 a month and lets you fork a live sandbox. Cubs bills per second too, and keeps the machine on. Where they differ."
+title: "Cubs vs boat.dev: many sandboxes or one that stays on"
+description: "boat.dev bills Ubuntu VMs per second from $20 a month and forks sandboxes from snapshots. Cubs bills per second too, and keeps the machine on. Where they differ."
 published: 2026-12-04
 checkedOn: 2026-12-04
 order: 5
 lead: "boat.dev and Cubs both bill per second and both keep files, so the price argument is closer than it looks. The difference is what the machine is for."
-shortVersion: "boat.dev runs full Ubuntu VMs with Docker inside, billed per second with a $20 minimum per month, and forks them from snapshots at disk level. A 4 vCPU default sandbox is $0.036/hour, which is about $26 a month if it never stopped. Cubs is a flat monthly price per size, $34 for 2 vCPU and $67 for 4 vCPU while it runs, and a few dollars while it is paused, with no minimum. If you fork a machine before a risky change, boat.dev is built around that. If you want one machine that keeps its disk and stays put, that is what Cubs is."
+shortVersion: "boat.dev runs full Ubuntu VMs with Docker inside, billed per second with a $20 minimum per month, and forks them from snapshots at disk level. A 4 vCPU default sandbox is $0.036/hour, which is about $26 a month if it never stopped. Cubs is a flat monthly price per size, $34 for 2 vCPU and $67 for 4 vCPU while it runs, and a few dollars while it is paused, with no minimum. Both can fork a machine before a risky change: boat.dev from saved snapshots and in large numbers, Cubs with one press, as another computer of your account. If you want one machine that keeps its disk and stays put, that is what Cubs is."
 rows:
   - label: "Machine"
     them: "A persistent Ubuntu VM with a public IPv6 address, Docker inside, and a 60fps virtual desktop. Sizes from 2 vCPU and 4 GB to 16 vCPU and 32 GB."
@@ -30,7 +30,7 @@ rows:
     them: "SSH and SCP, a 60fps virtual desktop, port forwarding and a CLI. Programmatic control through an API and SDKs."
     us: "Terminals, a file browser and your agents in a browser tab and on a phone, and SSH from your own terminal, VS Code or Cursor. A dev server's port opens at localhost on your own computer over SSH."
 whenThem:
-  - "You want to fork a running sandbox at disk level and try something destructive without risking the original."
+  - "You want a library of saved snapshots, and to fork many sandboxes from them."
   - "The build needs Docker inside or a virtual desktop, both of which boat.dev provides and Cubs does not."
   - "You want one platform for many sandboxes with tight programmatic control and accept that it starts at $20 a month."
 whenUs:
@@ -41,7 +41,7 @@ faq:
   - q: "Both bill per second. Where is the difference?"
     a: "In the floor and the shape of the bill. boat.dev has a $20 monthly minimum and bills snapshot storage separately; Cubs has no minimum and one price per size, with a lower one while paused."
   - q: "Can I fork a Cubs machine?"
-    a: "No. There is no fork, snapshot or clone operation in v1. Use git for code and a backup from the machine for anything that is not in Git."
+    a: "Yes. Fork makes a second computer with everything on the first one's disk, usually in about a minute, and the first goes on running. The copy is a computer of your account like any other, at the same price. There are no saved snapshots to go back to."
   - q: "Does boat.dev have a US region?"
     a: "Their documentation says sandboxes run in Germany, Finland and France, with no US or Asia region, though snapshot copies can be stored outside the EU. Check before you commit if data location matters to you."
   - q: "What does pause actually stop on Cubs?"
@@ -69,7 +69,7 @@ That is the whole price conversation, and it resolves itself as soon as you know
 
 Forking a machine is a superpower for a specific class of problem: you have a live environment in a known-good state and you want to try something that might wreck it. A migration against a real database, a package upgrade you are not sure about, a prompt change you want to A/B on the same repo state. Boat copies the disks at disk level and the copy diverges from there, which is much faster than re-provisioning and much more faithful than a config file.
 
-That operation is cheap on a platform built for it and impossible on one that is not. Cubs has no fork, no snapshot and no clone in v1. If the shape of your work is branch the world, then compare, this is the decisive line on the page and the answer is boat.
+Cubs has this operation in a smaller form. Fork makes a second computer with everything on the first one's disk, and the two go their own ways from there. What Cubs does not have is saved snapshots: there is no library of states to start from, and every copy counts as one of the computers on your account. If the shape of your work is branch the world many times a day, then compare, this is the decisive line on the page and the answer is boat.
 
 ## What boat gives you that a shell-only product cannot
 
@@ -105,4 +105,4 @@ Both also assume you bring the agent. Neither includes a model, neither bills to
 
 ---
 
-Boat's fork is a real capability and there is no equivalent here. Cubs answers a narrower question: one machine, sized once, that stays on while you are not looking and pauses without losing the disk, with no monthly minimum to clear first.
+Boat is built around snapshots and many forks. Cubs can copy a computer when you ask for it, and otherwise answers a narrower question: one machine, sized once, that stays on while you are not looking and pauses without losing the disk, with no monthly minimum to clear first.

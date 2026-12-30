@@ -5,16 +5,18 @@
  */
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import Shot from "../../components/Shot.astro";
-import { brand, sizes as catalog } from "../../../brand.config";
+import { brand, formatHourly, priceFor, sizes as catalog } from "../../../brand.config";
 
 const p = brand.pricing;
 const money = (n: number) => `$${n.toFixed(2)}`;
 const sizes = catalog();
+const small = priceFor(sizes[0]!.vcpus);
 
 const toc = [
   { label: "What a size gives you", href: "#core" },
   { label: "Sizes", href: "#sizes" },
   { label: "Memory", href: "#memory" },
+  { label: "Fork a machine", href: "#fork" },
 ];
 ---
 
@@ -65,5 +67,36 @@ const toc = [
   <p class="docs__p">
     The RAM in the table is the whole of the machine's memory and is not shared with anyone else's machine.
     A heavy build or a hungry test suite is the reason to pick the next size up when you create the machine.
+  </p>
+
+  <h2 id="fork" class="docs__h2">Fork a machine</h2>
+  <p class="docs__p">
+    <strong>Fork</strong> makes a second machine with everything on the first one's disk. Let an agent try a migration, a large
+    upgrade or a rewrite on the copy. The first machine stays as it is, and neither of the two sees what happens on the other. Keep
+    the one you like and delete the other.
+  </p>
+  <p class="docs__p">
+    Open the machine, choose <em>Fork</em> in the sidebar and press <em>Fork this computer</em>. The copy is usually ready in about a
+    minute, and you can go on working meanwhile. If hundreds of megabytes have just been written, a program that saves to the disk
+    may wait a few seconds until they are all on it. A paused machine can be forked too, and so can a copy.
+  </p>
+  <div class="docs__preview">
+    <Shot kind="window" src="/shots/docs-fork.webp" width={833} height={264} alt="The Fork page while it copies: the disk of the machine shop drawn as small blocks on the left, and the same blocks appearing one by one on shop-try on the right." caption="The disk of a machine being copied to its fork." />
+  </div>
+  <ul class="docs__points">
+    <li><strong>Comes along:</strong> projects with the changes you have not committed, tools and settings in the home folder, agents with
+    their sign-ins and conversations, the database, your secrets, the auto-pause setting, and SSH keys you added yourself.</li>
+    <li><strong>Stays behind:</strong> open terminals and running programs, schedules, domains, live links, Turbo, a monthly plan, and
+    programs installed outside the home folder. Agents on the copy may not push to GitHub until you allow it there.</li>
+    <li><strong>What it costs:</strong> the same as the machine it came from, so {formatHourly(small.runningHour)} an hour for {small.vcpus} vCPU
+    while it runs. A copy counts as one of your machines and needs the credit that a new one needs. Copying itself is free.</li>
+  </ul>
+  <p class="docs__p">
+    An agent on the copy starts with the sign-in of the first machine. If one of the two is asked to sign in again, do so there: each then has a
+    sign-in of its own. Files can open a little slower on the copy during its first minutes, while the last of the disk still arrives. To reach
+    it over SSH, open its <em>Machine</em> page once and set up your PC as for any new machine.
+  </p>
+  <p class="docs__p">
+    An agent can do this by itself over the <a href="/docs/api/">API or the MCP server</a>: ask it to try something risky on a fork.
   </p>
 </DocsLayout>

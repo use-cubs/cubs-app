@@ -81,6 +81,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Backup agent docs", href: "/docs/agents/#backup" }],
       },
       {
+        name: "Fork",
+        text: "Any computer can be copied with everything on its disk, usually in about a minute, while it goes on running. The copy is a computer of its own, at the same price.",
+        proof: [{ label: "Fork docs", href: "/docs/machine/#fork" }],
+      },
+      {
         name: "Not included",
         text: "There is no graphical desktop.",
         proof: [],
