@@ -51,7 +51,7 @@ function closeSidebarOnPhone(): void {
 }
 
 /* The pages that replace the workspace: they get the bar with the computer's name and a way back. */
-const WORKBENCH = ["backup-agent", "fork", "make", "race", "live", "changes", "github", "database", "domains", "secrets", "usage"];
+const WORKBENCH = ["backup-agent", "fork", "make", "race", "crew", "live", "changes", "github", "database", "domains", "secrets", "usage"];
 const ABOUT_THE_COMPUTER = new Set(["machine", "keys", ...WORKBENCH]);
 
 /**

@@ -1,6 +1,6 @@
 ---
 /**
- * Eleven pages of the open computer: Backup agent, Fork, Make, Race, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * Twelve pages of the open computer: Backup agent, Fork, Make, Race, Crew, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
  * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
  *
  * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
@@ -20,7 +20,7 @@ interface Props {
 }
 const { machine, running, github } = Astro.props;
 const stopped = "This computer is not running. Start it, then come back here.";
-const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex };
+const marks = { claude: AGENT_LOGOS["claude-code"], codex: AGENT_LOGOS.codex, free: AGENT_LOGOS.opencode };
 const backups = [
   { id: "claude", name: "Claude Code", logo: AGENT_LOGOS["claude-code"] },
   { id: "codex", name: "Codex", logo: AGENT_LOGOS.codex },
@@ -304,6 +304,50 @@ const blocks = Array.from({ length: 96 }, (_, n) => {
         </div>
       </form>
     </dialog>
+  </div>
+</section>
+
+<section class="wb" data-view="crew" data-wb="crew" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-crew-h">
+  <div class="wb__in rc">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-crew-h">Crew</h2>
+        <p class="wb__sub">Give several agents one goal. One leads and splits it up, the others build their parts at the same time, and you get one result.</p>
+      </div>
+      <button class="wb-btn" type="button" data-cw-new hidden>New crew</button>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    <form class="wb-card rc-form" data-cw-form novalidate>
+      <label class="wb-field"><span>What should they build?</span><textarea name="task" rows="5" data-cw-task placeholder="Let customers save products: a heart on each product, a page with everything they saved, and an email when one of them goes on sale."></textarea></label>
+      <div class="wb-inline">
+        <label class="wb-field wb-field--grow"><span>Repo</span><select name="repo" data-cw-repo></select></label>
+        <label class="wb-field wb-field--grow"><span>Check the result with (optional)</span><input name="check" class="wb-mono" data-cw-check placeholder="npm test" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+      </div>
+      <p class="wb-fine" data-cw-hint hidden></p>
+      <fieldset class="rc-lanes cw-who">
+        <legend>Lead</legend>
+        <div class="rc-picks" data-cw-lead></div>
+      </fieldset>
+      <fieldset class="rc-lanes cw-who cw-who--team">
+        <legend>Helpers</legend>
+        <div class="rc-picks" data-cw-helpers></div>
+        <button class="wb-btn wb-btn--small" type="button" data-cw-add>Add a helper</button>
+      </fieldset>
+      <p class="wb-note" data-cw-warn role="status" hidden></p>
+      <p class="wb-fine" data-cw-free hidden>The free AI runs on free models in OpenCode, a separate program that is installed here the first time: the companies behind those models see the code it reads. By OpenCode's account they do not train on it, and one of them keeps it for 30 days. It is good at small, clear parts, and less so at leading.</p>
+      <label class="wb-switch"><input type="checkbox" name="showPlan" /><span>Show me the plan before they start</span></label>
+      <label class="wb-switch"><input type="checkbox" name="emailMe" /><span>Email me when it is done</span></label>
+      <p class="wb-status" data-cw-status role="status" aria-live="polite"></p>
+      <div class="rc-go">
+        <button class="wb-btn wb-btn--main" type="submit" data-cw-start>Start the crew</button>
+        <p class="wb-fine">They work in copies of the repo, without asking for permission. Claude Code and Codex use your own accounts.</p>
+      </div>
+    </form>
+    <div class="rc-stage" data-cw-stage></div>
+    <section class="rc-before" data-cw-past hidden aria-labelledby="cw-past-h">
+      <h3 class="wb-card__title" id="cw-past-h">Other crews</h3>
+      <div class="wb-list" data-cw-past-list></div>
+    </section>
   </div>
 </section>
 
@@ -604,6 +648,42 @@ const blocks = Array.from({ length: 96 }, (_, n) => {
   .bk-dlg .wb-dlg__in > * { min-width: 0; }
   .bk-dlg pre { max-height: 50vh; margin: 0; padding: 0.9rem; overflow: auto; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-page); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+  /* crew: the lead, and under it a line to everyone who helps */
+  .rc-lanes.cw-who--team { position: relative; padding-left: 2.6rem; }
+  .cw-who--team::before { content: ""; position: absolute; top: -0.35rem; bottom: 2.9rem; left: 1rem; width: 1px; background: var(--color-rule-strong); }
+  .cw-who--team .rc-pick { position: relative; }
+  .cw-who--team .rc-pick::before { content: ""; position: absolute; top: 1.15rem; left: -1.6rem; width: 1.1rem; height: 1px; background: var(--color-rule-strong); }
+  .rc-pick .wb-fine.rc-pick__model { padding-left: 0.75rem; }
+  .fk-steps li[data-off]::before { border-color: var(--wb-del); background: var(--wb-del); }
+  .cw-cost { color: var(--color-ink-faint); }
+  .cw-room { container-type: inline-size; min-width: 0; }
+  .cw-room .rc-lane { min-height: 0; }
+  .cw-room .rc-lane__head { min-height: 2.5rem; }
+  .cw-lead { padding: 1.15rem 1.25rem; }
+  .cw-lead .rc-lane__say { max-width: 72ch; font-size: 1rem; }
+  .cw-role { flex: none; padding: 0.1rem 0.55rem; border: 1px solid var(--color-rule-strong); border-radius: 999px; font-size: var(--text-micro); color: var(--color-ink-soft); }
+  .cw-team { display: grid; grid-template-columns: repeat(var(--cw-n, 3), minmax(0, 1fr)); gap: 0 0.85rem; }
+  .cw-seat { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  .cw-seat.rc-lane--open { grid-column: 1 / -1; }
+  .cw-line { position: relative; justify-self: center; width: 2px; height: 2rem; overflow: hidden; background: var(--color-rule-strong); transition: background-color 0.5s ease; }
+  .cw-line::after { content: ""; position: absolute; inset: 0; background: var(--wb-mark); opacity: 0; }
+  .cw-seat[data-flow="done"] .cw-line { background: var(--wb-mark); }
+  .cw-seat[data-flow="down"] .cw-line::after, .cw-seat[data-flow="up"] .cw-line::after { opacity: 1; height: 45%; animation: cw-flow 1.3s linear infinite; }
+  .cw-seat[data-flow="up"] .cw-line::after { animation-direction: reverse; }
+  @keyframes cw-flow { from { transform: translateY(-110%); } to { transform: translateY(240%); } }
+  .cw-team .rc-lane { transition: opacity 0.4s ease; }
+  .cw-team .rc-lane[data-off="true"] { opacity: 0.62; }
+  .cw-part { margin: 0; font-size: 1rem; line-height: 1.4; font-weight: 500; overflow-wrap: anywhere; color: var(--color-ink); }
+  .cw-brief { width: 100%; }
+  .cw-brief p { max-height: 18rem; overflow: auto; font-size: var(--text-small); }
+  @container (max-width: 44rem) {
+    .cw-team { grid-template-columns: minmax(0, 1fr); gap: 0.85rem; margin-left: 0.85rem; padding: 0.85rem 0 0 1.1rem; border-left: 2px solid var(--color-rule-strong); }
+    .cw-seat { position: relative; grid-template-rows: auto; }
+    .cw-line { position: absolute; top: 1.95rem; left: -1.1rem; width: 1.1rem; height: 2px; }
+    .cw-seat[data-flow="down"] .cw-line::after, .cw-seat[data-flow="up"] .cw-line::after { width: 45%; height: 100%; animation-name: cw-flow-side; }
+  }
+  @keyframes cw-flow-side { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+
   /* live */
   .lv-form { max-width: 44rem; gap: 1rem; padding: 1.25rem; }
   .lv-now { display: grid; gap: 0.6rem; margin-bottom: 0.5rem; }
@@ -849,6 +929,7 @@ const blocks = Array.from({ length: 96 }, (_, n) => {
   }
   @media (prefers-reduced-motion: reduce) {
     .wb .wb-tag[data-tone="live"]::before, .fk[data-state="copying"] .fk-way i, .fk-steps li[data-now]::before { animation: none; }
+    .wb .cw-seat .cw-line::after { animation: none; height: 100%; width: 100%; transform: none; }
     .fk-box--new .fk-disk i { transition: none; }
   }
 </style>

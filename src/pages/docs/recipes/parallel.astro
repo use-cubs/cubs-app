@@ -10,6 +10,7 @@ const toc = [
   { label: "A worktree each", href: "#worktrees" },
   { label: "Keep them apart", href: "#apart" },
   { label: "One task, many agents", href: "#race" },
+  { label: "One goal, split up", href: "#crew" },
 ];
 ---
 
@@ -50,5 +51,11 @@ git worktree add ../web-a11y     fix/a11y
   <p class="docs__p">
     To give the same task to several agents and keep the best result, use <a href="/docs/project/#race">Race</a>. It makes the
     worktrees for you, checks each result, and brings in the one you choose.
+  </p>
+
+  <h2 id="crew" class="docs__h2">One goal, split up</h2>
+  <p class="docs__p">
+    To have several agents build different parts of one goal, use <a href="/docs/project/#crew">Crew</a>. One agent splits the goal and
+    hands out the parts, the others build them at the same time, and the first one joins them into one result.
   </p>
 </DocsLayout>

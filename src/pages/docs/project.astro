@@ -1,15 +1,19 @@
 ---
-/** Docs — Project tools: the nine pages under Project in the app's sidebar (src/components/Workbench.astro). */
+/** Docs — Project tools: the ten pages under Project in the app's sidebar (src/components/Workbench.astro). */
 import DocsLayout from "../../layouts/DocsLayout.astro";
+import Shot from "../../components/Shot.astro";
 import { brand } from "../../../brand.config";
 import { MAX_LIVE } from "../../lib/workbench/live.ts";
 import { FREE_MODELS, MAX_ONLINE } from "../../lib/workbench/make.ts";
 import { MAKE_MINUTES, MAX_PAGE_BYTES } from "../../lib/workbench/make-programs.ts";
+import { JOIN_MINUTES, MAX_HELPERS, PLAN_MINUTES, REPAIRS, WORK_MINUTES } from "../../lib/workbench/crew-programs.ts";
+import { CHECK_MINUTES } from "../../lib/workbench/race-programs.ts";
 
 const freeModels = Object.values(FREE_MODELS).join(" and ");
 const toc = [
   { label: "Make", href: "#make" },
   { label: "Race", href: "#race" },
+  { label: "Crew", href: "#crew" },
   { label: "Live", href: "#live" },
   { label: "Changes", href: "#changes" },
   { label: "GitHub", href: "#github" },
@@ -23,7 +27,7 @@ const toc = [
 <DocsLayout
   heading="Project tools"
   path="/docs/project/"
-  description="Turn an idea into a page with a link, give one task to several agents and keep the best result, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
+  description="Turn an idea into a page with a link, give one task to several agents and keep the best result, let a crew of agents build one goal together, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
   lead="Open a computer and look under Project in the sidebar. These pages do the work around the code: checking it, sending it to GitHub, and putting it online."
   toc={toc}
   next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
@@ -46,7 +50,7 @@ const toc = [
     mistake to the AI. A change that cannot be made to work leaves the page as it was.
   </p>
 
-  <h3 id="make-ai" class="docs__h3">Who makes it</h3>
+  <h3 id="make-ai" class="docs__h3 docs__sub">Who makes it</h3>
   <p class="docs__p">
     <em>Free AI</em> needs no account and no key. The first time, Cubs installs OpenCode on your computer, which takes about half a minute,
     and uses the free models that OpenCode offers for a limited time: now {freeModels}. They can be busy, and OpenCode decides
@@ -58,7 +62,7 @@ const toc = [
     lets Claude Code write the page and turns off its commands and web access while it does.
   </p>
 
-  <h3 id="make-online" class="docs__h3">Putting it online</h3>
+  <h3 id="make-online" class="docs__h3 docs__sub">Putting it online</h3>
   <p class="docs__p">
     Nothing is public until you press <em>Put it online</em>. You choose the name and whether people see the idea, and you see
     the picture the link gets when you post it. Then anyone with the link can open the page on a phone or a laptop, without an account. It
@@ -70,7 +74,7 @@ const toc = [
     search cannot find everything, so look at the page first.
   </p>
 
-  <h3 id="make-limits" class="docs__h3">What a page can and cannot do</h3>
+  <h3 id="make-limits" class="docs__h3 docs__sub">What a page can and cannot do</h3>
   <p class="docs__p">
     A page is one HTML file of up to {MAX_PAGE_BYTES / 1024} KB that brings everything with it. People open it in a locked frame: it can draw, move, play
     sound and react to keys and touch. It cannot load or send anything, open other sites, remember anything after it is closed, or see
@@ -113,7 +117,7 @@ const toc = [
     times as much of it as one.
   </p>
 
-  <h3 id="race-share" class="docs__h3">Sharing a race</h3>
+  <h3 id="race-share" class="docs__h3 docs__sub">Sharing a race</h3>
   <p class="docs__p">
     <em>Share</em> on a finished race makes a page that anyone with the link can read: the task, the repo's name, the check, and each
     agent's result, time, cost and summary. The code is on it only if you tick that. You see all of it before it goes online. What the
@@ -123,6 +127,60 @@ const toc = [
     If something in it looks like a password or a key, it is not published. That search cannot find every secret, so read the page first.
     Shared pages are kept out of search engines and stay online until you press <em>Take offline</em>, also after the race is deleted.
     An account can have {brand.pricing.plans.sharedRaces} online, or {brand.pricing.plans.plus.sharedRaces} with <a href="/docs/billing/#plans">{brand.pricing.plans.plus.name}</a>.
+  </p>
+
+  <h2 id="crew" class="docs__h2">Crew</h2>
+  <p class="docs__p">
+    <em>Crew</em> gives several agents one goal. One of them leads: it reads the repo, prepares what the parts have in common and
+    splits the goal. Up to {MAX_HELPERS} helpers build their parts at the same time. Then the lead joins them, and there is one
+    result. In a race everyone does the same task and you keep one answer; in a crew everyone does another part and you keep them all.
+  </p>
+  <p class="docs__p">
+    Write the goal, pick a repo, choose who leads and who helps, and press <em>Start the crew</em>. Claude Code, Codex and the free AI
+    can work together in any mix. Tick <em>Show me the plan before they start</em> to read who does what: nobody builds until you
+    press <em>Start the work</em>. When a goal is too small to share, the lead does it alone.
+  </p>
+  <div class="docs__preview">
+    <Shot kind="window" src="/shots/docs-crew.webp" width={868} height={586} alt="The Crew page while three helpers build: the lead's card on top waits for the others, and below it hang three cards, one of them built with 179 added lines and two still editing their files." caption="The lead has split the goal. One part is built, two are still being built." />
+  </div>
+  <p class="docs__p">
+    As in a race, everyone works in a copy of the repo made from your last commit, and without asking for permission. The lead tells
+    each helper which files are its own. Where two of them changed the same lines anyway, the lead works out what each side
+    wanted and keeps both.
+  </p>
+  <p class="docs__p">
+    With a check, such as <code>npm test</code>, Cubs runs that command on the joined result. When it fails, the lead gets what it
+    printed and repairs the cause, up to {REPAIRS} times. If it still fails, the page says so, shows the output, and lets you send the
+    lead back to it.
+  </p>
+  <p class="docs__p">
+    <em>See changes</em> shows every line. <em>Bring it into main</em>, or into whichever branch you started from, adds the result as one
+    commit. Nothing you did in the meantime is overwritten, and nothing is pushed until you push it.
+  </p>
+
+  <h3 id="crew-halfway" class="docs__h3 docs__sub">When someone cannot go on</h3>
+  <p class="docs__p">
+    If a helper stops before it is done, for example because its account reached a limit, the lead does what is left. If the lead
+    cannot go on, or you press <em>Stop</em> or pause the computer, everything done so far is kept, and <em>Go on</em> continues from there.
+  </p>
+  <p class="docs__p">
+    A crew runs on your computer, so you can close the browser. Cubs can email you when it is done or has a plan to read, and tells you
+    on Telegram if you connected it. The lead has {PLAN_MINUTES} minutes to plan and {JOIN_MINUTES} to join, a helper {WORK_MINUTES} for its
+    part, and a check {CHECK_MINUTES}. One race or crew runs at a time on each computer.
+  </p>
+
+  <h3 id="crew-who" class="docs__h3 docs__sub">Who to choose</h3>
+  <p class="docs__p">
+    Let the agent you trust most lead, because it hands out the work and has the last word. Claude Code and Codex use your own
+    accounts, and a crew uses more of them than one agent would. Sign in to each once in a terminal first.
+  </p>
+  <p class="docs__p">
+    The free AI needs no account. It is good at small, clear parts, and less so at leading. It is <a href="#make-ai">the one Make uses</a>:
+    the companies behind its models see the code it reads, so leave it out of a crew that works on private code. On a computer with
+    2 GB of memory, two helpers are enough.
+  </p>
+  <p class="docs__p">
+    A crew costs nothing extra at Cubs.
   </p>
 
   <h2 id="live" class="docs__h2">Live</h2>

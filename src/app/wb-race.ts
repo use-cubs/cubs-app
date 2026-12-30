@@ -4,24 +4,17 @@
  * The race runs on the computer (src/lib/workbench/race-programs.ts). While one is going this page asks how it stands every
  * three seconds, only while it is on screen. Task, output and file names are drawn as text, never parsed.
  */
-import { clock, firstHome, isGoing, money, result, STEP, verdict, type Lane, type Race } from "./race-core.ts";
-import { drawDiff } from "./wb-changes.ts";
+import { agentRow, changesButton, feedLines, markOf, signInFirst, sureButton, wireRepo, type AgentSetup } from "./agent-parts.ts";
+import { clock, firstHome, isGoing, money, result, verdict, type Lane, type Race } from "./race-core.ts";
 import { busy, button, call, copyRow, el, page, plural, say } from "./wb-core.ts";
 import { goTo } from "./shell.ts";
+import { plain } from "../lib/plain.ts";
 import type { SharedRace } from "../lib/workbench/race-share.ts";
 
 type Agent = Lane["agent"];
-interface Setup {
-  repos: { path: string; name: string; branch: string; empty: boolean; changed: number; check: string }[];
-  agents: Record<Agent, { installed: boolean; signedIn: boolean }>;
-  ramGb: number;
-}
 interface Look { data: SharedRace; secrets: { where: string; what: string }[]; print: string }
 interface Shared { id: string; raceId: string; title: string; path: string; createdAt: string }
-interface Changed { files: { path: string; kind: "added" | "changed" | "deleted"; added?: number; removed?: number; binary?: boolean }[]; total: number }
 
-const NAME: Record<Agent, string> = { claude: "Claude Code", codex: "Codex" };
-const KIND = { added: "New", changed: "Changed", deleted: "Deleted" } as const;
 const MAX_LANES = 4;
 const POLL_MS = 3000;
 /* A task taken from a shared race (/r/<id>/), waiting for this form. Kept a day. */
@@ -44,76 +37,35 @@ export function wireRace(): void {
     const lanesBox = at("lanes"), addLane = at<HTMLButtonElement>("add"), status = at("status"), start = at<HTMLButtonElement>("start"), hint = at("hint"), stage = at("stage"), past = at("past"), fresh = at<HTMLButtonElement>("new");
     const email = form.elements.namedItem("emailMe") as HTMLInputElement;
 
-    let setup: Setup | null = null;
+    let setup: AgentSetup | null = null;
     let races: Race[] = [];
     /** The race on screen; null while the form is. */
     let shown: string | null = null;
     let lanes: { agent: Agent; model: string }[] = [{ agent: "claude", model: "" }, { agent: "codex", model: "" }];
-    let suggested = "";
     let timer = 0, ticks = 0, asked = 0;
     const cards = new Map<string, { draw(race: Race, lane: Lane): void; root: HTMLElement }>();
 
-    const mark = (agent: Agent): Node => {
-      const tile = el("span", "rc-mark");
-      const drawn = root.querySelector<HTMLTemplateElement>(`template[data-rc-mark="${agent}"]`)?.content.cloneNode(true);
-      if (drawn) tile.append(drawn);
-      tile.setAttribute("aria-hidden", "true");
-      return tile;
-    };
-
     /* ── the form ──────────────────────────────────────────────────────── */
+    const drawRepos = wireRepo({ select: repoSelect, check: checkInput, hint, start, status });
     function drawForm(): void {
       if (!setup) return;
-      const usable = setup.repos.filter((repo) => !repo.empty && repo.branch !== "");
-      const before = repoSelect.value;
-      repoSelect.replaceChildren(...usable.map((repo) => new Option(`${repo.path.replace(/^repos\//, "")} (${repo.branch})`, repo.path)));
-      if (usable.some((repo) => repo.path === before)) repoSelect.value = before;
-      start.disabled = usable.length === 0;
-      if (usable.length === 0) say(status, setup.repos.length === 0 ? "There is no git repo in the home folder yet. Add one with Add Repo in the sidebar." : "Your repos have no commits yet. Make a first one, so the agents have something to start from.");
-      drawRepo();
+      drawRepos(setup);
       drawLanes();
-    }
-    function drawRepo(): void {
-      const repo = setup?.repos.find((one) => one.path === repoSelect.value);
-      if (!repo) return;
-      if (checkInput.value === suggested) checkInput.value = repo.check;
-      suggested = repo.check;
-      hint.textContent = repo.changed > 0 ? `Agents start from the last commit. ${plural(repo.changed, "file")} you changed since then ${repo.changed === 1 ? "is" : "are"} not in their copies.` : "";
-      hint.hidden = hint.textContent === "";
     }
     function drawLanes(): void {
       lanesBox.replaceChildren(
-        ...lanes.map((lane, i) => {
-          const pick = el("select");
-          for (const agent of Object.keys(NAME) as Agent[]) {
-            const here = setup?.agents[agent];
-            const option = new Option(here && !here.installed ? `${NAME[agent]} (not installed)` : NAME[agent], agent);
-            pick.append(option);
-          }
-          pick.value = lane.agent;
-          pick.setAttribute("aria-label", `Agent ${i + 1}`);
-          pick.addEventListener("change", () => { lane.agent = pick.value as Agent; lane.model = ""; drawLanes(); });
-          const model = el("input", "wb-mono");
-          model.value = lane.model;
-          model.maxLength = 80;
-          model.placeholder = lane.agent === "claude" ? "Model: opus, sonnet…" : "Model";
-          model.autocapitalize = "off";
-          model.autocomplete = "off";
-          model.spellcheck = false;
-          model.setAttribute("aria-label", `Model for agent ${i + 1}, optional`);
-          model.addEventListener("input", () => (lane.model = model.value));
-          const drop = button("Remove", "wb-btn--small", () => { lanes.splice(i, 1); drawLanes(); });
-          drop.setAttribute("aria-label", `Remove agent ${i + 1}`);
-          drop.hidden = lanes.length === 1;
-          return el("div", "rc-pick", mark(lane.agent), el("div", "wb-field rc-pick__agent", pick), el("div", "wb-field rc-pick__model", model), drop);
-        }),
+        ...lanes.map((lane, i) =>
+          agentRow<Agent>(lane, {
+            agents: ["claude", "codex"], setup, title: `Agent ${i + 1}`, called: `agent ${i + 1}`, changed: drawLanes,
+            remove: lanes.length === 1 ? null : () => { lanes.splice(i, 1); drawLanes(); },
+          }),
+        ),
       );
       addLane.hidden = lanes.length >= MAX_LANES;
       start.textContent = lanes.length === 1 ? "Start" : `Start ${lanes.length} agents`;
-      const signIn = [...new Set(lanes.map((lane) => lane.agent))].filter((agent) => setup?.agents[agent].installed && !setup.agents[agent].signedIn).map((agent) => NAME[agent]);
       const tight = setup && lanes.length > Math.max(2, setup.ramGb);
       const words = [
-        signIn.length > 0 ? `No sign-in found for ${signIn.join(" and ")}. Run it once in a terminal first.` : "",
+        signInFirst(lanes.map((lane) => lane.agent), setup),
         tight ? `This computer has ${setup!.ramGb} GB of memory, which is little for ${lanes.length} agents at once.` : "",
       ].filter(Boolean);
       const warn = at("warn");
@@ -131,7 +83,6 @@ export function wireRace(): void {
       take([got.data, ...races]);
       show(got.data.id);
     });
-    repoSelect.addEventListener("change", drawRepo);
     task.addEventListener("input", () => say(status, ""));
     addLane.addEventListener("click", () => { lanes.push({ agent: lanes.at(-1)!.agent === "claude" ? "codex" : "claude", model: "" }); drawLanes(); });
     fresh.addEventListener("click", () => { show(null); task.focus(); });
@@ -158,7 +109,7 @@ export function wireRace(): void {
         const sum = el("span", "rc-head__sum"), time = el("span", "rc-head__time wb-mono");
         sum.setAttribute("role", "status");
         const stop = button("Stop all", "", (self) => void act(self, "Stopping…", { action: "stop", race: race.id }));
-        const drop = button("Delete race", "wb-btn--danger", (self) => void remove(self, race.id));
+        const drop = sureButton("Delete race", "Delete it all?", (self) => void remove(self, race.id));
         const share = button("Share", "", () => void look(race.id));
         head = { sum, stop, share, drop, time };
         const about = el("p", "rc-head__about", el("span", "wb-mono", race.repo.replace(/^repos\//, "")), ` on ${race.branch}, from commit `, el("span", "wb-mono", race.base), ...(race.check ? [", checked with ", el("span", "wb-mono", race.check)] : []));
@@ -184,22 +135,10 @@ export function wireRace(): void {
       time.dataset.lane = String(made.n);
       const feed = el("ul", "rc-feed"), summary = el("p", "rc-lane__say"), why = el("p", "rc-lane__why"), facts = el("p", "rc-facts"), acts = el("div", "rc-lane__acts"), more = el("div", "rc-more");
       const output = el("details", "rc-out", el("summary", "", "What the check printed"), el("pre", "wb-mono"));
-      more.hidden = true;
-      let current = made, open = false;
+      let current = made;
 
       const use = button("Use this", "wb-btn--main wb-btn--small", (self) => void act(self, "Bringing it in…", { action: "pick", race: first.id, lane: made.n }));
-      const see = button("See changes", "wb-btn--small", async (self) => {
-        open = !open;
-        more.hidden = !open;
-        self.setAttribute("aria-expanded", String(open));
-        self.textContent = open ? "Hide changes" : "See changes";
-        card.classList.toggle("rc-lane--open", open);
-        if (!open) return;
-        more.replaceChildren(el("p", "wb-status", "Reading…"));
-        const got = await call<Changed>(`${api}?race=${first.id}&lane=${made.n}`);
-        more.replaceChildren(...(got.ok ? drawFiles(first.id, made.n, got.data) : [el("p", "wb-note", got.error.message)]));
-      });
-      see.setAttribute("aria-expanded", "false");
+      const { button: see } = changesButton(`${api}?race=${first.id}&lane=${made.n}`, more, () => card);
       const terminal = button("Terminal", "wb-btn--small", () => document.dispatchEvent(new CustomEvent("cubs:workspace", { detail: { act: "terminal", run: `cd ~/${current.folder}`, title: `Race ${made.n}`, numberIfTaken: true } })));
       const stop = button("Stop", "wb-btn--small", (self) => void act(self, "Stopping…", { action: "stop", race: first.id, lane: made.n }));
       terminal.setAttribute("aria-label", `Open ${made.label}’s copy in a terminal`);
@@ -207,7 +146,7 @@ export function wireRace(): void {
 
       const card = el(
         "article", "rc-lane",
-        el("header", "rc-lane__head", mark(made.agent), el("div", "rc-lane__name", el("h4", "", made.label), made.model ? el("span", "wb-mono", made.model) : null), badge, time),
+        el("header", "rc-lane__head", markOf(made.agent), el("div", "rc-lane__name", el("h4", "", made.label), made.model ? el("span", "wb-mono", made.model) : null), badge, time),
         tag, feed, why, summary, facts, output, acts, more,
       );
       return {
@@ -221,13 +160,10 @@ export function wireRace(): void {
           card.dataset.picked = String(race.picked === lane.n);
           badge.hidden = firstHome(race) !== lane.n;
           feed.hidden = !live;
-          if (live) {
-            const steps = lane.feed.slice(-5);
-            feed.replaceChildren(...(steps.length === 0 ? [el("li", "", "Starting…")] : steps.map((step) => el("li", step.kind === "say" ? "" : "wb-mono", STEP[step.kind] ? el("b", "", `${STEP[step.kind]} `) : null, step.text))));
-          }
+          if (live) feed.replaceChildren(...feedLines(lane.feed));
           why.textContent = live ? "" : (lane.note ?? "");
           why.hidden = why.textContent === "";
-          summary.textContent = live ? "" : (lane.summary ?? "").slice(0, 700);
+          summary.textContent = live ? "" : plain(lane.summary ?? "").slice(0, 700);
           summary.hidden = summary.textContent === "" || summary.textContent === why.textContent;
           const has = Boolean(lane.commit) && !live;
           facts.replaceChildren(
@@ -248,34 +184,6 @@ export function wireRace(): void {
       };
     }
 
-    function drawFiles(race: string, lane: number, got: Changed): HTMLElement[] {
-      const list = el("div", "wb-files");
-      for (const file of got.files) {
-        const open = el(
-          "button", "wb-file__open",
-          el("span", "wb-file__kind", KIND[file.kind]), el("span", "wb-file__path", file.path),
-          file.binary ? el("span", "wb-row__sub", "Not text") : el("span", "wb-file__n", file.added ? el("span", "wb-plus", `+${file.added}`) : null, file.removed ? el("span", "wb-minus", `−${file.removed}`) : null),
-        );
-        open.type = "button";
-        open.setAttribute("aria-expanded", "false");
-        const diff = el("div", "wb-diff");
-        diff.hidden = true;
-        let read = false;
-        open.addEventListener("click", async () => {
-          diff.hidden = !diff.hidden;
-          open.setAttribute("aria-expanded", String(!diff.hidden));
-          if (read || diff.hidden) return;
-          read = true;
-          diff.replaceChildren(el("p", "wb-diff__say", "Reading…"));
-          const text = await call<{ diff: string; cut: boolean }>(`${api}?race=${race}&lane=${lane}&file=${encodeURIComponent(file.path)}`);
-          if (!text.ok) read = false;
-          diff.replaceChildren(...(text.ok ? drawDiff(text.data.diff, text.data.cut) : [el("p", "wb-diff__say", text.error.message)]));
-        });
-        list.append(el("div", "wb-file", el("div", "wb-file__row", open), diff));
-      }
-      return got.total > got.files.length ? [list, el("p", "wb-fine", `Showing the first ${got.files.length} of ${got.total.toLocaleString("en-US")} files.`)] : [list];
-    }
-
     async function act(self: HTMLButtonElement, label: string, body: Record<string, unknown>): Promise<void> {
       const got = await busy(self, label, () => call<Race>(api, "POST", body));
       if (!got.ok) return note(got.error.message, "bad");
@@ -287,12 +195,6 @@ export function wireRace(): void {
     }
 
     async function remove(self: HTMLButtonElement, race: string): Promise<void> {
-      if (self.dataset.sure !== "1") {
-        self.dataset.sure = "1";
-        self.textContent = "Delete it all?";
-        setTimeout(() => { delete self.dataset.sure; if (!self.disabled) self.textContent = "Delete race"; }, 4000);
-        return;
-      }
       const got = await busy(self, "Deleting…", () => call(api, "POST", { action: "delete", race }));
       if (!got.ok) return note(got.error.message, "bad");
       asked += 1;
@@ -449,7 +351,7 @@ export function wireRace(): void {
       poll();
     }
     async function loadSetup(): Promise<void> {
-      const got = await call<Setup>(`${api}?setup=1`);
+      const got = await call<AgentSetup>(`${api}?setup=1`);
       if (!got.ok) return note(got.error.message, "bad");
       setup = got.data;
       const { claude, codex } = setup.agents;

@@ -276,6 +276,37 @@ export function wireChanges(): void {
   });
 }
 
+export interface ChangedFiles { files: { path: string; kind: "added" | "changed" | "deleted"; added?: number; removed?: number; binary?: boolean }[]; total: number }
+
+/** Changed files as a list. Each opens to its diff, read with `&file=` behind the path the list came from. */
+export function drawFiles(from: string, got: ChangedFiles): HTMLElement[] {
+  const list = el("div", "wb-files");
+  for (const file of got.files) {
+    const open = el(
+      "button", "wb-file__open",
+      el("span", "wb-file__kind", KIND[file.kind]), el("span", "wb-file__path", file.path),
+      file.binary ? el("span", "wb-row__sub", "Not text") : el("span", "wb-file__n", file.added ? el("span", "wb-plus", `+${file.added}`) : null, file.removed ? el("span", "wb-minus", `−${file.removed}`) : null),
+    );
+    open.type = "button";
+    open.setAttribute("aria-expanded", "false");
+    const diff = el("div", "wb-diff");
+    diff.hidden = true;
+    let read = false;
+    open.addEventListener("click", async () => {
+      diff.hidden = !diff.hidden;
+      open.setAttribute("aria-expanded", String(!diff.hidden));
+      if (read || diff.hidden) return;
+      read = true;
+      diff.replaceChildren(el("p", "wb-diff__say", "Reading…"));
+      const text = await call<{ diff: string; cut: boolean }>(`${from}&file=${encodeURIComponent(file.path)}`);
+      if (!text.ok) read = false;
+      diff.replaceChildren(...(text.ok ? drawDiff(text.data.diff, text.data.cut) : [el("p", "wb-diff__say", text.error.message)]));
+    });
+    list.append(el("div", "wb-file", el("div", "wb-file__row", open), diff));
+  }
+  return got.total > got.files.length ? [list, el("p", "wb-fine", `Showing the first ${got.files.length} of ${got.total.toLocaleString("en-US")} files.`)] : [list];
+}
+
 export function drawDiff(text: string, cut: boolean): HTMLElement[] {
   const rows = parseDiff(text);
   if (rows.length === 0) return [el("p", "wb-diff__say", /^Binary files/m.test(text) ? "This file is not text, so its changes cannot be shown." : "No lines changed. The file is empty, or only its permissions are different.")];
