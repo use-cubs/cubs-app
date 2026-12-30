@@ -41,9 +41,33 @@ function fill(node: HTMLElement, text: string): void {
   boxed(text.slice(from));
 }
 
+/* A picture in a terminal is rows of half blocks, two pixels to a letter. The letters of a font leave gaps between the rows, so
+   a stretch of them is painted: the upper pixels in one layer, the lower ones in another. */
+const PIXELS = /^\u2580+$/;
+function paint(runs: readonly Run[]): HTMLElement {
+  const node = document.createElement("span"), upper: string[] = [], lower: string[] = [];
+  let x = 0;
+  for (const [text, fg = -1, bg = -1] of runs) {
+    const span = `${x}ch ${(x += text.length)}ch`;
+    upper.push(`${colour(fg) || "var(--lv-ink)"} ${span}`);
+    lower.push(`${colour(bg) || "var(--lv-back)"} ${span}`);
+  }
+  node.className = "lv-pixels";
+  node.style.width = `${x}ch`;
+  node.style.backgroundImage = [upper, lower].map((stops) => `linear-gradient(90deg, ${stops.join(", ")})`).join(", ");
+  return node;
+}
+
 function draw(row: HTMLElement, runs: readonly Run[]): void {
+  const together: Run[][] = [];
+  runs.forEach((run, index) => {
+    if (index > 0 && PIXELS.test(run[0]) && PIXELS.test(runs[index - 1]![0])) together.at(-1)!.push(run);
+    else together.push([run]);
+  });
   row.replaceChildren(
-    ...runs.map(([text, fg = -1, bg = -1, flags = 0]) => {
+    ...together.map((same) => {
+      const [text, fg = -1, bg = -1, flags = 0] = same[0]!;
+      if (PIXELS.test(text)) return paint(same);
       const node = document.createElement("span");
       let front = colour(fg), back = colour(bg);
       if (flags & REVERSE) [front, back] = [back || "var(--lv-back)", front || "var(--lv-ink)"];

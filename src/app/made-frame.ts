@@ -4,7 +4,7 @@
  * The page is a stranger's, so it runs in a frame with an origin of its own: no cookies, no storage, nothing of this site. Its
  * first line is a policy that lets it load nothing and send nothing, and the policy of the page around it (frame-src in
  * security-headers.ts) keeps it from going to another address. All it can do is draw, make sound, and talk to this file, which
- * believes two kinds of message: something went wrong, and here is a picture.
+ * believes three kinds of message: something went wrong, here is a picture, and a game of The Den (engine/) is on the screen.
  */
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'";
 
@@ -30,7 +30,8 @@ const INSIDE = `(() => {
     if (to.startsWith("#")) (to === "#" ? document.documentElement : document.getElementById(decodeURIComponent(to.slice(1))))?.scrollIntoView({ behavior: "smooth" });
   }, true);
   const context = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (kind, options) { return context.call(this, kind, /webgl/.test(kind) ? { ...options, preserveDrawingBuffer: true } : options); };
+  /* Kept for the picture below. A game of The Den has a picture already, and keeping each frame would slow it down. */
+  HTMLCanvasElement.prototype.getContext = function (kind, options) { return context.call(this, kind, /webgl/.test(kind) && !document.querySelector("script[data-engine]") ? { ...options, preserveDrawingBuffer: true } : options); };
   const picture = async () => {
     const w = innerWidth, h = innerHeight, out = document.createElement("canvas"), pen = out.getContext("2d");
     const scale = Math.min(2, 1200 / w);
@@ -57,7 +58,12 @@ const INSIDE = `(() => {
     if (drawn.length) await page(true).catch(() => {}); else await page(false);
     return out.toDataURL("image/jpeg", 0.92);
   };
-  addEventListener("message", (e) => { if (e.source === parent && e.data === "cubs:picture") picture().then((data) => tell("picture", data), () => tell("picture", null)); });
+  addEventListener("message", (e) => {
+    if (e.source !== parent) return;
+    if (e.data === "cubs:picture") picture().then((data) => tell("picture", data), () => tell("picture", null));
+    if (e.data === "cubs:rest" || e.data === "cubs:go") dispatchEvent(new CustomEvent("kit:rest", { detail: e.data === "cubs:rest" }));
+  });
+  addEventListener("kit:ready", () => tell("ready"));
 })();`;
 
 const attribute = (text: string): string => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
@@ -82,11 +88,13 @@ export interface Player {
   restart(): void;
   /** What it shows right now, as a JPEG data address. Null when that cannot be drawn. */
   picture(): Promise<string | null>;
+  /** Stand still while nobody can see it. Only a game of The Den knows how. */
+  rest(on: boolean): void;
   /** Take it away, so nothing keeps running or making sound. */
   close(): void;
 }
 
-export function play(box: HTMLElement, html: string, title: string, onError: (text: string) => void = () => {}): Player {
+export function play(box: HTMLElement, html: string, title: string, onError: (text: string) => void = () => {}, onReady: () => void = () => {}): Player {
   let frame: HTMLIFrameElement | null = null;
   let waiting: ((data: string | null) => void) | null = null;
 
@@ -94,6 +102,7 @@ export function play(box: HTMLElement, html: string, title: string, onError: (te
     if (!frame || event.source !== frame.contentWindow) return;
     const { cubs, data } = (event.data ?? {}) as { cubs?: unknown; data?: unknown };
     if (cubs === "error" && typeof data === "string") onError(data.slice(0, 300));
+    if (cubs === "ready") onReady();
     if (cubs === "picture") { waiting?.(typeof data === "string" && data.startsWith("data:image/jpeg;base64,") ? data : null); waiting = null; }
   };
   const open = (): void => {
@@ -117,6 +126,7 @@ export function play(box: HTMLElement, html: string, title: string, onError: (te
         frame?.contentWindow?.postMessage("cubs:picture", "*");
         setTimeout(() => { if (waiting === resolve) { waiting = null; resolve(null); } }, 4000);
       }),
+    rest: (on) => frame?.contentWindow?.postMessage(on ? "cubs:rest" : "cubs:go", "*"),
     close() {
       removeEventListener("message", heard);
       frame?.remove();

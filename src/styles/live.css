@@ -5,6 +5,8 @@
 .lv-row > span { display: inline-block; height: var(--lv-line); vertical-align: top; white-space: pre; }
 .lv-odd { display: inline-block; width: 1ch; height: var(--lv-line); overflow: visible; vertical-align: top; text-align: center; }
 .lv-odd--wide { width: 2ch; }
+/* A pixel taller than its row, which the next row covers, and the lower pixels lie under the upper ones: so no line shows between them at a size that is not a whole number. */
+.lv-row > .lv-pixels { height: calc(var(--lv-line) + 1px); background-repeat: no-repeat; background-size: 100% 50%, 100% 100%; }
 .lv-cursor { position: absolute; top: 0; left: 0; width: 1ch; height: var(--lv-line); background: var(--lv-ink); opacity: 0.55; pointer-events: none; }
 .lv-cursor[hidden] { display: none; }
 .lv-probe { position: absolute; visibility: hidden; font-size: 100px; white-space: pre; }

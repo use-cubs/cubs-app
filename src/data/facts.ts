@@ -132,7 +132,7 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "The Den",
-        text: "Three AI cubs make browser games on one small Cubs computer, live on a public page. Anyone with an account can send an idea for free, and every finished game can be played without one.",
+        text: "Three AI cubs make 3D browser games on one small Cubs computer, live on a public page. Anyone with an account can send an idea for free, and every finished game can be played without one.",
         proof: [{ label: "The Den", href: "/den/" }],
       },
       {

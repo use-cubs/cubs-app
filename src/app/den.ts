@@ -1,5 +1,5 @@
 /**
- * The page of The Den (/den/): the live terminal, what the cubs are doing, sending an idea, and putting $CUBS behind one.
+ * The page of The Den (/den/): the newest game, the live terminal, what the cubs are doing, sending an idea, and putting $CUBS behind one.
  *
  * The lists on the page are drawn by the server alone. When something in them changed, the page is fetched again and the parts
  * marked data-dn-part are put in place of the old ones, so there is one template for each.
@@ -11,8 +11,8 @@ import type { LiveEvent } from "../lib/workbench/live.ts";
 import type { Step } from "../lib/workbench/live-screen.ts";
 import { copyText } from "./clipboard.ts";
 import { dropDenIdea, keepDenIdea, keptDenIdea } from "./den-idea.ts";
+import { stage as gameStage, type Stage as GameStage } from "./den-stage.ts";
 import { LiveView } from "./live-view.ts";
-import { play, type Player } from "./made-frame.ts";
 
 const root = document.querySelector<HTMLElement>("[data-dn]")!;
 const at = <T extends HTMLElement>(name: string): T => root.querySelector<T>(`[data-dn-${name}]`)!;
@@ -30,7 +30,8 @@ async function ask<T>(path: string, method = "GET", body?: unknown): Promise<Ans
 const cubs = root.querySelector<HTMLElement>("[data-cubs]")!, tags = [...root.querySelectorAll<HTMLElement>("[data-dn-tag]")], heads = [...cubs.querySelectorAll<HTMLElement>("[data-cub]")];
 let view = JSON.parse(root.dataset.dn!) as DenView;
 
-const clock = (ms: number): string => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const two = (n: number): string => String(n).padStart(2, "0");
+const clock = (ms: number): string => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? `${h}:${two(m)}` : m}:${two(s % 60)}`; };
 const hour = (ms: number): string => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /**
@@ -78,7 +79,9 @@ function draw(): void {
   const now = view.making, who = told?.who ?? now?.who;
   cubs.dataset.mood = who ?? "asleep";
   for (const tag of tags) tag.classList.toggle("is-on", tag.dataset.dnTag === who);
-  at("now").textContent = words();
+  at("now").textContent = at("strip").textContent = words();
+  at("strip-lamp").textContent = now ? "Live" : "Now";
+  at("strip-lamp").dataset.state = now ? "on" : "wait";
   at("clock").textContent = now ? clock(Date.now() - now.startedAt) : "";
   const idea = at("idea");
   idea.hidden = !now?.idea;
@@ -123,10 +126,22 @@ function watch(id: string | null): void {
 const full = at<HTMLButtonElement>("full"), stage = at("stage");
 if (!document.fullscreenEnabled) full.hidden = true;
 full.addEventListener("click", () => void (document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen()));
-document.addEventListener("fullscreenchange", () => { full.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; });
+document.addEventListener("fullscreenchange", () => { full.textContent = document.fullscreenElement === stage ? "Exit full screen" : "Full screen"; });
+
+/* ── the newest game ────────────────────────────────────────────────── */
+
+let newest: GameStage | null = null;
+function enter(): void {
+  newest?.close();
+  const figure = root.querySelector<HTMLElement>('[data-dn-part="last"] [data-ds]');
+  newest = figure ? gameStage(figure, { alive: true }) : null;
+}
+enter();
 
 /* ── what changes on the page ───────────────────────────────────────── */
 
+/** A game that has been opened differs from the one the server draws, but is the same game. */
+const same = (a: HTMLElement, b: HTMLElement): boolean => (a.dataset.dnPart === "last" ? a.querySelector<HTMLElement>("[data-ds]")?.dataset.ds === b.querySelector<HTMLElement>("[data-ds]")?.dataset.ds : a.outerHTML === b.outerHTML);
 const stampOf = (of: DenView): string => JSON.stringify([of.open, of.next, of.games.map((game) => game.n), of.making?.idea ?? null, of.making?.startedAt ?? 0]);
 let stamp = stampOf(view), refreshing = false;
 async function refresh(): Promise<void> {
@@ -138,9 +153,11 @@ async function refresh(): Promise<void> {
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     for (const part of document.querySelectorAll<HTMLElement>("[data-dn-part]")) {
       const fresh = page.querySelector<HTMLElement>(`[data-dn-part="${part.dataset.dnPart}"]`);
-      /* Somebody is playing the newest game: it stays until they stop. */
-      if (!fresh || fresh.outerHTML === part.outerHTML || part.contains(document.activeElement) && part.dataset.dnPart === "last" || part.querySelector("iframe")) continue;
+      if (!fresh || same(fresh, part)) continue;
+      /* Somebody is playing the newest game: it stays until the next time they come. */
+      if (part.dataset.dnPart === "last" && (newest?.busy() || part.contains(document.activeElement))) continue;
       part.replaceWith(document.adoptNode(fresh));
+      if (part.dataset.dnPart === "last") enter();
     }
   } catch { /* the next look tries again */ } finally {
     refreshing = false;
@@ -191,20 +208,6 @@ form.addEventListener("submit", async (event) => {
   await refresh();
 });
 box.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); form.requestSubmit(); } });
-
-/* ── the newest game ────────────────────────────────────────────────── */
-
-let player: Player | null = null;
-async function open(button: HTMLElement): Promise<void> {
-  const label = button.querySelector<HTMLElement>("[data-dn-label]")!, was = label.textContent;
-  label.textContent = "Opening…";
-  const got = await fetch(`/api/den/games/${button.dataset.dnPlay}`).catch(() => null);
-  if (!got?.ok) { label.textContent = "It could not be opened. Press to try again."; return; }
-  player?.close();
-  player = play(button.parentElement!, await got.text(), button.dataset.title ?? "");
-  label.textContent = was;
-  button.hidden = true;
-}
 
 /* ── $CUBS behind an idea ───────────────────────────────────────────── */
 
@@ -304,9 +307,8 @@ pay.addEventListener("click", (event) => { if (event.target === pay || (event.ta
 
 /* The lists are replaced as they change, so their buttons are heard here. */
 document.addEventListener("click", async (event) => {
-  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-dn-play], [data-dn-boost], [data-dn-back]");
+  const button = (event.target as HTMLElement).closest<HTMLElement>("[data-dn-boost], [data-dn-back]");
   if (!button) return;
-  if (button.dataset.dnPlay) return void open(button);
   if (button.dataset.dnBoost) return openPay(button.dataset.dnBoost);
   if (button.dataset.dnBack) {
     (button as HTMLButtonElement).disabled = true;

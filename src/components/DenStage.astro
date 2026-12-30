@@ -1,0 +1,56 @@
+---
+/** A game of The Den in its frame, with what can be done with it. src/app/den-stage.ts runs it, on /den/ and on the game's own page. */
+import { brand } from "../../brand.config";
+import type { DenGame } from "../lib/den/den.ts";
+
+interface Props {
+  game: Pick<DenGame, "n" | "title" | "line" | "path" | "hasPicture" | "is3d">;
+}
+const { game } = Astro.props;
+const url = `https://${brand.domains.marketing}${game.path}`;
+---
+
+<figure class="ds" data-ds={game.n} data-title={game.title} data-is3d={game.is3d}>
+  <div class="ds-view" data-ds-view>
+    <button class="ds-cover" type="button" data-ds-play aria-label={`Play ${game.title}`}>
+      {game.hasPicture && <img src={`/den/${game.n}/card.jpg`} alt="" width="1200" height="630" decoding="async" fetchpriority="high" />}
+      <span class="ds-play"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12-7.5z" /></svg><span data-ds-label>Play</span></span>
+    </button>
+  </div>
+  <figcaption class="ds-bar">
+    <button class="ds-act" type="button" data-ds-restart hidden>Start over</button>
+    <button class="ds-act" type="button" data-ds-full>Full screen</button>
+    <span class="ds-gap"></span>
+    <button class="ds-act" type="button" data-ds-file>Get the file</button>
+    <button class="ds-act" type="button" data-ds-copy>Copy link</button>
+    <a class="ds-act" href={`https://x.com/intent/post?text=${encodeURIComponent(`${game.title}\n${game.line}\n`)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener">Post on X</a>
+  </figcaption>
+</figure>
+
+<style>
+  .ds { display: flex; flex-direction: column; margin: 0; overflow: hidden; border: 1px solid var(--color-rule-strong); border-radius: 14px; background: #0f0e0e; }
+  .ds-view { position: relative; flex: none; aspect-ratio: 1200 / 630; max-height: 80vh; overflow: hidden; }
+  .ds-view :global(iframe) { display: block; width: 100%; height: 100%; border: 0; background: #0f0e0e; }
+  .ds-cover { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: #0f0e0e; cursor: pointer; transition: opacity 800ms ease; }
+  .ds-cover.is-gone { opacity: 0; pointer-events: none; }
+  .ds-cover[hidden] { display: none; }
+  .ds-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .ds-play { position: absolute; right: clamp(0.85rem, 2vw, 1.5rem); bottom: clamp(0.85rem, 2vw, 1.5rem); display: inline-flex; align-items: center; gap: 0.55rem; max-width: calc(100% - 1.7rem); padding: 0.85rem 1.5rem 0.85rem 1.25rem; border-radius: 999px; background: #f2f2f2; color: #111; font-size: 1.0625rem; font-weight: 500; text-align: left; box-shadow: 0 8px 32px rgb(0 0 0 / 40%); }
+  .ds-play svg { flex: none; }
+  .ds-cover:hover .ds-play { background: #fff; }
+  .ds-cover:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .ds-bar { display: flex; flex-wrap: wrap; align-items: center; padding: 0.3rem 0.4rem; border-top: 1px solid rgb(255 255 255 / 9%); background: #171615; }
+  .ds-gap { flex: 1; }
+  .ds-act { padding: 0.45rem 0.7rem; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: var(--text-small); color: #cfcac5; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .ds .ds-act.ds-act { color: #cfcac5; }
+  .ds .ds-act.ds-act:hover { background: rgb(255 255 255 / 8%); color: #fff; }
+  .ds-act:focus-visible { outline: 2px solid #cfcac5; outline-offset: -2px; }
+  .ds:fullscreen, .ds:global(.is-full) { border: 0; border-radius: 0; }
+  .ds:global(.is-full):not(:fullscreen) { position: fixed; inset: 0; z-index: 1000; }
+  .ds:fullscreen .ds-view, .ds:global(.is-full) .ds-view { flex: 1; aspect-ratio: auto; max-height: none; min-height: 0; }
+  @media (max-width: 34rem) {
+    .ds-gap { display: none; }
+    .ds-play { padding: 0.65rem 1.1rem 0.65rem 0.9rem; font-size: var(--text-body); }
+  }
+  @media (prefers-reduced-motion: reduce) { .ds-cover { transition: none; } }
+</style>
