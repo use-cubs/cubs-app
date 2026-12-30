@@ -1,12 +1,6 @@
 /** The GitHub, Database, Domains and Secrets pages. */
-import { busy, button, call, copyRow, el, page, plural, say, size, type Answer } from "./wb-core.ts";
+import { ago, busy, button, call, copyRow, el, page, plural, say, size, type Answer } from "./wb-core.ts";
 
-const ago = (at: string) => {
-  const minutes = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60_000));
-  if (minutes < 60) return minutes < 2 ? "just now" : `${minutes} minutes ago`;
-  if (minutes < 48 * 60) return plural(Math.round(minutes / 60), "hour") + " ago";
-  return `on ${new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
-};
 const field = (form: HTMLFormElement, name: string) => form.elements.namedItem(name) as HTMLInputElement;
 const submitOf = (form: HTMLFormElement) => form.querySelector<HTMLButtonElement>("[type=submit]")!;
 

@@ -12,6 +12,7 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 - **Browser, phone, Mac app, SSH, VS Code and Cursor**, all on the same computer.
 - **[Cubs Live](https://usecubs.com/news/cubs-live/)**: one link, and anyone can watch a terminal. They cannot type.
 - **[Make](https://usecubs.com/make/)**: write an idea, and an agent builds it as a page with a link. A free AI is included.
+- **[Point](https://usecubs.com/docs/project/#point)**: open the site that runs on your computer, click a part of it and write what should change. An agent changes the code, and Undo brings it back.
 - **[Crew](https://usecubs.com/docs/project/#crew)**: write one goal. One agent leads and splits it, up to three others build at the same time, and you get one result.
 - **[Backup agent](https://usecubs.com/docs/agents/#backup)**: when Claude Code or Codex reaches its usage limit, another agent goes on with the task.
 - **[Fork](https://usecubs.com/docs/machine/#fork)**: a second computer with everything on the first, so an agent can try something risky on the copy.
@@ -28,7 +29,7 @@ The $CUBS figures can be compared with the chain in your own browser: [usecubs.c
 | Folder | What it is |
 | --- | --- |
 | `src/pages`, `src/components`, `src/content`, `src/styles` | The website and docs: landing pages, pricing, comparisons, guides, news. Astro + Tailwind. |
-| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Live, Make, Crew, Backup agent, Fork, The Den, Database, Usage, Agents & Tools, the Store, Schedules, Settings, hotkeys. |
+| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Live, Make, Point, Crew, Backup agent, Fork, The Den, Database, Usage, Agents & Tools, the Store, Schedules, Settings, hotkeys. |
 | `machine` | What runs on every Cubs computer: the image (`Dockerfile`), the firewall that keeps other computers out (`outside.nft`), and the daemon that serves terminals, files, previews and backups. |
 | `desktop/mac` | The Mac app (Electron). Also at [use-cubs/cubs-mac](https://github.com/use-cubs/cubs-mac). |
 | `contracts` | The five contracts, with their tests: $CUBS payments (25% burned, 75% to the Cubs wallet), staking, Turbo, Bounties, and the one that shares the trading fees with holders. Their addresses are in `brand.config.ts`. |

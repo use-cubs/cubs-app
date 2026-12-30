@@ -33,6 +33,15 @@ export const CONTENT_SECURITY_POLICY = [
 export const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()";
 
 /**
+ * The app's Point page shows the site that runs on the person's own computer in a frame: a preview's address, which opens for
+ * the computer's owner only (src/relay/preview.ts). No other page may frame one.
+ */
+export const APP_PATHS: ReadonlySet<string> = new Set(["/app", "/app/"]);
+const previews = process.env.CUBS_PREVIEW_DOMAIN ?? "";
+export const PREVIEW_FRAMES = `https://*.${/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(previews) ? previews : "preview.usecubs.com"}`;
+export const APP_CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY.replace("frame-src blob:", `frame-src blob: ${PREVIEW_FRAMES}`);
+
+/**
  * The page where a visitor's own browser compares our $CUBS figures with the chain (/check/) may also ask the chain's
  * public node, which every other page may not. It sends no cookie and no referrer there (src/lib/token/chain-check.ts).
  */

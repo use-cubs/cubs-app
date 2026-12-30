@@ -1,6 +1,6 @@
 ---
 /**
- * Twelve pages of the open computer: Backup agent, Fork, Make, Race, Crew, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
+ * Thirteen pages of the open computer: Backup agent, Fork, Make, Point, Race, Crew, Live, Changes, GitHub, Database, Domains, Secrets and Usage. The frame is here; what is in it
  * comes from the matching module in src/app/ (wb-*.ts), read when a page is first shown.
  *
  * Its styles are its own (`wb-`), because the app page's are scoped to that page. Colours come from the theme on `.app`.
@@ -11,6 +11,7 @@ import { brand, formatHourly, priceFor } from "../../brand.config.ts";
 import { AGENT_LOGOS } from "../data/agent-logos.ts";
 import { MAKE_IDEAS } from "../data/make-ideas.ts";
 import { MAX_IDEA } from "../lib/workbench/make.ts";
+import { MAX_NOTE } from "../lib/workbench/point.ts";
 
 interface Props {
   machine: { id: string; name: string; vcpus: number };
@@ -246,6 +247,96 @@ const blocks = Array.from({ length: 96 }, (_, n) => {
         </div>
       </form>
     </dialog>
+  </div>
+</section>
+
+<section class="wb pt" data-view="point" data-wb="point" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-pt-h">
+  <div class="wb__in" data-pt-choose>
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-pt-h">Point</h2>
+        <p class="wb__sub">Click a part of your site, write what should change, and watch it change.</p>
+      </div>
+      <button class="wb-btn" type="button" data-pt-look hidden={!running}>Look again</button>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden={running}>{running ? "" : stopped}</p>
+    <div class="pt-starting" data-pt-starting hidden>
+      <p class="wb-status" data-pt-starting-line role="status"></p>
+      <pre data-pt-starting-out tabindex="0" aria-label="The last lines of its terminal"></pre>
+    </div>
+    <div class="pt-lists" data-pt-lists hidden>
+      <section class="rc-before" hidden aria-labelledby="pt-run-h">
+        <h3 class="wb-card__title" id="pt-run-h">Running now</h3>
+        <div class="wb-list" data-pt-running></div>
+      </section>
+      <section class="rc-before" hidden aria-labelledby="pt-start-h">
+        <h3 class="wb-card__title" id="pt-start-h">Start one</h3>
+        <div class="wb-list" data-pt-startable></div>
+      </section>
+      <div class="wb-empty" data-pt-empty hidden>
+        <p>There is no site on this computer yet. Make one from an idea, or add a repo that has one.</p>
+        <button class="wb-btn wb-btn--main" type="button" data-pt-make>Make one</button>
+        <button class="wb-btn" type="button" data-open-repo>Add repo</button>
+      </div>
+    </div>
+  </div>
+  <div class="pt-room" data-pt-room hidden>
+    <div class="pt-bar">
+      <button class="wb-btn wb-btn--small pt-bar__site" type="button" data-pt-sites aria-label="Choose another site"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.5L5.3 8l4.5 4.5" /></svg><span data-pt-name></span></button>
+      <form class="pt-bar__go" data-pt-go>
+        <button class="pt-ico" type="button" data-pt-back aria-label="Back to the page before" title="Back"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3.2M7 4L3 8l4 4" /></svg></button>
+        <button class="pt-ico" type="button" data-pt-reload aria-label="Reload the page" title="Reload"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.6v2.6h-2.6" /></svg></button>
+        <input class="wb-mono" type="text" data-pt-path aria-label="The page of your site, press Enter to go there" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="go" />
+        <a class="pt-ico" data-pt-tab target="_blank" rel="noopener" aria-label="Open this page in a tab of its own" title="Open in a tab"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3H13v3.5M13 3L7.6 8.4M11.5 9.6V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h2.4" /></svg></a>
+      </form>
+      <div class="pt-two pt-two--size" role="group" aria-label="How wide the site is shown">
+        <button type="button" data-pt-size="laptop" aria-pressed="true">Laptop</button>
+        <button type="button" data-pt-size="phone" aria-pressed="false">Phone</button>
+      </div>
+      <div class="pt-two pt-two--mode" role="group" aria-label="What a click does">
+        <button type="button" data-pt-mode="point" aria-pressed="true" title="Click parts to change them (Ctrl .)">Point</button>
+        <button type="button" data-pt-mode="use" aria-pressed="false" title="Use the site as usual (Ctrl .)">Use</button>
+      </div>
+    </div>
+    <div class="pt-stage" data-pt-stage>
+      <div class="pt-sheet" data-pt-sheet></div>
+      <form class="pt-note" data-pt-note novalidate hidden aria-label="What should change">
+        <div class="pt-note__head">
+          <span class="pt-note__n" data-pt-note-n></span>
+          <span class="pt-note__what" data-pt-note-what></span>
+          <span class="pt-note__file wb-mono" data-pt-note-file hidden></span>
+          <button class="pt-ico" type="button" data-pt-note-close aria-label="Leave this note"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+        </div>
+        <textarea rows="3" maxlength={MAX_NOTE} data-pt-words aria-label="What should change"></textarea>
+        <p class="wb-status" data-pt-note-status role="status"></p>
+        <div class="pt-note__acts">
+          <button class="wb-btn wb-btn--main wb-btn--small" type="submit" data-pt-send>Change it</button>
+          <button class="wb-btn wb-btn--small" type="button" data-pt-more title="Keep this note and point at something else">Add another</button>
+          <span class="pt-note__side">
+            <button class="pt-link" type="button" data-pt-type>Type over</button>
+            <button class="pt-link" type="button" data-pt-wider title="Choose what this part is in">Wider</button>
+          </span>
+        </div>
+      </form>
+      <section class="pt-past" data-pt-past hidden aria-labelledby="pt-past-h">
+        <div class="pt-past__head">
+          <h3 class="wb-card__title" id="pt-past-h">Changes to this site</h3>
+          <button class="pt-ico" type="button" data-pt-past-close aria-label="Close"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+        </div>
+        <p class="wb-fine" data-pt-past-git hidden>Nothing is committed for you. <button class="pt-link" type="button" data-pt-past-review>Review and commit it</button></p>
+        <div class="pt-past__list" data-pt-past-list></div>
+      </section>
+    </div>
+    <div class="pt-dock" data-pt-dock>
+      <p class="pt-dock__line" data-pt-line role="status"></p>
+      <div class="pt-dock__acts" data-pt-acts></div>
+      <div class="pt-dock__side">
+        <button class="pt-link" type="button" data-pt-whole>Whole page</button>
+        <label class="pt-who"><span>By</span><select data-pt-who aria-label="Who makes the changes"><option value="free">Free AI</option><option value="claude">Claude Code</option><option value="claude/sonnet">Claude Code, Sonnet</option><option value="codex">Codex</option></select></label>
+        <button class="wb-btn wb-btn--small" type="button" data-pt-changes aria-expanded="false">Changes</button>
+      </div>
+      <p class="wb-fine pt-dock__free" data-pt-free hidden>The free AI runs on free models in OpenCode, a separate program that is installed here the first time: the companies behind those models see the code it reads. For private code, choose Claude Code or Codex.</p>
+    </div>
   </div>
 </section>
 
@@ -798,6 +889,79 @@ const blocks = Array.from({ length: 96 }, (_, n) => {
   .rc-share__lane { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--a-line); }
   .rc-share__lane pre { margin: 0.6rem 0 0; overflow-x: auto; font-size: 0.75rem; line-height: 1.5; }
   .rc-share__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+
+  /* point: the person's own site, as large as there is room for, with a note beside the part that was clicked */
+  .pt { --pt: #2f7cf6; display: flex; flex-direction: column; }
+  .pt > .wb__in { width: 100%; }
+  .pt-lists { display: grid; gap: 1.25rem; }
+  .pt-lists .wb-empty .wb-btn + .wb-btn { margin-left: 0.5rem; }
+  .pt-starting { display: grid; gap: 0.6rem; padding: 1rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 10px; }
+  .pt-starting pre { max-height: 15rem; margin: 0; padding: 0.75rem; overflow: auto; border: 1px solid var(--a-line); border-radius: 8px; background: var(--a-page); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pt-starting pre:empty { display: none; }
+  .pt-room { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .pt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--a-line); }
+  .pt-bar__site { max-width: 15rem; gap: 0.35rem; padding-left: 0.5rem; }
+  .pt-bar__site span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pt-bar__go { flex: 1 1 14rem; display: flex; align-items: center; gap: 0.1rem; min-width: 0; padding: 0 0.25rem; border: 1px solid var(--color-rule-strong); border-radius: 999px; background: var(--a-card); }
+  .pt-bar__go input { flex: 1; min-width: 0; height: 1.75rem; padding: 0 0.4rem; border: 0; background: none; font-size: 0.8125rem; color: var(--color-ink); }
+  .wb .pt-bar__go input:focus-visible { outline: none; }
+  .pt-bar__go:has(input:focus-visible) { outline: 2px solid var(--color-ink-soft); outline-offset: 1px; }
+  .pt-ico { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--color-ink-soft); cursor: pointer; }
+  .pt-ico:hover { background: var(--a-head); color: var(--color-ink); }
+  .pt-ico .ico, .pt-bar__site .ico { width: 1rem; height: 1rem; }
+  .pt-two { flex: none; display: flex; padding: 2px; border: 1px solid var(--color-rule-strong); border-radius: 999px; }
+  .pt-two button { min-height: 1.55rem; padding: 0 0.75rem; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .pt-two button:hover { color: var(--color-ink); }
+  .pt-two button[aria-pressed="true"] { background: var(--a-head); color: var(--color-ink); }
+  .pt-two--mode button[data-pt-mode="point"][aria-pressed="true"] { background: #1f66d6; color: #fff; }
+  .pt-stage { position: relative; min-height: 0; overflow: hidden; background: var(--a-page); }
+  .pt-stage[data-phone="true"] { background: var(--a-head); }
+  .pt-frame { position: absolute; left: 0; top: 0; border: 0; background: #fff; transform-origin: 0 0; }
+  .pt-stage[data-phone="true"] .pt-frame { border-radius: 22px; box-shadow: 0 0 0 1px var(--color-rule-strong), 0 18px 50px rgb(0 0 0 / 28%); }
+  .pt-note { position: absolute; left: 0; top: 0; z-index: 2; display: grid; gap: 0.55rem; width: min(21rem, calc(100% - 1rem)); padding: 0.7rem; border: 1px solid var(--color-rule-strong); border-radius: 12px; background: var(--a-card); box-shadow: 0 16px 48px rgb(0 0 0 / 34%); }
+  .pt-note__head { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: var(--text-small); }
+  .pt-note__head .pt-ico { margin: -0.2rem -0.2rem -0.2rem auto; }
+  .pt-note__n { flex: none; min-width: 1.3rem; height: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #1f66d6; font-size: 0.75rem; line-height: 1.3rem; text-align: center; color: #fff; }
+  .pt-note__what { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .pt-note__file { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--color-ink-faint); }
+  .pt-note textarea { width: 100%; min-width: 0; padding: 0.55rem 0.7rem; border: 1px solid var(--color-rule-strong); border-radius: 8px; background: var(--a-page); font: inherit; font-size: 0.9375rem; line-height: 1.5; color: var(--color-ink); resize: vertical; }
+  .pt-note textarea::placeholder { color: var(--color-ink-faint); }
+  .pt-note__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+  .pt-note__side { display: flex; gap: 0.15rem; margin-left: auto; }
+  .pt-link { padding: 0.25rem 0.4rem; border: 0; border-radius: 6px; background: none; font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); text-decoration: underline; text-decoration-color: var(--color-rule-strong); text-underline-offset: 0.2em; cursor: pointer; }
+  .pt-link:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+  .pt-dock { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-height: 3.25rem; padding: 0.55rem 0.75rem; border-top: 1px solid var(--a-line); }
+  .pt-dock__line { flex: 1 1 18rem; display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; margin: 0; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); }
+  .pt-dock__line > span:last-child { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .pt-dock__line:is([data-tone="good"], [data-tone="bad"], [data-tone="live"]) { color: var(--color-ink); }
+  .pt-dock__dot { flex: none; align-self: center; display: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+  .pt-dock__line[data-tone="good"] .pt-dock__dot { display: block; background: var(--wb-mark); }
+  .pt-dock__line[data-tone="bad"] .pt-dock__dot { display: block; background: var(--wb-del); }
+  .pt-dock__line[data-tone="live"] .pt-dock__dot { display: block; background: var(--pt); animation: rc-beat 1.2s ease-in-out infinite; }
+  .pt-dock__time { flex: none; color: var(--color-ink-soft); }
+  .pt-dock__acts, .pt-dock__side { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .pt-dock__acts:empty { display: none; }
+  .pt-dock__side { margin-left: auto; }
+  .pt-dock__free { flex: 1 1 100%; }
+  .pt-who { display: flex; align-items: center; gap: 0.4rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .pt-who select { height: 1.85rem; padding: 0 0.5rem; border: 1px solid var(--color-rule-strong); border-radius: 8px; background: var(--a-card); font: inherit; color: var(--color-ink); }
+  .pt-past { position: absolute; inset: 0 0 0 auto; z-index: 3; display: flex; flex-direction: column; gap: 0.75rem; width: min(30rem, 100%); padding: 1rem; overflow-y: auto; border-left: 1px solid var(--a-line); background: var(--a-page); box-shadow: -18px 0 48px rgb(0 0 0 / 22%); }
+  .pt-past__head { display: flex; align-items: center; justify-content: space-between; }
+  .pt-past__list { display: grid; gap: 0.75rem; min-width: 0; }
+  .pt-change { display: grid; gap: 0.45rem; min-width: 0; padding: 0.85rem; background: var(--a-card); border: 1px solid var(--a-line); border-radius: 10px; }
+  .pt-change__title { margin: 0; font-size: 0.9375rem; line-height: 1.45; font-weight: 500; overflow-wrap: anywhere; }
+  .pt-change p { margin: 0; }
+  @media (max-width: 720px) {
+    .pt-room { grid-template-rows: auto minmax(26rem, 1fr) auto; min-height: calc(100dvh - 9rem); }
+    .pt-two--size { display: none; }
+    .pt-bar__site { max-width: 9rem; }
+    .pt-bar__go { order: 3; flex-basis: 100%; }
+    .pt-two--mode { margin-left: auto; }
+    .pt-note { top: auto; bottom: 0.5rem; left: 0.5rem; width: calc(100% - 1rem); }
+    .pt-dock__side { width: 100%; margin-left: 0; }
+    .pt-who { margin-left: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pt-dock__line[data-tone="live"] .pt-dock__dot { animation: none; } }
 
   /* changes */
   .wb-repos { display: flex; flex-wrap: wrap; gap: 0.4rem; }

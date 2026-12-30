@@ -121,6 +121,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Previews docs", href: "/docs/previews/" }, { label: "Project docs", href: "/docs/project/" }],
       },
       {
+        name: "Point",
+        text: "Click a part of the website that runs on your computer, write what should change, and an agent changes the code. Words can be typed over without an agent, and every change can be undone. A free AI is included; Claude Code and Codex work too.",
+        proof: [{ label: "Point docs", href: "/docs/project/#point" }],
+      },
+      {
         name: "Race",
         text: "Give one task to up to four Claude Code or Codex agents at once. Each works in its own copy of the repo, your own check runs on every result, and you keep one. A result can be shared as a page anyone with the link can read.",
         proof: [{ label: "Race docs", href: "/docs/project/#race" }],

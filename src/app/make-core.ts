@@ -38,6 +38,9 @@ export function stageWords(make: Make): string {
   return make.asks.length > 0 ? "Making your change." : "Building it.";
 }
 
+/** Whether the free AI had no room, from what it said. */
+export const freeIsFull = (why: string): boolean => /\b(?:429|rate|limit|quota|overloaded|capacity|busy|unavailable)\b/i.test(why);
+
 /** How it ended, when it did not simply work. */
 export function outcome(make: Make): { text: string; tone: "" | "bad" } | null {
   if (make.status === "done" || make.status === "working") return null;
@@ -45,7 +48,7 @@ export function outcome(make: Make): { text: string; tone: "" | "bad" } | null {
   if (make.status === "stopped") return { text: `${make.note || "You stopped it."}${kept}`, tone: "" };
   if (make.status === "lost") return { text: `${make.note || "The computer stopped while this was being made."}${make.ready ? "" : " Try it again."}`, tone: "bad" };
   const why = make.note || "It did not work.";
-  const busy = make.agent === "free" && /\b(?:429|rate|limit|quota|overloaded|capacity|busy|unavailable)\b/i.test(why);
+  const busy = make.agent === "free" && freeIsFull(why);
   return { text: busy ? `The free AI is very busy right now, or this computer has used its share for today. Try again later, or use Claude Code or Codex with your own account.${kept}` : `It did not work out: ${why}${kept}`, tone: "bad" };
 }
 

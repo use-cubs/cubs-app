@@ -1,17 +1,20 @@
 ---
-/** Docs — Project tools: the ten pages under Project in the app's sidebar (src/components/Workbench.astro). */
+/** Docs — Project tools: the pages under Project in the app's sidebar (src/components/Workbench.astro). */
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import Shot from "../../components/Shot.astro";
 import { brand } from "../../../brand.config";
 import { MAX_LIVE } from "../../lib/workbench/live.ts";
 import { FREE_MODELS, MAX_ONLINE } from "../../lib/workbench/make.ts";
 import { MAKE_MINUTES, MAX_PAGE_BYTES } from "../../lib/workbench/make-programs.ts";
+import { MAX_NOTES } from "../../lib/workbench/point.ts";
+import { KEPT_CHANGES, POINT_MINUTES } from "../../lib/workbench/point-programs.ts";
 import { JOIN_MINUTES, MAX_HELPERS, PLAN_MINUTES, REPAIRS, WORK_MINUTES } from "../../lib/workbench/crew-programs.ts";
 import { CHECK_MINUTES } from "../../lib/workbench/race-programs.ts";
 
 const freeModels = Object.values(FREE_MODELS).join(" and ");
 const toc = [
   { label: "Make", href: "#make" },
+  { label: "Point", href: "#point" },
   { label: "Race", href: "#race" },
   { label: "Crew", href: "#crew" },
   { label: "Live", href: "#live" },
@@ -27,7 +30,7 @@ const toc = [
 <DocsLayout
   heading="Project tools"
   path="/docs/project/"
-  description="Turn an idea into a page with a link, give one task to several agents and keep the best result, let a crew of agents build one goal together, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
+  description="Turn an idea into a page with a link, change your site by clicking on it, give one task to several agents and keep the best result, let a crew of agents build one goal together, let people watch a terminal live, review what an agent changed, connect GitHub, add a Postgres database, use your own domain, save API keys, and see what your computer uses."
   lead="Open a computer and look under Project in the sidebar. These pages do the work around the code: checking it, sending it to GitHub, and putting it online."
   toc={toc}
   next={{ title: "Machine", note: "Sizes, memory, disk, and what they cost.", href: "/docs/machine/" }}
@@ -84,6 +87,59 @@ const toc = [
     The file is yours: <code>~/made/&lt;name&gt;/index.html</code> on your computer. Download it from <em>Browse files</em> and host it
     anywhere. For something with a server or a database, open a terminal and let your agent build it, then use <a href="#domains">Domains</a>.
     Make costs nothing extra on any plan.
+  </p>
+
+  <h2 id="point" class="docs__h2">Point</h2>
+  <p class="docs__p">
+    <em>Point</em> shows the site that runs on your computer and lets you change it where you see it. Click a part, write what should
+    change, and an agent changes the code that part is written in. The site shows the new version a moment later.
+  </p>
+  <div class="docs__preview">
+    <Shot kind="window" src="/shots/docs-point.webp" width={868} height={660} alt="The Point page: a website for an ice cream van fills the window, the ice cream in it has a blue frame with the number 1, and beside it a note says which file it is written in and what should change." caption="One click on the ice cream, and the note already knows its file." />
+  </div>
+  <p class="docs__p">
+    Open <em>Point</em> in the sidebar. It lists the sites that run now and the projects it can start for you, in a terminal of their own and with
+    their packages installed if they are missing. If only one site runs, it opens by itself.
+  </p>
+  <p class="docs__p">
+    Click a part and a note opens beside it. For most sites built with React, Vue, Svelte or Astro it names the file and the line. Where the
+    file is not known, the agent looks for it. <em>Wider</em> takes what the part is in, and <em>Whole page</em> is for wishes that belong to no
+    single part. Press <em>Add another</em> to send up to {MAX_NOTES} notes together. You can go on writing while a change is being made.
+  </p>
+
+  <h3 id="point-words" class="docs__h3 docs__sub">Typing over words</h3>
+  <p class="docs__p">
+    Double-click words on the page, type the new ones and press Enter. Cubs changes them in the code itself, without an agent, and the page has them
+    a moment later. When the same words stand in more than one place, or are put together by the code, an agent does it.
+  </p>
+
+  <h3 id="point-undo" class="docs__h3 docs__sub">Taking it back</h3>
+  <p class="docs__p">
+    Before every change, Cubs keeps the files as they were. <em>Undo</em> brings them back, in any order. If a file was edited again since, only the lines of
+    that change are taken out. If those same lines were edited again, the file stays as it is and Cubs tells you which one. <em>Changes</em> lists the last {KEPT_CHANGES} with every line
+    they touched. Nothing is committed for you: look at it under <a href="#changes">Changes</a> and commit it when you like it.
+  </p>
+  <p class="docs__p">
+    If a change leaves the page with an error, the agent gets it once to repair. An error that the page reports later is shown at the bottom, with a{" "}
+    <em>Fix it</em> button.
+  </p>
+
+  <h3 id="point-use" class="docs__h3 docs__sub">Using the site meanwhile</h3>
+  <p class="docs__p">
+    <em>Use</em> makes the site work as usual, so you can sign in, open a menu or fill in a form, and <em>Point</em> goes back to choosing parts.{" "}
+    <code>Ctrl .</code> switches between the two. <em>Phone</em> shows the site as wide as a phone, and the agent is told which width you looked at.
+  </p>
+  <p class="docs__p">
+    To make this work, Cubs adds a small script to your pages while you look at them here, and only in this window. It is not in your files, not in a{" "}
+    <a href="/docs/previews/">preview</a> you open in a tab, and not on your own domain.
+  </p>
+
+  <h3 id="point-who" class="docs__h3 docs__sub">Who makes the change</h3>
+  <p class="docs__p">
+    The free AI needs no account. It is <a href="#make-ai">the one Make uses</a>, and the companies behind its models see the code it reads, so choose{" "}
+    <em>Claude Code</em> or <em>Codex</em> for private code. They use your own account; sign in to them once in a terminal first. The agent works in the
+    folder of the site, without asking for permission, and is stopped after {POINT_MINUTES} minutes. The work happens on your computer, so you can close the
+    browser. Point costs nothing extra on any plan.
   </p>
 
   <h2 id="race" class="docs__h2">Race</h2>
@@ -185,7 +241,7 @@ const toc = [
 
   <h2 id="live" class="docs__h2">Live</h2>
   <p class="docs__p">
-    <em>Live</em> gives a terminal a link that anyone can open to watch your agent work, without an account. Choose <em>Go live…</em>
+    <em>Live</em> gives a terminal a link that anyone can open to watch your agent work, without an account. Choose <em>Go live…</em>{" "}
     in a terminal's <em>⋯</em> menu, or open <em>Live</em> in the sidebar. Write a title and choose when it should stop by itself: after
     1, 4 or 12 hours. You see exactly what people will see before anything is public. Then press <em>Go live</em> and share the link.
   </p>

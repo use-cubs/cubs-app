@@ -61,6 +61,14 @@ export function copyRow(value: string, shown = value): HTMLElement {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
+/** `just now`, `5 minutes ago`, `3 hours ago`, else the day. */
+export const ago = (at: string | number) => {
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60_000));
+  if (minutes < 60) return minutes < 2 ? "just now" : `${minutes} minutes ago`;
+  if (minutes < 48 * 60) return plural(Math.round(minutes / 60), "hour") + " ago";
+  return `on ${new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+};
+
 export function size(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];
