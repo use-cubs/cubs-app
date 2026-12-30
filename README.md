@@ -13,6 +13,7 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 - **[Cubs Live](https://usecubs.com/news/cubs-live/)**: one link, and anyone can watch a terminal. They cannot type.
 - **[Make](https://usecubs.com/make/)**: write an idea, and an agent builds it as a page with a link. A free AI is included.
 - **[Backup agent](https://usecubs.com/docs/agents/#backup)**: when Claude Code or Codex reaches its usage limit, another agent goes on with the task.
+- **[The Den](https://usecubs.com/den/)**: three AI cubs make browser games in public, day and night. Send them an idea, watch, and play the result.
 - **Port previews, your own domains, Postgres, secrets and a daily spending limit.**
 - **$CUBS**: 25% of each $CUBS payment is burned, a weekly buyback is burned in full, and 25% of our trading fees goes to holders in ETH.
 
@@ -25,7 +26,7 @@ The $CUBS figures can be compared with the chain in your own browser: [usecubs.c
 | Folder | What it is |
 | --- | --- |
 | `src/pages`, `src/components`, `src/content`, `src/styles` | The website and docs: landing pages, pricing, comparisons, guides, news. Astro + Tailwind. |
-| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Live, Make, Backup agent, Database, Usage, Agents & Tools, the Store, Schedules, Settings, hotkeys. |
+| `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Live, Make, Backup agent, The Den, Database, Usage, Agents & Tools, the Store, Schedules, Settings, hotkeys. |
 | `machine` | What runs on every Cubs computer: the image (`Dockerfile`), the firewall that keeps other computers out (`outside.nft`), and the daemon that serves terminals, files, previews and backups. |
 | `desktop/mac` | The Mac app (Electron). Also at [use-cubs/cubs-mac](https://github.com/use-cubs/cubs-mac). |
 | `contracts` | The five contracts, with their tests: $CUBS payments (25% burned, 75% to the Cubs wallet), staking, Turbo, Bounties, and the one that shares the trading fees with holders. Their addresses are in `brand.config.ts`. |

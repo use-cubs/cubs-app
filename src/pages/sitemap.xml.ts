@@ -35,6 +35,7 @@ export async function allPaths(): Promise<string[]> {
     "/guides/",
     "/news/",
     "/make/",
+    "/den/",
     "/store/",
     "/store/by/cubs/",
     ...(brand.token.contract ? ["/token/"] : []),

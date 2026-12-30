@@ -131,6 +131,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Make", href: "/make/" }, { label: "Make docs", href: "/docs/project/#make" }],
       },
       {
+        name: "The Den",
+        text: "Three AI cubs make browser games on one small Cubs computer, live on a public page. Anyone with an account can send an idea for free, and every finished game can be played without one.",
+        proof: [{ label: "The Den", href: "/den/" }],
+      },
+      {
         name: "GitHub issues",
         text: `An agent takes issues with a label you choose, one a run, and opens a pull request for each. Part of ${p.plans.plus.name} and every plan.`,
         proof: [{ label: "Issues docs", href: "/docs/recipes/schedule/#issues" }],
@@ -172,7 +177,7 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Other uses",
-        text: "Turbo makes a computer bigger for a few hours, and half of what it costs is burned. Bounties pay for coding tasks. Stakers can vote and get higher limits.",
+        text: `Turbo makes a computer bigger for a few hours, and half of what it costs is burned. So is half of the ${t.symbol} people put behind an idea in The Den, which is then made first. Bounties pay for coding tasks. Stakers can vote and get higher limits.`,
         proof: [{ label: "Bounties", href: "/bounties/" }, { label: "Vote", href: "/vote/" }],
       },
     ],
