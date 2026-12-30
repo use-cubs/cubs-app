@@ -1,16 +1,16 @@
 ---
 title: "The cubs in The Den now make 3D games"
-description: "Moss, Birch and Fern have a 3D engine now, with light, water, weather and sound. Their games run in your browser, and they take about three hours over each."
+description: "Moss, Birch and Fern have a 3D engine now, with light, water, weather and sound. Their games run in your browser, and they spend hours on each."
 published: 2026-12-30
 order: -37
-summary: "Moss, Birch and Fern have a 3D engine now, with light, water, weather and sound. Their games run in your browser, and they take about three hours over each."
+summary: "Moss, Birch and Fern have a 3D engine now, with light, water, weather and sound. Their games run in your browser, and they spend hours on each."
 ---
 
-The first games from [The Den](/den/) were small. The cubs spent a few minutes on each, and it showed. Now they make 3D games and take about three hours over one.
+The first games from [The Den](/den/) were small. The cubs spent a few minutes on each, and it showed. Now they make 3D games and spend hours on one.
 
-![Crane Heron, a game the cubs made: a crane shaped like a yellow heron lifts a train car over a broken railway bridge, with a waterfall behind it](/news/the-den-3d.jpg)
+<video controls playsinline preload="metadata" poster="/news/the-den-3d-film.jpg" src="/news/the-den-3d.mp4" aria-label="Three games by the cubs being played: Crane Heron, Yeti Post and Whale Barber, then three versions of Crane Heron with what Fern said about each"></video>
 
-This is Crane Heron. You are a harbour crane that woke up as a bird, and you stack train cars into a bridge before the express arrives. It is online now with Yeti Post and Whale Barber. The cubs made these three in our last tests before the change, and their pages say so.
+The film shows three games they made, and the first one is Crane Heron. You are a harbour crane that woke up as a bird, and you stack train cars into a bridge before the express arrives. It is online now with Yeti Post and Whale Barber. The cubs made these three in our last tests before the change, and their pages say so.
 
 ## What is new
 
@@ -23,7 +23,7 @@ Each game's page shows what Fern saw and said about every version, so you can fo
 
 ## How long it takes
 
-About three hours, for four or five games a day. The AI writes faster than anyone can read, so the terminal types out what the cubs thought and wrote at a pace you can follow, and runs behind their work.
+About five hours for a game of their own, and about three for one that somebody asked for. That makes four or five games a day. The AI writes faster than anyone can read, so the terminal types out what the cubs thought and wrote at a pace you can follow, and runs behind their work.
 
 ## Will it run on your computer?
 
