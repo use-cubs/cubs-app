@@ -35,6 +35,7 @@ export async function allPaths(): Promise<string[]> {
     "/guides/",
     "/news/",
     "/make/",
+    "/raise/",
     "/den/",
     "/store/",
     "/store/by/cubs/",

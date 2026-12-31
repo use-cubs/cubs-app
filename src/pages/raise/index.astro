@@ -1,0 +1,247 @@
+---
+/**
+ * /raise/: what Raise a Cub is, with a cub to choose and name, and the cubs people raise.
+ *
+ * The one somebody chooses is kept in this browser and waits on the Raise page of their computer (src/app/cub-kept.ts).
+ */
+import "../../styles/cub.css";
+import Layout from "../../layouts/Layout.astro";
+import { brand, priceFor } from "../../../brand.config";
+import { cubSvg, looksOf, MAX_SEED, type Age } from "../../app/cub-figure.ts";
+import { cubRoom, FOOD_IDS, foodSvg } from "../../app/cub-room.ts";
+import { AGES, doing, FOODS, intro, NATURES } from "../../app/cub-words.ts";
+import { getRuntime } from "../../lib/billing/runtime.ts";
+import { listCubs, NAME_MAX, raiseTotals } from "../../lib/raise/raise.ts";
+
+export const prerender = false;
+
+const { pool } = getRuntime(), PAGE = 12;
+const from = Math.max(0, Math.min(50, Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10) - 1 || 0));
+const [cubs, totals] = pool ? await Promise.all([listCubs(pool, { limit: PAGE + 1, skip: from * PAGE }), raiseTotals(pool)]) : [[], { cubs: 0, things: 0, plays: 0, tokens: 0 }];
+Astro.response.headers.set("Cache-Control", "no-store");
+const seed = Math.floor(Math.random() * MAX_SEED);
+const p = brand.pricing, r = brand.raise, t = brand.token, count = (n: number) => n.toLocaleString("en-US");
+const hour = priceFor(p.vcpuMin).runningHour;
+const eats = {
+  berries: "Something to do, something that makes it hard, and a way to do better next time.",
+  honey: "A scene that moves, a picture you can touch, an instrument. No goal and no score.",
+  fish: "One everyday job, done well. The kind of thing you open again.",
+  mushroom: "Nobody knows. Not even whoever raises it.",
+} as const;
+const life = [
+  { title: "It finds its own way", text: `It finds a meal a day by itself, ${r.finds.holder} with ${count(t.holderTokens)} ${t.symbol} staked and ${r.finds.whale} with ${count(t.whaleTokens)}. After each one it makes something, without anyone telling it what.` },
+  { title: "Anyone can feed it", text: `Every cub has a page of its own. Whoever opens it can give it a meal for ${count(r.mealTokens)} ${t.symbol}. Half is burned for good, half becomes credit for whoever raises it.` },
+  { title: "You raise it", text: "Teach it what you like and what to leave out. It reads your lessons, and its own notes, before everything it makes." },
+  { title: "It sleeps when the bowl is empty", text: "It turns your computer on for a meal and off again afterwards, so you pay for minutes and not for the day." },
+];
+const know = [
+  { q: "What does it cost?", a: `Raising a cub is part of every ${brand.name} computer, at no extra charge. The smallest computer costs $${hour.toFixed(3)} an hour while it runs, and a meal takes about ten minutes of that. New here, your first day can be free.`, link: { label: "Prices", href: "/pricing/" } },
+  { q: "Which AI does it think with?", a: "The free AI needs no account or key: it is a free model offered through OpenCode, so it can be busy at times. Claude Code and Codex work too, signed in on your computer. If others are going to feed your cub, sign them in with an API key rather than a personal plan." },
+  { q: "What can visitors do to it?", a: "Choose a food. That is all they can say to it. They cannot write to it, and nothing they do reaches your files." },
+  { q: "Who can see what it makes?", a: "Anyone with the link to its page, after an AI has checked that it is fit for everyone. You can take down anything you do not like, or keep the whole page closed." },
+  { q: "What does it make?", a: "Whatever fits in one web page. It cannot take payments, load anything from the internet or send anything anywhere, and it runs in a locked frame. Each one is an ordinary index.html on your computer, and it is yours." },
+  { q: `What happens to the ${t.symbol}?`, a: `They go to a contract that nobody owns, not even us, and that burns half of what it gets. What the other half was worth when the payment was opened is added to the credit of whoever raises the cub. A meal is a gift, so it cannot be taken back.` },
+];
+---
+
+<Layout
+  title={`Raise a cub — an AI that makes things when you feed it | ${brand.name}`}
+  description="Choose a cub, name it and take it home to your own cloud computer. Feed it, and it decides by itself what to make: a game, a picture, a tool, a surprise."
+  path="/raise/"
+  header="light"
+>
+  <div class="ra" data-ra data-seed={seed} style={`--fur:${looksOf(seed).coat.fur}`}>
+    <header class="ra-head">
+      <div class="ra-say">
+        <h1>Raise a cub</h1>
+        <p class="ra-lede">It lives on your {brand.name} computer. Feed it, and it decides by itself what to make: a game, a picture, a tool, a surprise.</p>
+        <form class="ra-form" data-ra-form novalidate>
+          <label class="ra-name"><span>What is it called?</span><input type="text" maxlength={NAME_MAX} autocomplete="off" spellcheck="false" placeholder="Pip" data-ra-name /></label>
+          <fieldset class="cub-like">
+            <legend>What is it like?</legend>
+            {Object.entries(NATURES).map(([id, name], index) => <label><input type="radio" name="nature" value={id} checked={index === 0} /><span>{name}</span></label>)}
+          </fieldset>
+          <div class="ra-go">
+            <button class="btn btn--lg" type="submit">Take it home</button>
+            <p class="ra-hint" data-ra-hint role="status"><span data-ra-free hidden>New here? Your first day can be free.</span></p>
+          </div>
+        </form>
+      </div>
+      <figure class="ra-room">
+        <div class="ra-home is-idle" data-ra-home>
+          <svg class="room" viewBox="60 60 880 1000" role="img" aria-label="A newborn cub in its empty room" set:html={cubRoom({ seed, age: 0, made: 0, hung: [] })} />
+        </div>
+        <button class="btn btn--quiet ra-other" type="button" data-ra-other>Another one</button>
+      </figure>
+    </header>
+
+    <section class="ra-eats" aria-labelledby="ra-eats">
+      <h2 id="ra-eats">It makes what it eats</h2>
+      <ul role="list">
+        {FOOD_IDS.map((food) => (
+          <li><Fragment set:html={foodSvg(food)} /><h3>{FOODS[food].name}</h3><p class="ra-makes">It makes {FOODS[food].makes}.</p><p>{eats[food]}</p></li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="ra-grows" aria-labelledby="ra-grows">
+      <h2 id="ra-grows">It grows up by making things</h2>
+      <p class="ra-sub">An older cub takes its time and tries more. Its room fills up too: a lamp, books, a telescope, and its newest pictures on the wall.</p>
+      <ol role="list" data-ra-ages>
+        {AGES.map((age, index) => (
+          <li><span class="ra-fig" data-ra-age={index}><Fragment set:html={cubSvg(seed, index as Age)} /></span><b>{age.name}</b><span>{age.from === 0 ? "on the first day" : `after ${age.from} things`}</span></li>
+        ))}
+      </ol>
+    </section>
+
+    {cubs.length > 0 && (
+      <section class="ra-all" id="cubs" aria-labelledby="ra-all">
+        <h2 id="ra-all">Cubs people raise</h2>
+        <p class="ra-sub">{count(totals.things)} {totals.things === 1 ? "thing" : "things"} made so far, opened {count(totals.plays)} {totals.plays === 1 ? "time" : "times"}.{totals.tokens > 0 && ` ${count(totals.tokens)} ${t.symbol} spent on food, half of it burned.`}</p>
+        <ul role="list">
+          {cubs.slice(0, PAGE).map((cub) => (
+            <li>
+              <a class="ra-card" href={cub.path}>
+                <span class="ra-pic"><img src={`${cub.path}room.jpg?v=${cub.made}`} alt="" width="528" height="600" loading="lazy" decoding="async" /></span>
+                <span class="ra-card__t">{cub.name}{cub.state.is === "making" && <span class="ra-lamp" aria-hidden="true"></span>}</span>
+                <span class="ra-card__l">{intro(cub)}</span>
+                <span class="ra-card__m">{doing(cub.name, cub.state, null, null)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        {(from > 0 || cubs.length > PAGE) && (
+          <p class="ra-pages">
+            {from > 0 && <a href={from === 1 ? "/raise/#cubs" : `/raise/?page=${from}#cubs`}>Back</a>}
+            {cubs.length > PAGE && <a href={`/raise/?page=${from + 2}#cubs`}>More cubs</a>}
+          </p>
+        )}
+      </section>
+    )}
+
+    <section class="ra-life" aria-labelledby="ra-life">
+      <h2 id="ra-life">A day in its life</h2>
+      <ul role="list">
+        {life.map((item) => <li><h3>{item.title}</h3><p>{item.text}</p></li>)}
+      </ul>
+    </section>
+
+    <section class="ra-know" aria-labelledby="ra-know">
+      <h2 id="ra-know">Good to know</h2>
+      <dl>
+        {know.map((item) => (
+          <div><dt>{item.q}</dt><dd>{item.a}{item.link && <> <a href={item.link.href}>{item.link.label}</a></>}</dd></div>
+        ))}
+      </dl>
+      <p class="ra-more">Everything about how it works is in the <a href="/docs/project/#raise">docs</a>.</p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { cubSvg, looksOf, type Age } from "../../app/cub-figure";
+  import { CubHome, type AtHome } from "../../app/cub-home";
+  import { anySeed, keepCub, keptCub } from "../../app/cub-kept";
+  import { NATURES, type Nature } from "../../app/cub-words";
+
+  const root = document.querySelector<HTMLElement>("[data-ra]")!, at = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-ra-${name}]`)!;
+  const form = at<HTMLFormElement>("form"), name = at<HTMLInputElement>("name"), hint = at("hint");
+  const newborn = (seed: number): AtHome => ({ seed, age: 0, made: 0, state: { is: "soon" }, pantry: {}, things: [] });
+  let seed = Number(root.dataset.seed);
+  const home = new CubHome(at("home"), newborn(seed));
+  const show = (next: number): void => {
+    seed = next;
+    root.style.setProperty("--fur", looksOf(seed).coat.fur);
+    home.show(newborn(seed));
+    for (const age of root.querySelectorAll<HTMLElement>("[data-ra-age]")) age.innerHTML = cubSvg(seed, Number(age.dataset.raAge) as Age);
+  };
+  at("other").addEventListener("click", () => { show(anySeed()); home.glad(1000); });
+
+  /* They were here before, and came back without signing in. */
+  const kept = keptCub();
+  if (kept) {
+    show(kept.seed);
+    name.value = kept.name;
+    form.querySelector<HTMLInputElement>(`input[value="${kept.nature}"]`)!.checked = true;
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const called = name.value.trim();
+    if (called === "") { hint.textContent = "Give it a name first."; return name.focus(); }
+    const nature = String(new FormData(form).get("nature")) as Nature;
+    keepCub({ seed, name: called, nature: nature in NATURES ? nature : "curious" });
+    location.assign("/app/");
+  });
+  void fetch("/api/free").then((r) => (r.ok ? r.json() : null)).then((free) => { const line = root.querySelector<HTMLElement>("[data-ra-free]"); if (line && free?.ok && free.state === "open") line.hidden = false; }).catch(() => undefined);
+</script>
+
+<style>
+  .ra { width: min(100% - 2.5rem, var(--measure-wide)); margin-inline: auto; padding-bottom: clamp(3.5rem, 8vw, 6rem); }
+  .ra h2 { margin: 0; font-size: var(--text-h1); font-weight: 500; letter-spacing: var(--track-heading); line-height: 1.15; }
+  .ra h3 { margin: 0; font-size: 1.125rem; font-weight: 500; letter-spacing: -0.01em; }
+  .ra section { margin-top: clamp(4rem, 9vw, 7rem); scroll-margin-top: 5rem; }
+  .ra ul, .ra ol { margin: 1.75rem 0 0; padding: 0; list-style: none; }
+  .ra section p { line-height: 1.55; color: var(--color-ink-soft); }
+  .ra-sub { margin: 0.7rem 0 0; max-width: 60ch; }
+
+  .ra-head { display: grid; gap: 2rem; padding-block: clamp(2rem, 5vw, 3.5rem) 0; }
+  .ra-head h1 { margin: 0; font-size: clamp(3.25rem, 8.4vw, 6.25rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.055em; }
+  .ra-lede { margin: 1.35rem 0 0; max-width: 34ch; font-size: clamp(1.125rem, 1.7vw, 1.3125rem); line-height: 1.45; color: var(--color-ink-soft); }
+  .ra-form { max-width: 30rem; margin-top: 2rem; }
+  .ra-name { display: grid; gap: 0.5rem; }
+  .ra-name span { font-size: var(--text-small); color: var(--color-ink-soft); }
+  .ra-name input { width: 100%; padding: 0.7rem 1rem 0.75rem; border: 1px solid var(--color-rule-strong); border-radius: 12px; background: var(--color-raised); color: var(--color-ink); font: inherit; font-size: 1.25rem; letter-spacing: -0.01em; }
+  .ra-name input:focus { outline: none; border-color: var(--fur); }
+  .ra-name input::placeholder { color: var(--color-ink-faint); opacity: 1; }
+  .ra-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.1rem; margin-top: 1.75rem; }
+  .ra-hint { margin: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .ra-room { margin: 0; display: grid; justify-items: center; }
+  .ra-home { width: min(100%, 34rem); }
+  .ra-other { margin-top: 0.25rem; }
+
+  .ra-eats ul { display: grid; gap: 2.25rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .ra-eats :global(.food) { width: 5.5rem; height: 5.5rem; margin: 0 0 0.9rem -0.35rem; transition: transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+  .ra-eats li:hover :global(.food) { transform: translateY(-4px) rotate(-6deg); }
+  .ra-eats p { margin: 0.45rem 0 0; max-width: 34ch; }
+  .ra-eats .ra-makes { margin-top: 0.2rem; color: var(--color-ink); }
+
+  .ra-grows ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: 1rem clamp(0.75rem, 3vw, 2.5rem); border-bottom: 1px solid var(--color-rule); padding-bottom: 1.5rem; }
+  .ra-grows li { display: grid; gap: 0.15rem; justify-items: center; text-align: center; }
+  .ra-fig { width: 100%; margin-bottom: 0.9rem; }
+  .ra-grows li:nth-child(1) .ra-fig { width: 52%; }
+  .ra-grows li:nth-child(2) .ra-fig { width: 64%; }
+  .ra-grows li:nth-child(3) .ra-fig { width: 78%; }
+  .ra-grows li:nth-child(4) .ra-fig { width: 90%; }
+  .ra-grows b { font-weight: 500; }
+  .ra-grows li > span:last-child { font-size: var(--text-small); color: var(--color-ink-soft); }
+
+  .ra-all ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 2.5rem 1.5rem; }
+  .ra-card { display: grid; gap: 0.25rem; color: var(--color-ink); text-decoration: none; }
+  .ra-pic { overflow: hidden; margin-bottom: 0.6rem; border-radius: 16px; background: #171615; }
+  .ra-pic img { display: block; width: 100%; height: auto; transition: scale 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ra-card:hover img { scale: 1.03; }
+  .ra-card__t { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  .ra-lamp { display: inline-block; width: 0.5rem; height: 0.5rem; margin-left: 0.5rem; border-radius: 50%; background: var(--color-lamp-live); vertical-align: 0.15em; }
+  .ra-card__l { line-height: 1.45; color: var(--color-ink-soft); }
+  .ra-card__m { font-size: var(--text-small); line-height: 1.45; color: var(--color-ink-faint); }
+  .ra a:focus-visible, .ra button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .ra-pages { display: flex; gap: 1.5rem; margin: 2rem 0 0; }
+  .ra-pages a, .ra-know a { color: var(--color-ink); }
+
+  .ra-life ul { display: grid; gap: 1.75rem 3rem; }
+  .ra-life li { padding-top: 1.1rem; border-top: 1px solid var(--color-rule); }
+  .ra-life p { margin: 0.45rem 0 0; max-width: 52ch; }
+  .ra-know dl { margin: 1.25rem 0 0; }
+  .ra-know dl > div { display: grid; gap: 0.4rem; padding: 1.15rem 0; border-top: 1px solid var(--color-rule); }
+  .ra-know dt { font-weight: 500; }
+  .ra-know dd { margin: 0; max-width: 64ch; line-height: 1.6; color: var(--color-ink-soft); }
+  .ra section .ra-more { margin: 0; padding-top: 1.15rem; border-top: 1px solid var(--color-rule); font-size: var(--text-small); }
+
+  @media (max-width: 34rem) { .ra-grows ol { gap: 0.6rem 0.35rem; } .ra-grows b { font-size: var(--text-small); line-height: 1.3; } .ra-grows li > span:last-child { font-size: var(--text-micro); } }
+  @media (prefers-reduced-motion: reduce) { .ra-pic img, .ra-eats :global(.food) { transition: none; } }
+  @media (min-width: 44rem) { .ra-life ul { grid-template-columns: 1fr 1fr; } .ra-know dl > div { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2rem; } }
+  @media (min-width: 60rem) {
+    .ra-head { grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); align-items: center; gap: clamp(2rem, 5vw, 4.5rem); min-height: min(46rem, calc(100vh - 5rem)); }
+    .ra-home { width: min(100%, 34rem, calc((100vh - 12rem) * 0.88)); }
+  }
+</style>

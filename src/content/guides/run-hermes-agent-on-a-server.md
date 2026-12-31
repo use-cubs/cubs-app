@@ -19,13 +19,13 @@ faq:
     a: "In `$HERMES_HOME/.env`, separate from `config.yaml`, which holds settings and never secrets. Back up both, keep the backup private, and `chmod 600` the file: it holds provider keys and platform bot tokens. On a shared machine, check who else can read your home directory before you add a key."
 sources:
   - label: "Hermes Agent — installation"
-    url: "https://hermes-agent.nousresearch.com/docs/getting-started/installation"
+    url: "https://hermesagent.com/docs/getting-started/installation"
   - label: "Hermes Agent — messaging gateway"
-    url: "https://hermes-agent.nousresearch.com/docs/user-guide/messaging"
+    url: "https://hermesagent.com/docs/user-guide/messaging"
   - label: "Hermes Agent — Telegram setup"
-    url: "https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram"
+    url: "https://hermesagent.com/docs/user-guide/messaging/telegram"
   - label: "Hermes Agent — security"
-    url: "https://hermes-agent.nousresearch.com/docs/user-guide/security"
+    url: "https://hermesagent.com/docs/user-guide/security"
 ---
 
 A chat agent on your laptop answers while the lid is open. On a server it answers at 2am and can run a job while you sleep, which is the whole point and also the whole risk: a process with shell access that nobody is watching needs a supervisor, a lock on the door, and a backup.
@@ -34,7 +34,7 @@ A chat agent on your laptop answers while the lid is open. On a server it answer
 
 ```bash
 # Official installer: bootstraps the package manager, Python and the launcher
-curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+curl -fsSL https://hermesagent.com/install.sh | bash
 
 # Reload the shell so `hermes` is on PATH
 source ~/.bashrc

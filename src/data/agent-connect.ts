@@ -469,15 +469,15 @@ export const AGENT_CONNECT: Record<string, AgentConnect> = {
     ],
   },
   "antigravity-cli": {
-    source: "https://antigravity.google/docs/cli",
+    source: "https://antigravity.google/docs/business/authentication/",
     methods: [
       {
         id: "google",
         title: "Google account",
         detail: "agy asks you to sign in when it starts",
         kind: "account",
-        steps: [START("Antigravity CLI"), "Sign in with your Google account and choose how to set up the workspace."],
-        mention: "Sign in and choose how you want to set up your workspace",
+        steps: [START("Antigravity CLI"), "Select Continue with Google and sign in with your Google account."],
+        mention: "Run agy and select Continue with Google",
       },
     ],
   },

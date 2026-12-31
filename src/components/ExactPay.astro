@@ -1,0 +1,59 @@
+---
+/**
+ * The dialog for an exact amount of $CUBS (src/app/exact-pay.ts). What a page asks before that, such as how many, goes in the slot and is
+ * its first step. The slot "head" stays above every step.
+ */
+import { brand } from "../../brand.config";
+
+interface Props { id: string; title: string; back: string }
+const { id, title, back } = Astro.props;
+const t = brand.token;
+---
+
+<dialog class="xp" id={id} data-token={t.contract} data-decimals={t.decimals} data-rpc={t.rpc} data-explorer={t.explorer} aria-labelledby={`${id}-h`}>
+  <div class="xp-in">
+    <header>
+      <h2 id={`${id}-h`}>{title}</h2>
+      <button class="xp-act" type="button" data-pay-close>Close</button>
+    </header>
+    <slot name="head" />
+    <div data-pay-step="pick"><slot /></div>
+    <div data-pay-step="pay" hidden>
+      <p class="xp-k">Send exactly this, <span data-pay-worth></span></p>
+      <div class="xp-v"><span class="mono" data-pay-exact></span><button class="xp-act xp-act--line" type="button" data-pay-copy="exact">Copy</button></div>
+      <p class="xp-k">To this contract on Robinhood Chain</p>
+      <div class="xp-v"><span class="mono" data-pay-address></span><button class="xp-act xp-act--line" type="button" data-pay-copy="address">Copy</button></div>
+      <p class="xp-fine">The digits after the point tell us it is yours, so send all of them, in one transfer from your own wallet. Nothing sent there can be taken back. Time left: <span class="mono" data-pay-left></span></p>
+      <button class="btn" type="button" data-pay-wallet>Pay with this browser's wallet</button>
+    </div>
+    <div data-pay-step="paid" hidden>
+      <p class="xp-ok">It arrived.</p>
+      <p class="xp-fine" data-pay-done></p>
+      <p class="xp-fine"><a data-pay-tx target="_blank" rel="noopener">The transaction</a></p>
+      <button class="btn" type="button" data-pay-close>{back}</button>
+    </div>
+    <p class="xp-said" data-pay-said role="status"></p>
+  </div>
+</dialog>
+
+<style>
+  .xp { width: min(100% - 1.5rem, 30rem); max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--color-rule-strong); border-radius: 16px; background: var(--color-raised); color: var(--color-ink); }
+  .xp::backdrop { background: rgb(0 0 0 / 62%); }
+  .xp-in { padding: 1.35rem 1.4rem 1.5rem; }
+  .xp header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .xp h2 { margin: 0; font-size: 1.25rem; font-weight: 500; letter-spacing: -0.015em; }
+  .xp a { color: var(--color-ink); }
+  .xp :is(button, a):focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .xp-act { flex: none; padding: 0.4rem 0.7rem; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--color-ink-soft); font: inherit; font-size: var(--text-small); white-space: nowrap; cursor: pointer; }
+  .xp-act:hover { background: rgb(255 255 255 / 7%); color: var(--color-ink); }
+  .xp-act--line { border-color: var(--color-rule-strong); color: var(--color-ink); }
+  .xp-fine { margin: 0.9rem 0 0; font-size: var(--text-small); line-height: 1.55; color: var(--color-ink-soft); }
+  .xp .btn { width: 100%; margin-top: 1.25rem; justify-content: center; }
+  .xp .btn[hidden], .xp [data-pay-step][hidden] { display: none; }
+  .xp-k { margin: 1rem 0 0.35rem; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .xp-v { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.65rem 0.65rem 0.95rem; border: 1px solid var(--color-rule-strong); border-radius: 10px; }
+  .xp-v .mono { min-width: 0; overflow-wrap: anywhere; font-size: 0.875rem; }
+  .xp-ok { margin: 1rem 0 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+  .xp-said { margin: 0.9rem 0 0; font-size: var(--text-small); line-height: 1.5; }
+  .xp-said:empty { display: none; }
+</style>

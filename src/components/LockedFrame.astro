@@ -1,0 +1,72 @@
+---
+/**
+ * A page that a stranger made, running in the locked frame of src/app/made-frame.ts, with what goes with it: start over, full screen, and
+ * passing the link on. `src` answers with the page as text. `post` is what a post on X starts with.
+ */
+interface Props { src: string; title: string; post: string; url: string }
+const { src, title, post, url } = Astro.props;
+---
+
+<figure class="mp-frame" data-src={src} data-title={title}>
+  <div class="mp-view" data-mp-view><p class="mp-wait" data-mp-wait role="status">Opening…</p></div>
+  <div class="mp-bar">
+    <button class="mp-act" type="button" data-mp-restart>Start over</button>
+    <button class="mp-act" type="button" data-mp-full>Full screen</button>
+    <span class="mp-gap"></span>
+    <button class="mp-act" type="button" data-mp-copy>Copy link</button>
+    <a class="mp-act" href={`https://x.com/intent/post?text=${encodeURIComponent(`${post}\n`)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener">Post on X</a>
+  </div>
+</figure>
+
+<script>
+  import { copyText } from "../app/clipboard";
+  import { play, type Player } from "../app/made-frame";
+
+  for (const frame of document.querySelectorAll<HTMLElement>("figure.mp-frame")) {
+    const at = <T extends HTMLElement>(name: string) => frame.querySelector<T>(`[data-mp-${name}]`)!;
+    const view = at("view"), wait = at("wait"), full = at<HTMLButtonElement>("full"), copy = at<HTMLButtonElement>("copy"), restart = at<HTMLButtonElement>("restart");
+    let player: Player | null = null;
+    const open = async (): Promise<void> => {
+      const got = await fetch(frame.dataset.src!).catch(() => null);
+      if (!got?.ok) { wait.textContent = "It could not be opened. Reload the page to try again."; return; }
+      const html = await got.text();
+      wait.remove();
+      player = play(view, html, frame.dataset.title ?? "");
+    };
+    void open();
+    restart.addEventListener("click", () => player?.restart());
+    copy.addEventListener("click", async () => {
+      copy.textContent = await copyText(location.origin + location.pathname).then(() => "Copied", () => "Copy it from the address bar");
+      setTimeout(() => (copy.textContent = "Copy link"), 2000);
+    });
+
+    /* A phone may have no full screen for anything but a film, so there the frame covers the page instead. */
+    const cover = (on: boolean): void => {
+      frame.classList.toggle("is-full", on);
+      document.documentElement.style.overflow = on ? "hidden" : "";
+      full.textContent = on ? "Exit full screen" : "Full screen";
+    };
+    full.addEventListener("click", () => {
+      if (document.fullscreenElement) return void document.exitFullscreen();
+      if (document.fullscreenEnabled) return void frame.requestFullscreen().catch(() => cover(true));
+      cover(!frame.classList.contains("is-full"));
+    });
+    document.addEventListener("fullscreenchange", () => cover(document.fullscreenElement === frame));
+    addEventListener("keydown", (event) => { if (event.key === "Escape" && frame.classList.contains("is-full")) cover(false); });
+  }
+</script>
+
+<style>
+  .mp-frame { display: flex; flex-direction: column; margin: 0; overflow: hidden; border: 1px solid var(--color-rule-strong); border-radius: 12px; background: #171615; }
+  .mp-view { position: relative; flex: none; height: min(72vh, 46rem); min-height: 22rem; }
+  .mp-view :global(iframe) { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+  .mp-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1.5rem; text-align: center; color: #cfcac5; }
+  .mp-bar { display: flex; flex-wrap: wrap; align-items: center; padding: 0.3rem 0.4rem; border-top: 1px solid rgb(255 255 255 / 9%); }
+  .mp-gap { flex: 1; }
+  .mp-act { padding: 0.45rem 0.7rem; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: var(--text-small); color: #cfcac5; text-decoration: none; white-space: nowrap; cursor: pointer; }
+  .mp-act:hover { background: rgb(255 255 255 / 8%); color: #fff; }
+  .mp-act:focus-visible { outline: 2px solid #cfcac5; outline-offset: -2px; }
+  .mp-frame:fullscreen, .mp-frame.is-full { border: 0; border-radius: 0; }
+  .mp-frame.is-full:not(:fullscreen) { position: fixed; inset: 0; z-index: 1000; }
+  .mp-frame:fullscreen .mp-view, .mp-frame.is-full .mp-view { flex: 1; height: auto; min-height: 0; }
+</style>

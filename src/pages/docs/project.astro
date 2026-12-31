@@ -10,10 +10,14 @@ import { MAX_NOTES } from "../../lib/workbench/point.ts";
 import { KEPT_CHANGES, POINT_MINUTES } from "../../lib/workbench/point-programs.ts";
 import { JOIN_MINUTES, MAX_HELPERS, PLAN_MINUTES, REPAIRS, WORK_MINUTES } from "../../lib/workbench/crew-programs.ts";
 import { CHECK_MINUTES } from "../../lib/workbench/race-programs.ts";
+import { AGES, FOODS } from "../../app/cub-words.ts";
+import { LESSONS, LOOKED_AFTER_DAYS, MOST_A_DAY, NOTES } from "../../lib/raise/raise.ts";
 
 const freeModels = Object.values(FREE_MODELS).join(" and ");
+const { raise: r, token: t } = brand, count = (n: number) => n.toLocaleString("en-US");
 const toc = [
   { label: "Make", href: "#make" },
+  { label: "Raise a cub", href: "#raise" },
   { label: "Point", href: "#point" },
   { label: "Race", href: "#race" },
   { label: "Crew", href: "#crew" },
@@ -87,6 +91,61 @@ const toc = [
     The file is yours: <code>~/made/&lt;name&gt;/index.html</code> on your computer. Download it from <em>Browse files</em> and host it
     anywhere. For something with a server or a database, open a terminal and let your agent build it, then use <a href="#domains">Domains</a>.
     Make costs nothing extra on any plan.
+  </p>
+
+  <h2 id="raise" class="docs__h2">Raise a cub</h2>
+  <p class="docs__p">
+    A <a href="/raise/">cub</a> is an AI that lives on your computer and decides by itself what to make. Open <em>Raise a cub</em> in the sidebar, choose
+    how it looks and what it is like, give it a name, and press <em>Take it home</em>. It brings {r.born} meals and starts right away.
+  </p>
+  <p class="docs__p">
+    It makes one thing for every meal, and what it feels like making depends on the food:
+  </p>
+  <ul class="docs__points">
+    {Object.values(FOODS).map((food) => <li><strong>{food.name}</strong>: {food.makes}.</li>)}
+  </ul>
+  <p class="docs__p">
+    It grows up by making things. {AGES[0].name} at first, it is a {AGES[1].name.toLowerCase()} after {AGES[1].from} things, a {AGES[2].name.toLowerCase()} after {AGES[2].from}, a {AGES[3].name.toLowerCase()} after {AGES[3].from} and
+    an {AGES[4].name.toLowerCase()} after {AGES[4].from}. The older it is, the more time it takes and the bigger the things it tries. Now and then it goes back to what
+    people opened most and makes that better.
+  </p>
+
+  <h3 id="raise-food" class="docs__h3 docs__sub">What it eats</h3>
+  <p class="docs__p">
+    It finds a meal a day by itself, {r.finds.holder} with {count(t.holderTokens)} {t.symbol} staked and {r.finds.whale} with {count(t.whaleTokens)}. When you have not opened its page in the app for {LOOKED_AFTER_DAYS} days it stops finding any, until you look in again.
+  </p>
+  <p class="docs__p">
+    Anyone can feed it on its page, with a wallet and without an account. A meal costs {count(r.mealTokens)} {t.symbol} on Robinhood Chain. They go to <a href="/security/">a contract nobody
+    owns</a>, which burns half of what it gets. What the other half was worth when the payment was opened is added to your credit. A meal cannot be taken back.
+    It eats what it was given before what it found, and its pantry holds {r.pantry} meals.
+  </p>
+
+  <h3 id="raise-home" class="docs__h3 docs__sub">Where it lives</h3>
+  <p class="docs__p">
+    It works on your computer, and only while it has something to eat. If you let it, it turns the computer on for a meal and off again when it is done and nobody else is using it. That
+    time is billed like any other, about ten minutes for each meal. If you do not, it waits until you start the computer yourself. When you pause the computer, it stays off for at least an hour. What it made is yours: an ordinary
+    page for each thing, in <code>~/made/&lt;its name&gt;</code>.
+  </p>
+  <p class="docs__p">
+    Everybody can raise {r.cubs.none === 1 ? "one cub" : `${r.cubs.none} cubs`}, {r.cubs.holder} with {count(t.holderTokens)} {t.symbol} staked and {r.cubs.whale} with {count(t.whaleTokens)}. One that lives on a computer you delete sleeps until you move it to another. Raising a cub is part of every plan, at no extra charge.
+  </p>
+
+  <h3 id="raise-ai" class="docs__h3 docs__sub">Who it thinks with</h3>
+  <p class="docs__p">
+    The free AI needs no account. It is <a href="#make-ai">the one Make uses</a>, it can be busy, and a cub uses it for at most {MOST_A_DAY.free} things in 24 hours. With <em>Claude Code</em> or <em>Codex</em> it can be {MOST_A_DAY.claude}, and
+    you choose the limit. It then works with your account there, under that company's terms, and counts towards its limits. If others are going to feed your cub, sign that agent in with an API key rather than a personal plan.
+  </p>
+  <p class="docs__p">
+    Before it makes anything it reads its notebook: up to {LESSONS} things you taught it, and the {NOTES} newest it noted down itself. What you teach it is never shown on its page. Its own notes are.
+  </p>
+
+  <h3 id="raise-page" class="docs__h3 docs__sub">Its page</h3>
+  <p class="docs__p">
+    Its page shows its room, what it is doing, what it made and who fed it. An AI looks at its name and at everything it makes first, and what is not fit for everyone stays between you and your cub. You can hide or
+    delete anything, or close the page. Visitors choose a food and nothing else: they cannot write to your cub, and nothing they do reaches your files. The pages run in the same <a href="#make-limits">locked frame</a> as those from Make, and stay out of search engines.
+  </p>
+  <p class="docs__p">
+    You must be 18 or older to raise a cub. If you let it go, its page and everything on it are deleted. What it made stays on your computer.
   </p>
 
   <h2 id="point" class="docs__h2">Point</h2>

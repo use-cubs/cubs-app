@@ -1,0 +1,192 @@
+---
+/**
+ * The Raise page of the open computer: take a cub home, and look after the ones you have. What happens on it is in src/app/wb-raise.ts.
+ * Classes `wb-` are the workbench's (Workbench.astro), `cr-` and `cf-` the cub's own (src/styles/cub.css).
+ */
+import "../styles/cub.css";
+import { brand, formatHourly, priceFor } from "../../brand.config.ts";
+import { FOOD_IDS, foodSvg } from "../app/cub-room.ts";
+import { FOODS, NATURES } from "../app/cub-words.ts";
+import { LESSON_MAX, LOVES_MAX, NAME_MAX } from "../lib/raise/raise.ts";
+
+interface Props { machine: { id: string; vcpus: number }; running: boolean; telegram: boolean }
+const { machine, running, telegram } = Astro.props;
+const { raise: r, token: t } = brand, count = (n: number) => n.toLocaleString("en-US");
+const wakes = `A meal takes it about ten minutes, and this computer costs ${formatHourly(priceFor(machine.vcpus).runningHour)} an hour while it runs. When you pause it yourself, it stays off for at least an hour.`;
+const visits = "Its page shows its room and what it makes, after an AI has checked that each is fit for everyone. Visitors can feed it, and choose nothing but the food.";
+---
+
+<section class="wb" data-view="raise" data-wb="raise" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-raise-h">
+  <div class="wb__in rz">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-raise-h">Raise a cub</h2>
+        <p class="wb__sub">It lives on this computer. Feed it, and it decides by itself what to make.</p>
+      </div>
+      <button class="wb-btn" type="button" data-rz-another hidden>Another cub</button>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden></p>
+    <div class="rz-strip" data-rz-strip role="group" aria-label="Your cubs" hidden></div>
+
+    <form class="rz-new" data-rz-new novalidate hidden>
+      <figure class="rz-room">
+        <div class="is-idle" data-rz-nursery><svg class="room" viewBox="60 60 880 1000" role="img" aria-label="A newborn cub in its empty room"></svg></div>
+        <button class="wb-btn wb-btn--small" type="button" data-rz-other>Another one</button>
+      </figure>
+      <div class="rz-ask">
+        <label class="wb-field rz-called"><span>What is it called?</span><input type="text" name="name" maxlength={NAME_MAX} autocomplete="off" spellcheck="false" placeholder="Pip" /></label>
+        <fieldset class="cub-like">
+          <legend>What is it like?</legend>
+          {Object.entries(NATURES).map(([id, name], index) => <label><input type="radio" name="nature" value={id} checked={index === 0} /><span>{name}</span></label>)}
+        </fieldset>
+        <label class="wb-field"><span>What does it love? You can leave this empty.</span><input type="text" name="loves" maxlength={LOVES_MAX} autocomplete="off" placeholder="the sea and old maps" /></label>
+        <fieldset class="mk-who">
+          <legend>Who it thinks with</legend>
+          <label><input type="radio" name="agent" value="free" checked /><span><b>Free AI</b><small>No account needed.</small></span></label>
+          <label><input type="radio" name="agent" value="claude" /><span><b>Claude Code</b><small data-rz-agent="claude">Uses your own account.</small></span></label>
+          <label><input type="radio" name="agent" value="codex" /><span><b>Codex</b><small data-rz-agent="codex">Uses your own account.</small></span></label>
+        </fieldset>
+        <p class="wb-fine" data-rz-own hidden>It works with your account there, under that company's terms, and counts towards its limits. If others are going to feed it, sign in with an API key rather than a personal plan.</p>
+        <label class="wb-switch"><input type="checkbox" name="wake" checked /><span><b>Turn this computer on for a meal, and off again</b>{wakes}</span></label>
+        <label class="wb-switch"><input type="checkbox" name="open" checked /><span><b>Anyone can visit it</b>{visits}</span></label>
+        <p class="wb-status" data-rz-status role="status" aria-live="polite"></p>
+        <div class="rc-go">
+          <button class="wb-btn wb-btn--main" type="submit" data-rz-take>Take it home</button>
+          <button class="wb-btn" type="button" data-rz-cancel hidden>Cancel</button>
+          <p class="wb-fine">It brings {r.born} meals, so it starts right away. Raising a cub is for people of 18 and older.</p>
+        </div>
+      </div>
+    </form>
+
+    <div class="rz-care" data-rz-care hidden>
+      <div class="rz-top">
+        <figure class="rz-room"><div class="is-idle" data-rz-home><svg class="room" viewBox="60 60 880 1000" role="group" aria-label="Its room"></svg></div></figure>
+        <div class="rz-side">
+          <h3 class="rz-name" data-rz-name></h3>
+          <p class="rz-intro" data-rz-intro></p>
+          <p class="rz-now"><span class="rz-lamp" data-rz-lamp aria-hidden="true"></span><span data-rz-now role="status"></span><span class="rz-clock" data-rz-clock></span></p>
+          <div class="wb-note rz-way" data-rz-way hidden><p></p><button class="wb-btn wb-btn--small" type="button" data-rz-do></button></div>
+          <ul class="rz-pantry" aria-label="In the pantry">
+            {FOOD_IDS.map((food) => <li><Fragment set:html={foodSvg(food)} /><span>{FOODS[food].name}</span><b data-rz-has={food}>0</b></li>)}
+          </ul>
+          <p class="wb-fine" data-rz-finds>It finds a meal a day by itself, {r.finds.holder} with {count(t.holderTokens)} {t.symbol} staked and {r.finds.whale} with {count(t.whaleTokens)}.</p>
+          <p class="wb-status" data-rz-fed></p>
+          <div class="rz-link" data-rz-link hidden></div>
+          <p class="wb-status" data-rz-closed></p>
+        </div>
+      </div>
+
+      <section aria-labelledby="rz-made-h">
+        <h3 class="wb-card__title" id="rz-made-h">What it made</h3>
+        <p class="wb-fine" data-rz-where></p>
+        <ul class="rz-things" data-rz-things></ul>
+      </section>
+
+      <div class="rz-two">
+        <section class="wb-card" aria-labelledby="rz-teach-h">
+          <h3 class="wb-card__title" id="rz-teach-h">Its notebook</h3>
+          <p class="wb-card__text">It reads this before it makes anything. What you teach it stays between the two of you.</p>
+          <form class="wb-inline" data-rz-teach novalidate>
+            <label class="wb-field wb-field--grow"><span>Teach it something</span><input type="text" maxlength={LESSON_MAX} autocomplete="off" placeholder="Always add sound, and make things that work with one thumb" /></label>
+            <button class="wb-btn" type="submit" data-rz-teach-go>Teach it</button>
+          </form>
+          <p class="wb-status" data-rz-teach-status role="status" aria-live="polite"></p>
+          <ul class="rz-notes" data-rz-notes></ul>
+        </section>
+
+        <form class="wb-card" data-rz-settings novalidate aria-labelledby="rz-set-h">
+          <h3 class="wb-card__title" id="rz-set-h">Settings</h3>
+          <div class="wb-inline">
+            <label class="wb-field wb-field--grow"><span>Name</span><input type="text" name="name" maxlength={NAME_MAX} autocomplete="off" spellcheck="false" /></label>
+            <label class="wb-field wb-field--grow"><span>What it is like</span><select name="nature">{Object.entries(NATURES).map(([id, name]) => <option value={id}>{name}</option>)}</select></label>
+          </div>
+          <label class="wb-field"><span>What it loves</span><input type="text" name="loves" maxlength={LOVES_MAX} autocomplete="off" /></label>
+          <div class="wb-inline">
+            <label class="wb-field wb-field--grow"><span>Who it thinks with</span><select name="agent"><option value="free">Free AI</option><option value="claude">Claude Code</option><option value="codex">Codex</option></select></label>
+            <label class="wb-field wb-field--grow"><span>At most in 24 hours</span><select name="aDay">{[1, 2, 4, 8, 12, 24].map((n) => <option value={n}>{n} {n === 1 ? "thing" : "things"}</option>)}</select></label>
+          </div>
+          <p class="wb-fine" data-rz-own hidden>It works with your account there, under that company's terms, and counts towards its limits. If others are going to feed it, sign in with an API key rather than a personal plan.</p>
+          <label class="wb-switch"><input type="checkbox" name="wake" /><span><b>Turn its computer on for a meal, and off again</b>{wakes}</span></label>
+          <label class="wb-switch"><input type="checkbox" name="open" /><span><b>Anyone can visit it</b>{visits}</span></label>
+          <label class="wb-switch" hidden={!telegram}><input type="checkbox" name="tell" /><span><b>Tell me on Telegram</b>When it made something or somebody fed it, if you have connected Telegram.</span></label>
+          <p class="wb-status" data-rz-settings-status role="status" aria-live="polite"></p>
+          <div class="wb-card__row">
+            <button class="wb-btn wb-btn--main" type="submit" data-rz-save>Save</button>
+            <button class="wb-btn wb-btn--danger" type="button" data-rz-go>Let it go</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <p class="wb-fine" data-rz-most hidden>Everybody can raise {r.cubs.none === 1 ? "one cub" : `${r.cubs.none} cubs`}. With {count(t.holderTokens)} {t.symbol} staked it is {r.cubs.holder}, and with {count(t.whaleTokens)} it is {r.cubs.whale}. <a href="/stake/">Stake</a></p>
+  </div>
+
+  <dialog class="wb-dlg rz-dlg" data-rz-look aria-labelledby="rz-look-h">
+    <div class="wb-dlg__in">
+      <h3 class="wb-dlg__title" id="rz-look-h" data-rz-look-title></h3>
+      <div class="mk-view" data-rz-view></div>
+      <p class="wb-dlg__text" data-rz-line></p>
+      <p class="wb-status" data-rz-look-status role="status" aria-live="polite"></p>
+      <div class="wb-dlg__acts">
+        <button class="wb-btn wb-btn--danger" type="button" data-rz-remove>Delete</button>
+        <button class="wb-btn" type="button" data-rz-show></button>
+        <a class="wb-btn" data-rz-page target="_blank" rel="noopener">Open its page</a>
+        <button class="wb-btn wb-btn--main" type="button" data-rz-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+</section>
+
+<style is:global>
+  .wb__in.rz { max-width: 68rem; gap: 1.25rem; }
+  .rz-strip { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .rz-strip button { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.25rem 1rem 0.25rem 0.5rem; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-card); font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .rz-strip button:hover { border-color: var(--color-ink-faint); color: var(--color-ink); }
+  .rz-strip button[aria-pressed="true"] { border-color: var(--color-ink-soft); color: var(--color-ink); }
+  .rz-strip .cf { width: 2.1rem; height: auto; }
+  .rz-room { display: grid; justify-items: center; gap: 0.5rem; margin: 0; min-width: 0; }
+  .rz-room > div { width: min(100%, 25rem); }
+  .rz-new, .rz-top { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 3rem); min-width: 0; }
+  .rz-ask, .rz-care { display: grid; gap: 1.15rem; min-width: 0; align-content: start; }
+  .rz-care { gap: 2rem; }
+  .rz-care > section { display: grid; gap: 0.6rem; min-width: 0; }
+  .wb-field.rz-called input { padding: 0.65rem 0.9rem; font-size: 1.15rem; }
+  .rz .cub-like { margin: 0; }
+  .rz .cub-like span { font-size: var(--text-small); }
+  .rz-side { display: grid; gap: 0.9rem; align-content: center; min-width: 0; }
+  .rz-name { margin: 0; font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; line-height: 1.05; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+  .rz-intro { margin: -0.4rem 0 0; line-height: 1.5; color: var(--color-ink-soft); overflow-wrap: anywhere; }
+  .rz-now { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; line-height: 1.5; }
+  .rz-lamp { flex: none; align-self: center; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--color-ink-faint); }
+  .rz-lamp[data-on="1"] { background: var(--wb-mark); animation: rc-beat 1.4s ease-in-out infinite; }
+  .rz-clock { font-variant-numeric: tabular-nums; color: var(--color-ink-soft); }
+  .rz-way { display: grid; justify-items: start; gap: 0.7rem; }
+  .rz-way p { margin: 0; }
+  .rz-pantry { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0.25rem 0 0; padding: 0; list-style: none; }
+  .rz-pantry li { position: relative; display: grid; justify-items: center; gap: 0.3rem; padding: 0.7rem 0.3rem 0.6rem; border: 1px solid var(--a-line); border-radius: 12px; font-size: var(--text-micro); color: var(--color-ink-soft); }
+  .rz-pantry .food { width: 2.4rem; height: 2.4rem; }
+  .rz-pantry b { position: absolute; top: 0.35rem; right: 0.55rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+  .rz-pantry li[data-none] { opacity: 0.45; }
+  .rz-link { display: grid; gap: 0.6rem; min-width: 0; }
+  .rz-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)); gap: 1.25rem 1rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+  .rz-things button { display: grid; gap: 0.2rem; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: var(--color-ink); cursor: pointer; }
+  .rz-pic { display: grid; place-items: center; overflow: hidden; margin-bottom: 0.35rem; aspect-ratio: 3 / 2; border-radius: 10px; background: #1d1b1a; }
+  .rz-pic img { width: 100%; height: 100%; object-fit: cover; transition: scale 400ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .rz-things button:hover img { scale: 1.04; }
+  .rz-pic .food { width: 4rem; height: 4rem; }
+  .rz-things__t { font-size: var(--text-small); line-height: 1.4; overflow-wrap: anywhere; }
+  .rz-things__m { font-size: var(--text-micro); line-height: 1.45; color: var(--color-ink-faint); }
+  .rz-things__m[data-tone="bad"] { color: var(--wb-del); }
+  .rz-two { display: grid; gap: 1rem; min-width: 0; align-items: start; }
+  .rz-notes { display: grid; margin: 0; padding: 0; list-style: none; }
+  .rz-notes li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--a-line); font-size: var(--text-small); line-height: 1.5; }
+  .rz-notes li > span { min-width: 0; overflow-wrap: anywhere; }
+  .rz-notes small { display: block; font-size: var(--text-micro); color: var(--color-ink-faint); }
+  .wb-dlg.rz-dlg { width: min(60rem, calc(100vw - 2rem)); }
+  .rz-dlg .mk-view { height: min(58vh, 34rem); overflow: hidden; border-radius: 8px; }
+  @media (min-width: 58rem) {
+    .rz-new { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); align-items: start; }
+    .rz-top { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr); align-items: center; }
+    .rz-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .rz-lamp[data-on="1"] { animation: none; } .rz-pic img { transition: none; } }
+</style>

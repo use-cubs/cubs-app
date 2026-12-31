@@ -181,6 +181,17 @@ export const brand = {
       "0xf8bcb13186e77d568ee94396767b460b5640e4fd": "Cubs deployer",
     } as Record<string, string>,
   },
+  /**
+   * Raise a cub (/raise/): a cub lives on its owner's computer and makes one thing for every meal.
+   *
+   * A meal costs whoever gives it `mealTokens` $CUBS. Half is burned, and what the other half is worth becomes credit for the
+   * account that raises the cub, because its computer does the work. It is born with `born` meals, finds `finds` a day by itself,
+   * and holds at most `pantry`. An account raises at most `cubs`. Both of those grow with its stake.
+   */
+  raise: {
+    mealTokens: 5_000, baskets: [1, 5, 20], born: 3, pantry: 60,
+    finds: { none: 1, holder: 3, whale: 8 }, cubs: { none: 1, holder: 3, whale: 10 },
+  },
   sshAliasPrefix: "cubs-",
   sshShortAlias: "cubs",
   /** The SSH gateway customers jump through to reach a computer (src/ssh-gate, systemd `cubs-ssh`). */

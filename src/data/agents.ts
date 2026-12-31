@@ -77,6 +77,8 @@ const DAY = "2026-12-07";
 const DAY2 = "2026-12-18";
 /** The day agent-browser and Foundry were read against their pages and installed on a copy of the image. */
 const DAY3 = "2026-12-19";
+/** The day Zero, Hermes Agent and Antigravity CLI were read again, after their pages had changed. */
+const DAY4 = "2026-12-31";
 
 export const AGENTS: Agent[] = [
   {
@@ -162,7 +164,7 @@ export const AGENTS: Agent[] = [
          access moved here on June 18, 2026. */
       command: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
       source: "https://antigravity.google/download",
-      verifiedOn: DAY2,
+      verifiedOn: DAY4,
       start: "agy",
       signIn: "Run agy and sign in with your Google account, as the getting-started page says.",
     },
@@ -372,11 +374,10 @@ export const AGENTS: Agent[] = [
     name: "Zero",
     kind: "terminal",
     install: {
-      /* The README's script; it puts zero in ~/.local/bin. */
-      command: "curl -fsSL https://raw.githubusercontent.com/Twigpine/zero/main/scripts/install.sh | bash",
+      command: "npm install -g --prefix ~/.local @twigpine/zero",
       source: "https://github.com/Twigpine/zero",
       checkUrl: "https://raw.githubusercontent.com/Twigpine/zero/main/README.md",
-      verifiedOn: DAY2,
+      verifiedOn: DAY4,
       start: "zero",
       signIn: "Run zero and choose a model and provider in its pickers, or connect an OpenAI- or Anthropic-compatible endpoint.",
     },
@@ -400,10 +401,10 @@ export const AGENTS: Agent[] = [
     name: "Hermes Agent",
     kind: "general",
     install: {
-      command: "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash",
+      command: "curl -fsSL https://hermesagent.com/install.sh | bash",
       source: "https://github.com/NousResearch/hermes-agent",
       checkUrl: "https://raw.githubusercontent.com/NousResearch/hermes-agent/main/README.md",
-      verifiedOn: DAY,
+      verifiedOn: DAY4,
       start: "hermes",
       signIn: "Run hermes setup to choose a provider and model.",
     },

@@ -146,6 +146,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Make", href: "/make/" }, { label: "Make docs", href: "/docs/project/#make" }],
       },
       {
+        name: "Raise a cub",
+        text: `An AI cub that lives on your computer and decides by itself what to make: a browser game, a picture, a small tool or a surprise, one for every meal. It finds a meal a day by itself, and anyone can feed it with ${t.symbol} from its public page. The free AI needs no account; Claude Code and Codex work too.`,
+        proof: [{ label: "Raise a cub", href: "/raise/" }, { label: "Raise a cub docs", href: "/docs/project/#raise" }],
+      },
+      {
         name: "The Den",
         text: "Three AI cubs make 3D browser games on one small Cubs computer, live on a public page. Anyone with an account can send an idea for free, and every finished game can be played without one.",
         proof: [{ label: "The Den", href: "/den/" }],
@@ -192,7 +197,7 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Other uses",
-        text: `Turbo makes a computer bigger for a few hours, and half of what it costs is burned. So is half of the ${t.symbol} people put behind an idea in The Den, which is then made first. Bounties pay for coding tasks. Stakers can vote and get higher limits.`,
+        text: `Turbo makes a computer bigger for a few hours, and half of what it costs is burned. So is half of the ${t.symbol} people put behind an idea in The Den, which is then made first, and half of what a meal for a cub costs. Bounties pay for coding tasks. Stakers can vote and get higher limits.`,
         proof: [{ label: "Bounties", href: "/bounties/" }, { label: "Vote", href: "/vote/" }],
       },
     ],

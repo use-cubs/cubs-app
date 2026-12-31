@@ -4,14 +4,13 @@
  * The lists on the page are drawn by the server alone. When something in them changed, the page is fetched again and the parts
  * marked data-dn-part are put in place of the old ones, so there is one template for each.
  */
-import { addr, encodeCall, fmtTokens, Wallet, walletError, word, type Provider } from "../lib/token/evm-client.ts";
 import type { DenOrder } from "../lib/den/den.ts";
 import type { DenView } from "../lib/den/run.ts";
 import type { LiveEvent } from "../lib/workbench/live.ts";
 import type { Step } from "../lib/workbench/live-screen.ts";
-import { copyText } from "./clipboard.ts";
 import { dropDenIdea, keepDenIdea, keptDenIdea } from "./den-idea.ts";
 import { stage as gameStage, type Stage as GameStage } from "./den-stage.ts";
+import { ExactPay } from "./exact-pay.ts";
 import { LiveView } from "./live-view.ts";
 
 const root = document.querySelector<HTMLElement>("[data-dn]")!;
@@ -211,14 +210,12 @@ box.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event
 
 /* ── $CUBS behind an idea ───────────────────────────────────────────── */
 
-const pay = document.querySelector<HTMLDialogElement>("[data-dn-pay]")!, inPay = <T extends HTMLElement>(name: string): T => pay.querySelector<T>(`[data-pay-${name}]`)!;
-const amount = inPay<HTMLInputElement>("amount"), said = inPay("said"), chips = [...pay.querySelectorAll<HTMLButtonElement>("[data-pay-chip]")];
-const ethereum = (window as unknown as { ethereum?: Provider }).ethereum, wallet = ethereum ? new Wallet(ethereum, pay.dataset.rpc!, pay.dataset.explorer!) : null;
-let paying: { idea: string; order: DenOrder | null } | null = null;
+const payment = new ExactPay<DenOrder>(document.querySelector<HTMLDialogElement>("#dn-pay")!, async (id) => (await ask<DenOrder>(`/api/den/orders?id=${id}`)).data, (order) =>
+  order.status === "paid" ? `${order.tokens.toLocaleString("en-US")} $CUBS are behind this idea now. The one with the most is made next.`
+    : order.status === "returned" ? "The idea was gone when your $CUBS arrived, so what they were worth is in your balance as credit." : null);
+const amount = payment.at<HTMLInputElement>("amount"), chips = [...payment.dialog.querySelectorAll<HTMLButtonElement>("[data-pay-chip]")];
+let paying: string | null = null;
 const tokens = (): number => Number(amount.value.replace(/[^\d]/g, ""));
-function step(name: "pick" | "pay" | "paid"): void {
-  for (const part of pay.querySelectorAll<HTMLElement>("[data-pay-step]")) part.hidden = part.dataset.payStep !== name;
-}
 function choose(value: number): void {
   amount.value = value.toLocaleString("en-US");
   for (const chip of chips) chip.setAttribute("aria-pressed", String(Number(chip.dataset.payChip) === value));
@@ -230,80 +227,26 @@ function openPay(idea: string): void {
   if (root.dataset.signed !== "1") return location.assign("/app/");
   const row = view.next.find((one) => one.id === idea), first = view.next[0];
   if (!row) return void refresh();
-  paying = { idea, order: null };
-  inPay("idea").textContent = `“${row.idea}”`;
-  const least = Number(pay.dataset.least), ahead = first && first.id !== idea ? first.tokens - row.tokens + 1 : 0;
-  inPay("first").textContent = first?.id === idea && row.tokens > 0 ? "It is first in line now. More $CUBS keep it there." : first && first.id !== idea && first.tokens > 0 ? `To be first in line now: at least ${Math.max(least, ahead).toLocaleString("en-US")} $CUBS.` : `Any amount from ${least.toLocaleString("en-US")} $CUBS puts it first in line now.`;
+  paying = idea;
+  payment.at("idea").textContent = `“${row.idea}”`;
+  const least = Number(payment.at("least").dataset.payLeast), ahead = first && first.id !== idea ? first.tokens - row.tokens + 1 : 0;
+  payment.at("first").textContent = first?.id === idea && row.tokens > 0 ? "It is first in line now. More $CUBS keep it there." : first && first.id !== idea && first.tokens > 0 ? `To be first in line now: at least ${Math.max(least, ahead).toLocaleString("en-US")} $CUBS.` : `Any amount from ${least.toLocaleString("en-US")} $CUBS puts it first in line now.`;
   choose([least, 25_000, 50_000, 100_000].find((one) => one >= Math.max(least, ahead)) ?? Math.max(least, ahead));
-  said.textContent = "";
-  step("pick");
-  pay.showModal();
+  payment.step("pick");
 }
 
-inPay("go").addEventListener("click", async (event) => {
-  const button = event.currentTarget as HTMLButtonElement, mine = paying;
-  if (!mine) return;
+payment.at<HTMLButtonElement>("go").addEventListener("click", async (event) => {
+  const button = event.currentTarget as HTMLButtonElement, idea = paying;
+  if (!idea) return;
   button.disabled = true;
-  said.textContent = "Reading the price…";
-  const got = await ask<DenOrder>("/api/den/orders", "POST", { ideaId: mine.idea, tokens: tokens() });
+  payment.say("Reading the price…");
+  const got = await ask<DenOrder>("/api/den/orders", "POST", { ideaId: idea, tokens: tokens() });
   button.disabled = false;
-  if (paying !== mine) return;
-  if (!got.ok || !got.data) { said.textContent = got.message; return; }
-  mine.order = got.data;
-  said.textContent = "";
-  inPay("exact").textContent = got.data.payAmount;
-  inPay("address").textContent = got.data.payAddress;
-  inPay("worth").textContent = `about $${(got.data.worthMicro / 1e6).toFixed(2)}`;
-  inPay("wallet").hidden = !wallet;
-  step("pay");
-  void follow(mine);
+  if (paying !== idea) return;
+  if (!got.ok || !got.data) return payment.say(got.message);
+  if (await payment.take(got.data)) { await poll(); await refresh(); }
 });
-
-/** Until it arrives, or its time is up. Two minutes of grace after that are the server's to give. */
-async function follow(mine: NonNullable<typeof paying>): Promise<void> {
-  const order = mine.order!, until = Date.parse(order.expiresAt), left = inPay("left");
-  const ticking = setInterval(() => { left.textContent = clock(until - Date.now()); }, 500);
-  while (paying === mine && Date.now() < until + 11 * 60_000) {
-    await wait(4000);
-    const got = await ask<DenOrder>(`/api/den/orders?id=${order.id}`);
-    if (paying !== mine) break;
-    if (got.data?.status === "paid" || got.data?.status === "returned") {
-      inPay("done").textContent = got.data.status === "paid" ? `${order.tokens.toLocaleString("en-US")} $CUBS are behind this idea now. The one with the most is made next.` : "The idea was gone when your $CUBS arrived, so what they were worth is in your balance as credit.";
-      const link = inPay<HTMLAnchorElement>("tx");
-      link.href = `${pay.dataset.explorer}/tx/${got.data.txHash}`;
-      step("paid");
-      said.textContent = "";
-      void poll().then(refresh);
-      break;
-    }
-    if (got.data?.status === "expired") { said.textContent = "The time for this amount is up. Close this and start again. Do not send it now."; break; }
-  }
-  clearInterval(ticking);
-}
-
-inPay("wallet").addEventListener("click", async (event) => {
-  const button = event.currentTarget as HTMLButtonElement, order = paying?.order;
-  if (!wallet || !order) return;
-  button.disabled = true;
-  try {
-    await wallet.connect();
-    const decimals = Number(pay.dataset.decimals), [whole, tail = ""] = order.payAmount.split("."), value = BigInt(whole! + tail.padEnd(decimals, "0"));
-    const has = await wallet.call(pay.dataset.token!, encodeCall("70a08231", [addr(wallet.account)]));
-    if (has < value) throw new Error(`This wallet has ${fmtTokens(has, decimals)} $CUBS, which is not enough.`);
-    await wallet.send(pay.dataset.token!, encodeCall("a9059cbb", [addr(order.payAddress), word(value)]), "Payment", (text) => { said.textContent = text; });
-    said.textContent = "Sent. Looking for it on the chain…";
-  } catch (error) {
-    said.textContent = walletError(error);
-    button.disabled = false;
-  }
-});
-for (const button of pay.querySelectorAll<HTMLButtonElement>("[data-pay-copy]")) button.addEventListener("click", async () => {
-  const was = button.textContent;
-  button.textContent = await copyText(inPay(button.dataset.payCopy!).textContent ?? "").then(() => "Copied", () => "Select it");
-  setTimeout(() => { button.textContent = was; }, 1500);
-});
-pay.addEventListener("close", () => { paying = null; inPay<HTMLButtonElement>("wallet").disabled = false; });
-pay.addEventListener("click", (event) => { if (event.target === pay || (event.target as HTMLElement).closest("[data-pay-close]")) pay.close(); });
+payment.dialog.addEventListener("close", () => { paying = null; });
 
 /* The lists are replaced as they change, so their buttons are heard here. */
 document.addEventListener("click", async (event) => {

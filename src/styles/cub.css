@@ -1,0 +1,82 @@
+/* A cub (src/app/cub-figure.ts) and its room (src/app/cub-room.ts). What it does is a class on whatever is around it. */
+.cf { display: block; overflow: visible; }
+.cf-shut, .cf-glad, .cf-yum { display: none; }
+.is-asleep .cf-open, .is-glad .cf-open { display: none; }
+.is-asleep .cf-shut, .is-glad .cf-glad { display: inline; }
+.is-eating .cf-mouth { display: none; }
+.is-eating .cf-yum { display: inline; animation: cf-chew 420ms ease-in-out infinite alternate; transform-origin: 375px 620px; }
+.cf-open { transform-box: fill-box; transform-origin: center; animation: cf-blink 5.4s infinite; }
+.cf-ear { transform-box: fill-box; transform-origin: 50% 90%; animation: cf-ear 7.3s infinite; }
+.cf-ear--r { animation-delay: -3.1s; }
+.cf-face { transform: translate(var(--eye-x, 0), var(--eye-y, 0)); transition: transform 260ms ease; }
+@keyframes cf-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
+@keyframes cf-ear { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(-9deg); } 96% { transform: rotate(6deg); } }
+@keyframes cf-chew { from { transform: scaleY(0.4); } to { transform: scaleY(1); } }
+
+.room { display: block; width: 100%; height: auto; }
+.room .cr-cub { cursor: pointer; }
+.cr-act { transform-origin: 500px 900px; }
+.cr-zz, .cr-work, .cr-sparks, .cr-food { display: none; }
+/* It turns and shrinks around itself, where it lies in the bowl. */
+.cr-food.is-in { display: inline; transform-origin: 318px 839px; }
+.is-eating .cr-food.is-in { animation: cr-eaten 2.4s ease-in forwards; }
+.cr-sky { fill: #8fc3e8; }
+.cr-stars, .cr-moon { opacity: 0; }
+.cr-moon { fill: #fff4cf; }
+.cr-beam { fill: #ffeec2; opacity: 0.1; }
+.cr-glow { opacity: 0; }
+.cr-shade { fill: #b99a6a; }
+.cr-fire { fill: #2a1d18; }
+.cr-dim { fill: #0b0a10; opacity: 0; transition: opacity 900ms ease; pointer-events: none; }
+.is-night .cr-sky { fill: #1c2647; }
+.is-night .cr-stars, .is-night .cr-moon { opacity: 1; }
+.is-night .cr-beam { opacity: 0; }
+.is-night .cr-glow { opacity: 1; }
+.is-night .cr-shade { fill: #ffd88f; }
+.is-night .cr-fire { fill: #f08a3c; animation: cr-flicker 1.7s infinite; }
+.is-asleep .cr-dim { opacity: 0.42; }
+.is-asleep .cr-glow { opacity: 0; }
+.is-asleep .cr-shade { fill: #7d6a4c; }
+.is-asleep .cr-act { animation: cr-breathe 4.6s ease-in-out infinite; }
+.is-asleep .cr-zz { display: inline; }
+.cr-zz text { opacity: 0; animation: cr-zz 3.6s infinite; }
+.cr-zz text:nth-child(2) { animation-delay: 0.7s; }
+.cr-zz text:nth-child(3) { animation-delay: 1.4s; }
+.is-making .cr-work, .is-making .cr-sparks { display: inline; }
+.is-making .cr-act { animation: cr-type 300ms ease-in-out infinite alternate; }
+.is-making .cr-shine { animation: cr-flicker 2.1s infinite; }
+.cr-cub { transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.is-making .cr-cub { transform: translateY(-34px); }
+.cr-sparks rect { opacity: 0; transform-box: fill-box; transform-origin: center; animation: cr-spark 2.5s infinite; }
+.cr-sparks rect:nth-child(2) { animation-delay: 0.5s; }
+.cr-sparks rect:nth-child(3) { animation-delay: 1s; }
+.cr-sparks rect:nth-child(4) { animation-delay: 1.5s; }
+.cr-sparks rect:nth-child(5) { animation-delay: 2s; }
+.is-glad .cr-act { animation: cr-hop 900ms cubic-bezier(0.3, 0, 0.4, 1) infinite; }
+.is-eating .cr-act { animation: cr-type 420ms ease-in-out infinite alternate; }
+.cr-hung image { transition: opacity 160ms; }
+.cr-hung:hover image, .cr-hung:focus-visible image { opacity: 0.78; }
+@keyframes cr-eaten { 0% { transform: none; opacity: 1; } 35% { transform: translate(74px, -46px) rotate(-18deg); opacity: 1; } 100% { transform: translate(168px, 6px) scale(0.35) rotate(-40deg); opacity: 0; } }
+@keyframes cr-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.014, 0.972); } }
+@keyframes cr-type { from { transform: translateY(0) rotate(-0.5deg); } to { transform: translateY(-5px) rotate(0.5deg); } }
+@keyframes cr-hop { 0%, 100% { transform: translateY(0) scale(1.03, 0.96); } 45% { transform: translateY(-46px) scale(0.98, 1.03); } }
+@keyframes cr-flicker { 0%, 100% { opacity: 0.9; } 40% { opacity: 0.55; } 70% { opacity: 0.8; } }
+@keyframes cr-zz { 0% { opacity: 0; transform: translateY(8px); } 30%, 60% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes cr-spark { 0% { opacity: 0; transform: translateY(0) rotate(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-190px) rotate(150deg) scale(1.1); } }
+
+/* What it is like, to choose from. */
+.cub-like { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin: 1.35rem 0 0; padding: 0; border: 0; }
+.cub-like legend { margin-bottom: 0.5rem; padding: 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+.cub-like label { position: relative; cursor: pointer; }
+.cub-like input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cub-like span { display: block; padding: 0.45rem 0.95rem; border: 1px solid var(--color-rule-strong); border-radius: 999px; color: var(--color-ink-soft); font-size: var(--text-body); transition: border-color 140ms ease, background-color 140ms ease; }
+.cub-like label:hover span { border-color: var(--color-ink-faint); color: var(--color-ink); }
+.cub-like input:checked + span { border-color: var(--fur, #cfcac5); background: color-mix(in srgb, var(--fur, #cfcac5) 14%, transparent); color: var(--color-ink); }
+.cub-like input:focus-visible + span { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-open, .cf-ear, .is-eating .cf-yum, .cr-act, .cr-zz text, .cr-sparks rect, .cr-fire, .cr-shine { animation: none !important; }
+  .is-eating .cr-food.is-in { animation: none; }
+  .cr-zz text { opacity: 0.8; }
+  .cr-sparks rect { opacity: 0.8; transform: translateY(-90px); }
+}

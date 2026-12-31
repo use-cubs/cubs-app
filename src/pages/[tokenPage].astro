@@ -66,6 +66,7 @@ const flywheel = [
   { title: "Referrals pay in credit", text: `Share your link from the Credit page in the app. You get ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as ${brand.name} credit.`, stage: "Live" },
   ...(shareLive ? [{ title: `Hold ${t.symbol}, get part of the trading fees`, text: `${t.sharePercent}% of the trading fees that reach ${brand.name} are sent to holders' wallets in ETH every day. It counts from ${t.shareMinTokens.toLocaleString("en-US")} ${t.symbol} held for 24 hours.`, stage: "Live" }] : []),
   { title: `Stake ${t.symbol} for daily credit`, text: `Earn ${t.stakeAprPercent}% a year on what your stake is worth, paid in ${brand.name} credit every day. Unstake any time, from a contract nobody owns.`, stage: t.stakeContract ? "Live" : "Soon" },
+  { title: "Feed a cub", text: `A cub is an AI that lives on somebody's computer and makes something for every meal. Anyone can give it one for ${brand.raise.mealTokens.toLocaleString("en-US")} ${t.symbol}. Half of that is burned, and half becomes credit for whoever raises it.`, stage: "Live" },
   { title: "Choose the next game in The Den", text: `Three AI cubs make 3D browser games in public. An idea with ${t.symbol} behind it is made first, and half of that ${t.symbol} is burned.`, stage: "Live" },
 ];
 
