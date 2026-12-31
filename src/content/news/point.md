@@ -8,9 +8,9 @@ summary: "Click a part of your running site, write what should change, and an ag
 
 Most changes to a website are small: this colour, that sentence, a little more room over there. Telling an agent which part you mean often takes longer than the change itself. **Point** lets you show it.
 
-<video controls playsinline preload="metadata" poster="/news/point.jpg" src="/news/point.mp4" aria-label="A website for an ice cream van. A pointer clicks the ice cream, a note asks for mint green with chocolate chips, and the ice cream changes. The headline, a button and three dots are changed the same way"></video>
+<video controls playsinline preload="metadata" poster="/news/point.jpg" src="/news/point.mp4" aria-label="A page with the Cubs logo on it. A pointer clicks the logo, a note asks for round bear ears and a sleepy face, and the logo becomes a sleeping bear. Then the page turns to night, a new headline is typed over the old one, and three dots become three small bears"></video>
 
-The film follows a real run on a Cubs computer, with the free AI that is included: the same site, the same words, and the code the AI wrote for them. The three changes took it 36, 14 and 12 seconds, and the film cuts that waiting short. Before the first one, setting up the free AI took 28 seconds, which happens once. The new words on the button were there in under a second.
+The film follows a real run on a Cubs computer, with the free AI that is included: the same page, the same words, and the code the AI wrote for them. The three changes took it 37, 15 and 12 seconds, and the film cuts that waiting short. Before the first one, setting up the free AI took 24 seconds, which happens once. The new headline was there in under a second. The music is [Eat](https://freemusicarchive.org/music/holiznacc0/bassic/eatmp3/) by HoliznaCC0.
 
 ## How it works
 
