@@ -18,7 +18,7 @@ We publish a lot of figures about $CUBS. Until now, checking them meant opening 
 - the ETH paid to holders
 - the share of our trading fees that goes to holders
 
-Each row says **Match**, **Differs** or **Not read**.
+Each row says **Match**, **Differs** or **Not read**. (Update, 2 January: there is an eighth row, the $CUBS sent to holders. See [Holders now get $CUBS, every 10 hours](/news/holders-get-cubs/).)
 
 ## Where the answers come from
 

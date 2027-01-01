@@ -24,7 +24,7 @@ const check = (name, ok, detail = "") => {
 };
 
 const t = brand.token;
-const config = { rpc: t.rpc, token: t.contract, dead: t.payBurnAddress, payContract: t.payContract, buybackWallet: t.buybackWallet, shareContract: t.shareContract, fromBlock: t.launchBlock, decimals: 18, supply: t.supply, burnPercent: 25, sharePercent: t.sharePercent };
+const config = { rpc: t.rpc, token: t.contract, dead: t.payBurnAddress, payContract: t.payContract, buybackWallet: t.buybackWallet, shareContract: t.shareContract, payoutContract: t.payoutContract, payoutBlock: t.payoutContractBlock, fromBlock: t.launchBlock, decimals: 18, supply: t.supply, burnPercent: 25, sharePercent: t.sharePercent };
 const E = 10n ** 18n;
 const word = (n) => BigInt(n).toString(16).padStart(64, "0");
 const pad = (a) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
@@ -37,13 +37,14 @@ function world(change = () => {}) {
       "/api/token/holders": { ok: true, burned: { amount: 14_606_841, percent: 1.4606 }, block: BLOCK },
       "/api/token/burns": { ok: true, burned: 30_160.31, block: BLOCK },
       "/api/token/buybacks": { ok: true, burned: 164_135.48, block: BLOCK },
-      "/api/token/share": { ok: true, wei: "62962900327920876" },
+      "/api/token/share": { ok: true, cubs: "749926387255149992307635", wei: "62962900327920876" },
     },
     supply: BigInt(t.supply) * E,
     dead: 14_606_841n * E + 9n * (E / 10n),
     pay: [25n * E, 30_135_310_669n * (E / 1_000_000n)],
     buy: [164_135_486n * (E / 1000n)],
     batches: [7918377726827678n, 55044522601093198n],
+    totalPaid: 749926387255149992307635n,
     burnBps: 2500n,
     holderBps: 2500n,
     refuse: () => false,
@@ -72,6 +73,7 @@ function world(change = () => {}) {
       if (to === t.contract.toLowerCase() && q.data === CALLS.balanceOf + pad(t.payBurnAddress).slice(2)) return say(`0x${word(w.dead)}`);
       if (to === t.payContract.toLowerCase() && q.data === CALLS.BURN_BPS) return say(`0x${word(w.burnBps)}`);
       if (to === t.shareContract.toLowerCase() && q.data === CALLS.HOLDER_BPS) return say(`0x${word(w.holderBps)}`);
+      if (to === t.payoutContract.toLowerCase() && q.data === CALLS.totalPaid) return say(`0x${word(w.totalPaid)}`);
       return say("0x");
     }
     const logs = (list, tail = "") => say(list.map((n) => ({ data: `0x${word(n)}${tail}` })));
@@ -97,12 +99,14 @@ console.log("== both sides agree ==");
   for (const row of rows) check(`${row.id} matches`, row.state === "match", JSON.stringify(row));
   check("every row is reported once, in the end too", rows.map((r) => r.id).join() === ROW_IDS.join() && [...seen].sort().join() === [...ROW_IDS].sort().join());
   check("the summary says so", summary(rows).text === `${ROW_IDS.length} of ${ROW_IDS.length} match`);
-  check("amounts are cut, not rounded up", by.burned.chain === "14,606,841" && by.buyback.chain === "164,135.48" && by.holders.chain === "0.062962 ETH", JSON.stringify(by));
+  check("amounts are cut, not rounded up", by.burned.chain === "14,606,841" && by.buyback.chain === "164,135.48" && by.holders.chain === "749,926.38" && by.holdersEth.chain === "0.062962 ETH", JSON.stringify(by));
   check("the node is asked one question at a time", w.mostOpen === 1, String(w.mostOpen));
   check("it asks only the chain's node", w.asked.every((a) => a.url === t.rpc));
   check("it sends no cookie and no referrer", w.asked.every((a) => a.init.credentials === "omit" && a.init.referrerPolicy === "no-referrer"));
   const upTo = w.asked.filter((a) => a.method === "eth_getLogs" && a.params[0].address === t.contract).map((a) => a.params[0]);
   check("burns are read from the first block to the block the site counted to", upTo.length === 2 && upTo.every((q) => Number(q.toBlock) === BLOCK && Number(q.fromBlock) === t.launchBlock));
+  const inEth = w.asked.filter((a) => a.method === "eth_getLogs" && a.params[0].address === t.shareContract).map((a) => a.params[0]);
+  check("ETH payouts are read up to the block the payout contract began in: what the fee contract sends after it goes there", inEth.length === 1 && Number(inEth[0].fromBlock) === t.launchBlock && Number(inEth[0].toBlock) === t.payoutContractBlock && t.payoutContractBlock > t.launchBlock);
 }
 
 console.log("== one side is wrong ==");
@@ -112,7 +116,8 @@ const lies = {
   payments: (w) => (w.site["/api/token/burns"].burned += 0.01),
   buyback: (w) => w.buy.push(E),
   payBps: (w) => (w.burnBps = 2400n),
-  holders: (w) => (w.site["/api/token/share"].wei = "72962900327920876"),
+  holders: (w) => (w.totalPaid -= E),
+  holdersEth: (w) => (w.site["/api/token/share"].wei = "72962900327920876"),
   shareBps: (w) => (w.holderBps = 2501n),
 };
 check("every row has a lie to catch", Object.keys(lies).sort().join() === [...ROW_IDS].sort().join());
@@ -128,7 +133,7 @@ console.log("== one side is silent ==");
   check("a node that never answers gives no match", down.rows.every((r) => r.state === "unread" && r.chain === null));
   check("and the summary does not claim one", summary(down.rows).state === "unread" && summary(down.rows).text.startsWith("0 of"));
   const mute = await run(world((w) => (w.site = {})));
-  check("our site not answering is not a match", ["burned", "payments", "buyback", "holders"].every((id) => mute.by[id].state === "unread" && mute.by[id].site === null));
+  check("our site not answering is not a match", ["burned", "payments", "buyback", "holders", "holdersEth"].every((id) => mute.by[id].state === "unread" && mute.by[id].site === null));
   const busy = world((w) => (w.refuse = (_m, _p, n) => n % 3 === 1));
   check("a refused question is asked again", (await run(busy)).rows.every((r) => r.state === "match"));
   const gone = await run(world((w) => (w.site["/api/token/burns"] = { ok: true, burned: 0, block: BLOCK })));
@@ -145,6 +150,7 @@ check("it reads the same event as the server", TRANSFER === TRANSFER_TOPIC);
 {
   const source = async (n) => readFile(path.join(ROOT, "contracts", "src", n), "utf8");
   check("the contracts have the constants it asks for", /uint256 public constant BURN_BPS/.test(await source("CubsPaymentSplitter.sol")) && /uint256 public constant HOLDER_BPS/.test(await source("CubsHolderShare.sol")));
+  check("the payout contract keeps the count it asks for", /uint256 public totalPaid;/.test(await source("CubsHolderPayout.sol")));
   check("the payout event is the one it adds up", (await source("CubsHolderShare.sol")).includes("event BatchPaid(uint256 indexed batch, uint256 paid, uint256 networkFee);"));
   const page = await readFile(path.join(ROOT, "src", "pages", "check.astro"), "utf8");
   check("the page has a row for each check", ROW_IDS.every((id) => page.includes(`{ id: "${id}", `)));

@@ -118,8 +118,9 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
           {t.shareSince && (
             <li class="st-tile">
               <span class="st-tile__value" data-out="shared" data-no-i18n>…</span>
-              <span class="st-tile__label">ETH sent to holders</span>
-              <span class="st-tile__note">{t.sharePercent}% of the trading fees that reach {brand.name}, every day. None of it goes to our own wallets.</span>
+              <span class="st-tile__label">{t.symbol} sent to holders</span>
+              <span class="st-tile__note">Bought with {t.sharePercent}% of the trading fees that reach {brand.name}, every {t.payoutHours} hours. None of it goes to our own wallets.</span>
+              <span class="st-tile__note">Before 2 January: <span data-out="sharedEth" data-no-i18n>…</span></span>
               <span class="st-tile__source st-tile__source--chain">On chain</span>
             </li>
           )}
@@ -147,7 +148,8 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
         <li><a href={`${explorer("token", t.contract)}?tab=holders`} target="_blank" rel="noopener">Dead address, in the list of {t.symbol} holders ↗</a></li>
         {t.payContract && <li><a href={explorer("address", t.payContract)} target="_blank" rel="noopener">Payment contract, which burns 25% ↗</a></li>}
         {t.buybackWallet && <li><a href={explorer("address", t.buybackWallet)} target="_blank" rel="noopener">Buyback wallet ↗</a></li>}
-        {t.shareSince && <li><a href={explorer("address", t.shareContract)} target="_blank" rel="noopener">Contract that pays holders ↗</a></li>}
+        {t.shareSince && <li><a href={explorer("address", t.shareContract)} target="_blank" rel="noopener">Contract that splits the trading fees ↗</a></li>}
+        {t.shareSince && <li><a href={explorer("address", t.payoutContract)} target="_blank" rel="noopener">Contract that pays holders ↗</a></li>}
         {t.stakeContract && <li><a href={explorer("address", t.stakeContract)} target="_blank" rel="noopener">Staking contract ↗</a></li>}
         <li><a href="/token/">The {t.symbol} page, with every burn and buyback</a></li>
         <li><a href="/security/">Security: where your things are kept and who can open them</a></li>
@@ -162,7 +164,7 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
 </Layout>
 
 <script>
-  import { fmtEth } from "../lib/token/share-format.ts";
+  import { fmtEth, fmtWhole } from "../lib/token/share-format.ts";
 
   const root = document.querySelector<HTMLElement>("[data-st-token]");
   if (root) {
@@ -189,8 +191,11 @@ const explorer = (kind: string, address: string) => `${t.explorer}/${kind}/${add
     );
     if (out("shared")) {
       read("/api/token/share").then(
-        (s) => set("shared", fmtEth(s.wei).replace(" ETH", "")),
-        () => fail(["shared"]),
+        (s) => {
+          set("shared", fmtWhole(s.cubs));
+          set("sharedEth", fmtEth(s.wei));
+        },
+        () => fail(["shared", "sharedEth"]),
       );
     }
     read("/api/stake/summary").then(

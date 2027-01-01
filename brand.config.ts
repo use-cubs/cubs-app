@@ -132,9 +132,8 @@ export const brand = {
     stakeMaxUsd: 10_000,
     /**
      * Trading fees for holders (contracts/src/CubsHolderShare.sol, src/lib/token/holder-share.ts), decided 23 Dec 2026.
-     * Pons pays the creator's part of every trading fee to this contract. It sends 75% on to payWallet and keeps 25% for
-     * the people who hold $CUBS, sent to their wallets once a day. Both parts are fixed in the contract. Empty until it is
-     * deployed.
+     * Pons pays the creator's part of every trading fee to this contract. It sends 75% on to payWallet in ETH and keeps
+     * 25% for the people who hold $CUBS. Both parts are fixed in the contract. Empty until it is deployed.
      */
     shareContract: "0xCC2D799426eb6bC40B539F69Ea6C7c8e00C5481e",
     /**
@@ -143,10 +142,22 @@ export const brand = {
      */
     shareSince: "2026-12-23",
     sharePercent: 25,
-    /** A wallet has to have this much for the whole 24 hours, wallet and stake added up. The same amount as for staking. */
+    /**
+     * How holders get it, since 2 Jan 2027: this contract (contracts/src/CubsHolderPayout.sol) buys $CUBS with the 25% in
+     * the main pool and sends it to them. Nobody owns it. Until then they were sent ETH, once a day.
+     */
+    payoutContract: "0xaeF8d89126720F1AB6237ace664bFd63BeFAb931",
+    /** The block it was deployed in. Its purchases are read from here, and the last payout in ETH was before it. */
+    payoutContractBlock: 151_268_063,
+    /** The first payout in $CUBS, and the hours from one payout to the next. All payout times are counted from the first. */
+    payoutFrom: "2027-01-02T02:00:00Z",
+    payoutHours: 10,
+    /** A wallet has to have this much for all the hours since the last payout, wallet and stake added up. The same amount as for staking. */
     shareMinTokens: 100_000,
-    /** The wallet that sends the payouts. It can do nothing else with the contract. */
+    /** The wallet that has the two contracts do their work. It can do nothing else with them. */
     sharePayer: "0x689D59A671A36542022293721A0b864608d0e993",
+    /** Uniswap v4's pool manager on Robinhood Chain. The chartPool is in it, and its price is read from there. */
+    poolManager: "0x8366a39CC670B4001A1121B8F6A443A643e40951",
     /** Pons' own contracts: the escrow keeps creator fees until they are claimed, the factory records who they go to. */
     ponsEscrow: "0xBb7CfC31ce0f041D8C63C6A21d8C1076e29EE95C",
     ponsFactory: "0x134216dE473810945cD63d6c874e7a5c42E64ced",

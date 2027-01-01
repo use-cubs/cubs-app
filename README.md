@@ -34,8 +34,8 @@ The $CUBS figures can be compared with the chain in your own browser: [usecubs.c
 | `src/app` | The app's client code: terminals, panes, file browser, repos, Changes, Live, Make, Point, Crew, Backup agent, Fork, The Den, Raise a cub, Database, Usage, Agents & Tools, the Store, Schedules, Settings, hotkeys. |
 | `machine` | What runs on every Cubs computer: the image (`Dockerfile`), the firewall that keeps other computers out (`outside.nft`), and the daemon that serves terminals, files, previews and backups. |
 | `desktop/mac` | The Mac app (Electron). Also at [use-cubs/cubs-mac](https://github.com/use-cubs/cubs-mac). |
-| `contracts` | The five contracts, with their tests: $CUBS payments (25% burned, 75% to the Cubs wallet), staking, Turbo, Bounties, and the one that shares the trading fees with holders. Their addresses are in `brand.config.ts`. |
-| `src/lib/token/holder-share.ts` | How a day's trading fees are divided between holders, so anyone can count a payout again. |
+| `contracts` | The six contracts, with their tests: $CUBS payments (25% burned, 75% to the Cubs wallet), staking, Turbo, Bounties, the one that splits the trading fees, and the one that buys $CUBS with the holders' part and sends it to them. Their addresses are in `brand.config.ts`. |
+| `src/lib/token/holder-share.ts` | Who gets a payout and how it is divided between holders, so anyone can count one again. |
 | `brand.config.ts` | Name, links, prices and the $CUBS token details, in one place. |
 
 ## What is not in this repo yet

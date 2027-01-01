@@ -192,8 +192,8 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Trading fees for holders",
-        text: `${t.sharePercent}% of the trading fees Cubs earns on ${t.symbol} goes to holders in ETH, once a day. A wallet needs ${count(t.shareMinTokens)} ${t.symbol} for the whole day.`,
-        proof: [{ label: "Every payout", href: "/holders/" }, { label: "Holder contract", href: address(t.shareContract) }],
+        text: `${t.sharePercent}% of the trading fees Cubs earns on ${t.symbol} buys ${t.symbol} for holders, sent to their wallets every ${t.payoutHours} hours. A wallet needs ${count(t.shareMinTokens)} ${t.symbol} for the whole ${t.payoutHours} hours.`,
+        proof: [{ label: "Every payout", href: "/holders/" }, { label: "Fee contract", href: address(t.shareContract) }, { label: "Holder contract", href: address(t.payoutContract) }],
       },
       {
         name: "Staking",
@@ -212,7 +212,7 @@ export const factGroups: FactGroup[] = [
     facts: [
       {
         name: "Public",
-        text: "The website, the app's client code, the image and daemon every computer runs, the Mac app, and all five contracts. The repository opened on 18 December 2026.",
+        text: "The website, the app's client code, the image and daemon every computer runs, the Mac app, and all six contracts. The repository opened on 18 December 2026.",
         proof: [{ label: "github.com/use-cubs/cubs-app", href: REPO }],
       },
       {
@@ -247,7 +247,7 @@ export const factGroups: FactGroup[] = [
       },
       {
         name: "Payouts to holders",
-        text: "Every daily payout, how many wallets it reached, and its transactions.",
+        text: "Every payout, how many wallets it reached, and its transactions.",
         proof: [{ label: "Holders", href: "/holders/" }, { label: "As JSON", href: "/api/token/share" }],
       },
     ],

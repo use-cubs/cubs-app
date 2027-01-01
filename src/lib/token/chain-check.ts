@@ -10,10 +10,10 @@
  * It runs in the browser and in Node (scripts/test-chain-check.mjs), and has no dependency.
  */
 export const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-/** BatchPaid(uint256 indexed batch, uint256 paid, uint256 networkFee), from contracts/src/CubsHolderShare.sol. */
+/** BatchPaid(uint256 indexed batch, uint256 paid, uint256 networkFee), from contracts/src/CubsHolderShare.sol, in ETH. */
 export const BATCH_PAID = "0x8e2558716a4569cb0d0f5d5be2ee1f8433ae71cd290a38e799c4898eb5f344cd";
 /** The first four bytes of each function's Keccak-256 hash, as the contracts expect them. */
-export const CALLS = { balanceOf: "0x70a08231", totalSupply: "0x18160ddd", BURN_BPS: "0xa37a9fc0", HOLDER_BPS: "0x918570c8" } as const;
+export const CALLS = { balanceOf: "0x70a08231", totalSupply: "0x18160ddd", BURN_BPS: "0xa37a9fc0", HOLDER_BPS: "0x918570c8", totalPaid: "0xe7b0f666" } as const;
 
 export interface CheckConfig {
   rpc: string;
@@ -22,6 +22,9 @@ export interface CheckConfig {
   payContract: string;
   buybackWallet: string;
   shareContract: string;
+  /** The contract that sends holders $CUBS, and the block it was deployed in: every payout before it was in ETH. */
+  payoutContract: string;
+  payoutBlock: number;
   /** The block of the token's first transfer: nothing before it can count. */
   fromBlock: number;
   decimals: number;
@@ -30,7 +33,7 @@ export interface CheckConfig {
   sharePercent: number;
 }
 
-export type RowId = "supply" | "burned" | "payments" | "buyback" | "payBps" | "holders" | "shareBps";
+export type RowId = "supply" | "burned" | "payments" | "buyback" | "payBps" | "holders" | "holdersEth" | "shareBps";
 export type State = "match" | "differs" | "unread";
 
 export interface RowResult {
@@ -42,7 +45,7 @@ export interface RowResult {
   state: State;
 }
 
-export const ROW_IDS: readonly RowId[] = ["supply", "burned", "payments", "buyback", "payBps", "holders", "shareBps"];
+export const ROW_IDS: readonly RowId[] = ["supply", "burned", "payments", "buyback", "payBps", "holders", "holdersEth", "shareBps"];
 
 const word = (address: string) => address.slice(2).toLowerCase().padStart(64, "0");
 const hex = (block: number) => `0x${block.toString(16)}`;
@@ -148,6 +151,8 @@ export async function runCheck(config: CheckConfig, onRow: (row: RowResult) => v
   const node = nodeAt(config.rpc, fetchImpl, sleep);
   const at = (body: Record<string, any> | null) => (Number.isSafeInteger(body?.block) ? hex(body!.block) : "latest");
   const tokens = (raw: bigint | null, places: number) => (raw === null ? null : amountText(raw, config.decimals, places));
+  const eth = (raw: bigint | null) => (raw === null ? null : `${amountText(raw, 18, 6)} ETH`);
+  const whole = (said: unknown) => (typeof said === "string" && /^\d+$/.test(said) ? BigInt(said) : null);
   const transfersToDead = (from: string, block: string) => orNull(sumLogs(node, config.fromBlock, config.token, [TRANSFER, `0x${word(from)}`, `0x${word(config.dead)}`], block));
 
   const rows: Record<RowId, () => Promise<[string | null, string | null]>> = {
@@ -171,9 +176,11 @@ export async function runCheck(config: CheckConfig, onRow: (row: RowResult) => v
     },
     holders: async () => {
       const site = await siteSays(fetchImpl, "/api/token/share");
-      const wei = typeof site?.wei === "string" && /^\d+$/.test(site.wei) ? BigInt(site.wei) : null;
-      const paid = await orNull(sumLogs(node, config.fromBlock, config.shareContract, [BATCH_PAID], "latest"));
-      return [wei === null ? null : `${amountText(wei, 18, 6)} ETH`, paid === null ? null : `${amountText(paid, 18, 6)} ETH`];
+      return [tokens(whole(site?.cubs), 2), tokens(await orNull(call(node, config.payoutContract, CALLS.totalPaid, "latest")), 2)];
+    },
+    holdersEth: async () => {
+      const site = await siteSays(fetchImpl, "/api/token/share");
+      return [eth(whole(site?.wei)), eth(await orNull(sumLogs(node, config.fromBlock, config.shareContract, [BATCH_PAID], hex(config.payoutBlock))))];
     },
     shareBps: async () => {
       const bps = await orNull(call(node, config.shareContract, CALLS.HOLDER_BPS, "latest"));

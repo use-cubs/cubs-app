@@ -8,6 +8,8 @@ summary: "Hold at least 100,000 $CUBS for 24 hours and your wallet gets its part
 
 Every $CUBS trade pays a 3% fee, and most of it reaches Cubs. From today a quarter of our part goes to the people who hold $CUBS, in ETH, once a day.
 
+**Update, 2 January:** holders now get $CUBS, sent every 10 hours, for holding it those 10 hours. The quarter and the 100,000 $CUBS stay as they were. See [Holders now get $CUBS, every 10 hours](/news/holders-get-cubs/). What follows is how it worked until 1 January.
+
 <video controls playsinline preload="metadata" poster="/news/trading-fees-for-holders.jpg" src="/news/trading-fees-for-holders.mp4" aria-label="How a trading fee is split, what counts over 24 hours, and how the ETH reaches holders"></video>
 
 ## Where a fee goes

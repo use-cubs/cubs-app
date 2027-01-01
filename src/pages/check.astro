@@ -24,6 +24,8 @@ const config: CheckConfig = {
   payContract: t.payContract,
   buybackWallet: t.buybackWallet,
   shareContract: t.shareContract,
+  payoutContract: t.payoutContract,
+  payoutBlock: t.payoutContractBlock,
   fromBlock: t.launchBlock,
   decimals: t.decimals,
   supply: t.supply,
@@ -38,8 +40,9 @@ const rows: { id: RowId; name: string; how: string; href: string }[] = [
   { id: "payments", name: "Burned by payments", how: "Every transfer from the payment contract to the dead address, added up.", href: address(t.payContract) },
   { id: "buyback", name: "Bought back and burned", how: "Every transfer from the buyback wallet to the dead address, added up.", href: address(t.buybackWallet) },
   { id: "payBps", name: "Burned from each payment", how: "The share written in the payment contract.", href: address(t.payContract) },
-  { id: "holders", name: "Paid to holders", how: "Every payout the holder contract has recorded, added up.", href: address(t.shareContract) },
-  { id: "shareBps", name: "Holders' part of our trading fees", how: "The share written in the holder contract.", href: address(t.shareContract) },
+  { id: "holders", name: `${t.symbol} sent to holders`, how: "The holder contract's own count of what it has sent.", href: address(t.payoutContract) },
+  { id: "holdersEth", name: "ETH sent to holders before 2 January", how: "Every payout the fee contract recorded until then, added up.", href: address(t.shareContract) },
+  { id: "shareBps", name: "Holders' part of our trading fees", how: "The share written in the fee contract.", href: address(t.shareContract) },
 ];
 ---
 

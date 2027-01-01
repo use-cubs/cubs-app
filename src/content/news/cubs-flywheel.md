@@ -38,4 +38,4 @@ In the app, **Credit** now has an **Invite and earn** box with your own link. Wh
 
 None of this is a promise about the price of $CUBS, and none of it pays out money or tokens to holders. It is a set of rules about where payments go, and every part of it is on the chain or in your account, where you can check it.
 
-**Update, 23 December:** one thing now does pay out to holders, in ETH. See [A quarter of our trading fees goes to holders](/news/trading-fees-for-holders/).
+**Update, 23 December:** one thing now does pay out to holders, in ETH. See [A quarter of our trading fees goes to holders](/news/trading-fees-for-holders/). Since 2 January it pays out in $CUBS: [Holders now get $CUBS, every 10 hours](/news/holders-get-cubs/).

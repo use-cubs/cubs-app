@@ -83,7 +83,8 @@ const contracts = [
   { label: "Staking contract", address: t.stakeContract },
   { label: "Contract for Turbo, The Den and feeding cubs", address: t.turboContract },
   { label: "Bounties contract", address: t.bountiesContract },
-  { label: "Contract that pays holders", address: t.shareSince ? t.shareContract : "" },
+  { label: "Contract that splits the trading fees", address: t.shareSince ? t.shareContract : "" },
+  { label: "Contract that pays holders", address: t.shareSince ? t.payoutContract : "" },
 ].filter((c) => c.address);
 ---
 
@@ -139,7 +140,7 @@ const contracts = [
           <p>None of the contracts can be paused or rewritten, and {brand.name} has no power over the payment, staking and Turbo contracts. The Den and feeding a cub use the Turbo contract. Staked {t.symbol} only goes back to the wallet that staked it. In Bounties, {brand.name} can settle a bounty its poster left undecided, and can never name itself the winner.</p>
         )}
         {t.shareSince && (
-          <p>In the contract that pays holders, {brand.name} can change the wallet that sends the payouts, and can end the sharing by sending the trading fees somewhere else.</p>
+          <p>In the contract that splits the trading fees, {brand.name} can change the wallet that sends the payouts, and can end the sharing by sending the trading fees somewhere else. The contract that pays holders has no owner.</p>
         )}
         <ul class="sc-links">
           {brand.social.github && <li><a href="https://github.com/use-cubs/cubs-app" target="_blank" rel="noopener">The code on GitHub ↗</a></li>}

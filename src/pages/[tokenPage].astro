@@ -50,7 +50,7 @@ const tokenomics = [
   { term: "Contract", value: "No owner. Nobody can mint more, pause transfers or change fees." },
   { term: "Team tokens", value: "None. The deployer wallet bought 1.17% in the launch block and burned all of it.", href: `${t.explorer}/tx/${DEPLOYER_BURN_TX}`, linkText: "See the burn" },
   shareLive
-    ? { term: "Trading fees", value: `Every trade pays ${t.tradeFeePercent}%. ${t.launchpad} keeps a tenth of that. Of the rest, ${t.sharePercent}% is sent to holders in ETH every day, and ${100 - t.sharePercent}% goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` }
+    ? { term: "Trading fees", value: `Every trade pays ${t.tradeFeePercent}%. ${t.launchpad} keeps a tenth of that. Of the rest, ${t.sharePercent}% buys ${t.symbol} for holders, sent every ${t.payoutHours} hours, and ${100 - t.sharePercent}% goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` }
     : { term: "Trading fees", value: `The creator share of ${t.launchpad} trading fees goes to the ${brand.name} wallet and is spent on running and building ${brand.name}: servers, and an outside security review of our payment code.` },
   { term: "Use", value: payLive ? `Paying for ${brand.name} credit at 25% off. See how below.` : `Paying for ${brand.name} credit at 25% off, once it opens. See how it will work below.` },
   { term: "Buyback", value: `Every week, ${t.buybackPercent}% of what customers pay for ${brand.name} credit in other coins buys ${t.symbol} on the market, and all of it is burned.` },
@@ -64,7 +64,7 @@ const flywheel = [
   { title: `Pay with ${t.symbol}, 25% off`, text: `${t.symbol} paid for credit goes to the payment contract, which burns 25% of it and sends 75% to the ${brand.name} wallet.`, stage: payLive ? "Live" : "Soon" },
   { title: `${t.buybackPercent}% of coin sales buy ${t.symbol} back`, text: `Every week, ${t.buybackPercent}% of what customers pay for credit in other coins buys ${t.symbol} on the market, and all of it is burned. Payments in ${t.symbol} are left out: they burn 25% already.`, stage: buybackLive ? "Live" : "Starts soon" },
   { title: "Referrals pay in credit", text: `Share your link from the Credit page in the app. You get ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as ${brand.name} credit.`, stage: "Live" },
-  ...(shareLive ? [{ title: `Hold ${t.symbol}, get part of the trading fees`, text: `${t.sharePercent}% of the trading fees that reach ${brand.name} are sent to holders' wallets in ETH every day. It counts from ${t.shareMinTokens.toLocaleString("en-US")} ${t.symbol} held for 24 hours.`, stage: "Live" }] : []),
+  ...(shareLive ? [{ title: `Hold ${t.symbol}, get part of the trading fees`, text: `${t.sharePercent}% of the trading fees that reach ${brand.name} buys ${t.symbol} every ${t.payoutHours} hours and sends it to holders' wallets. It counts from ${t.shareMinTokens.toLocaleString("en-US")} ${t.symbol} held for ${t.payoutHours} hours.`, stage: "Live" }] : []),
   { title: `Stake ${t.symbol} for daily credit`, text: `Earn ${t.stakeAprPercent}% a year on what your stake is worth, paid in ${brand.name} credit every day. Unstake any time, from a contract nobody owns.`, stage: t.stakeContract ? "Live" : "Soon" },
   { title: "Feed a cub", text: `A cub is an AI that lives on somebody's computer and makes something for every meal. Anyone can give it one for ${brand.raise.mealTokens.toLocaleString("en-US")} ${t.symbol}. Half of that is burned, and half becomes credit for whoever raises it.`, stage: "Live" },
   { title: "Choose the next game in The Den", text: `Three AI cubs make 3D browser games in public. An idea with ${t.symbol} behind it is made first, and half of that ${t.symbol} is burned.`, stage: "Live" },
@@ -114,7 +114,7 @@ const roadmap = [
       "Every payment and every split is public on the chain, and every burn is listed on this page.",
       `Referrals: ${brand.pricing.referralSharePercent}% of every top-up the accounts you bring pay, as credit.`,
       ...(t.stakeContract ? [`Staking: stake ${t.symbol} and earn ${t.stakeAprPercent}% a year in credit, paid every day. Unstake any time.`] : []),
-      ...(shareLive ? [`Trading fees shared: ${t.sharePercent}% of what reaches ${brand.name} goes to holders' wallets in ETH, every day.`] : []),
+      ...(shareLive ? [`Trading fees shared: ${t.sharePercent}% of what reaches ${brand.name} buys ${t.symbol} for holders, sent to their wallets every ${t.payoutHours} hours.`] : []),
       ...(buybackLive ? [`The weekly buyback: ${t.buybackPercent}% of credit paid in other coins goes to a public wallet as ETH. Once a day the ${brand.name} server swaps it for ${t.symbol} and burns all of it, and each buyback is listed on this page.`] : []),
     ],
   } : {
@@ -223,17 +223,17 @@ const roadmap = [
     </section>
 
     {shareLive && (
-      <section aria-labelledby="tk-share-h" data-share="/api/token/share">
+      <section aria-labelledby="tk-share-h" data-share="/api/token/share" data-symbol={t.symbol}>
         <div class="tk-holders__head">
           <h2 id="tk-share-h" class="tk-label">Trading fees for holders</h2>
           <span class="tk-badge">Live</span>
         </div>
         <dl class="tk-burn__stats tk-burn__stats--three">
-          <div><dt>Next payout, 12:00 UTC</dt><dd><span data-share-out="next" data-no-i18n role="timer">…</span></dd></div>
+          <div><dt>Next payout</dt><dd><span data-share-out="next" data-no-i18n role="timer">…</span></dd></div>
           <div><dt>In the pot now</dt><dd><span data-share-out="pot" data-no-i18n>…</span></dd></div>
           <div><dt>Sent so far</dt><dd><span data-share-out="sent" data-no-i18n>…</span></dd></div>
         </dl>
-        <p class="tk-chain">{t.sharePercent}% of the {t.symbol} trading fees that reach {brand.name} are sent to holders' wallets in ETH, once a day. <a href="/holders/">See every payout and check your wallet</a>.</p>
+        <p class="tk-chain">{t.sharePercent}% of the {t.symbol} trading fees that reach {brand.name} buys {t.symbol} and sends it to holders' wallets, every {t.payoutHours} hours. <a href="/holders/">See every payout and check your wallet</a>.</p>
       </section>
     )}
 
@@ -370,7 +370,7 @@ const roadmap = [
 </Layout>
 
 <script>
-  import { fmtEth, timeLeft } from "../lib/token/share-format.ts";
+  import { fmtEth, fmtWhole, timeLeft } from "../lib/token/share-format.ts";
 
   const holders = document.querySelector<HTMLElement>("[data-holders]");
   if (holders) void loadHolders(holders);
@@ -386,11 +386,12 @@ const roadmap = [
     const body = await fetch(section.dataset.share!).then((r) => r.json()).catch(() => null);
     const out = (key: string, text: string) => (section.querySelector<HTMLElement>(`[data-share-out="${key}"]`)!.textContent = text);
     out("pot", body?.live ? fmtEth(body.live.potWei) : "—");
-    out("sent", body?.ok ? fmtEth(body.wei) : "—");
+    /* Payouts went out in ETH before they went out in $CUBS. */
+    out("sent", !body?.ok ? "—" : body.cubs === "0" ? fmtEth(body.wei) : `${fmtWhole(body.cubs)} ${section.dataset.symbol}`);
     let nextAt: string | undefined = body?.live?.nextAt;
-    /* Once a payout time has passed, count to the next day's. */
+    /* Once a payout time has passed, count to the next one. */
     const tick = () => {
-      while (nextAt && Date.parse(nextAt) <= Date.now()) nextAt = new Date(Date.parse(nextAt) + 86_400_000).toISOString();
+      while (nextAt && Date.parse(nextAt) <= Date.now()) nextAt = new Date(Date.parse(nextAt) + body.live.everyHours * 3_600_000).toISOString();
       out("next", nextAt ? timeLeft(nextAt) : "—");
     };
     tick();

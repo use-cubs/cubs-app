@@ -1,12 +1,12 @@
 /**
  * What /holders/ shows: the pot and who receives the fees, read from the chain, and every payout so far, read from the
- * database, where holder-share.ts writes it from the contract's own events.
+ * database, where holder-share.ts writes it from what the contracts did. Payouts went out in ETH once a day before they
+ * went out in $CUBS, and both are listed.
  */
 import type { Pool } from "pg";
 import { addr } from "./evm-client.ts";
-import { lastCutoff, type ChainNode, type ShareConfig } from "./holder-share.ts";
+import { atPoolPrice, nextCutoff, parsePool, poolCalls, type ChainNode, type ShareConfig } from "./holder-share.ts";
 import { isContractCode } from "./holders.ts";
-import { DAY_MS } from "./staking.ts";
 
 const BALANCE_OF = "0x70a08231";
 const STAKED = "0x98807d84";
@@ -21,55 +21,91 @@ const LOOKUPS_A_MINUTE = 60;
 export interface LiveShare {
   /** Whether Pons pays the trading fees to the contract now. */
   on: boolean;
-  /** What holders have waiting: the pot, and their part of fees the contract has not split yet. */
+  /** The ETH holders have waiting: the pot, and their part of fees the contract has not split yet. */
   potWei: string;
-  /** The next 12:00 UTC. */
+  /** About how much $CUBS that buys at the price now, with the trading fee taken off. */
+  potCubs: string;
+  /** The next payout time, and the hours between two. */
   nextAt: string;
+  everyHours: number;
 }
 
 const call = (to: string, data: string): [string, unknown[]] => ["eth_call", [{ to, data }, "latest"]];
 
-export async function readLive(node: ChainNode, config: ShareConfig & { factory: string; percent: number }, now = Date.now()): Promise<LiveShare> {
-  const { share, escrow, factory, token } = config;
+export async function readLive(node: ChainNode, config: ShareConfig & { factory: string; percent: number; feePercent: number }, now = Date.now()): Promise<LiveShare> {
+  const { share, payout, escrow, factory, token } = config;
   const answers = await node.askAll<string>([
     call(share, POT),
     ["eth_getBalance", [share, "latest"]],
     call(escrow, BALANCE_OF + addr(share)),
+    ["eth_getBalance", [payout, "latest"]],
+    call(token, BALANCE_OF + addr(payout)),
     call(factory, GET_LAUNCHED_TOKEN + addr(token)),
+    ...poolCalls(config),
   ]);
-  const [pot, balance, waiting] = answers.slice(0, 3).map(BigInt) as [bigint, bigint, bigint];
-  const recipient = answers[3]!.slice(2 + RECIPIENT_WORD * 64 + 24, 2 + (RECIPIENT_WORD + 1) * 64);
+  const [pot, balance, waiting, moved, bought] = answers.slice(0, 5).map(BigInt) as [bigint, bigint, bigint, bigint, bigint];
+  const recipient = answers[5]!.slice(2 + RECIPIENT_WORD * 64 + 24, 2 + (RECIPIENT_WORD + 1) * 64);
+  const potWei = pot + ((balance - pot + waiting) * BigInt(config.percent)) / 100n + moved;
   return {
     on: `0x${recipient}`.toLowerCase() === share.toLowerCase(),
-    potWei: (pot + ((balance - pot + waiting) * BigInt(config.percent)) / 100n).toString(),
-    nextAt: new Date(lastCutoff(now) + DAY_MS).toISOString(),
+    potWei: potWei.toString(),
+    potCubs: (bought + (atPoolPrice(potWei, parsePool(answers[6]!, answers[7]!)) * BigInt(100 - config.feePercent)) / 100n).toString(),
+    nextAt: new Date(nextCutoff(now, config)).toISOString(),
+    everyHours: config.everyMs / 3_600_000,
   };
 }
 
+export type Coin = "CUBS" | "ETH";
+
 export interface PaidRound {
-  day: string;
+  /** When the hours it looked at ended. */
+  at: string;
+  /** What was sent, and how much of it in its smallest unit. */
+  coin: Coin;
+  amount: string;
+  /** The ETH it came from: what bought the $CUBS, or the ETH that was sent. */
   wei: string;
   wallets: number;
+  /** The transactions that bought the $CUBS, and those that sent it. */
+  buys: string[];
   txs: string[];
 }
 
 export interface ShareHistory {
-  /** All the ETH holders have been sent, and how many different wallets got some. */
+  /** All the $CUBS holders have been sent, the ETH that bought it, and the ETH they were sent before that. */
+  cubs: string;
+  cubsWei: string;
   wei: string;
+  /** How many different wallets got some. */
   wallets: number;
   rounds: PaidRound[];
+  /** Whether there are older payouts than the ones in `rounds`. */
+  more: boolean;
 }
 
-const PAID = `tx_hash IS NOT NULL AND NOT refused`;
+const PAID_ETH = `tx_hash IS NOT NULL AND NOT refused`;
+/** The payouts in ETH looked at the 24 hours before noon. */
+const ETH_AT = `((day + TIME '12:00') AT TIME ZONE 'UTC')`;
 
-export async function shareHistory(pool: Pool, limit = 30): Promise<ShareHistory> {
-  const all = await pool.query<{ wei: string; wallets: number }>(`SELECT COALESCE(SUM(amount_wei), 0)::text AS wei, COUNT(DISTINCT wallet)::int AS wallets FROM holder_payments WHERE ${PAID}`);
-  const rounds = await pool.query<PaidRound>(
-    `SELECT day::text, SUM(amount_wei)::text AS wei, COUNT(*)::int AS wallets, array_agg(DISTINCT tx_hash) AS txs
-     FROM holder_payments WHERE ${PAID} GROUP BY day ORDER BY day DESC LIMIT $1`,
-    [limit],
+/** The latest payouts, newest first, or the latest before a moment. */
+export async function shareHistory(pool: Pool, { before = null, limit = 30 }: { before?: Date | null; limit?: number } = {}): Promise<ShareHistory> {
+  const all = await pool.query<{ cubs: string; cubsWei: string; wei: string; wallets: number }>(
+    `SELECT (SELECT COALESCE(SUM(amount), 0) FROM holder_payout_wallets WHERE tx_hash IS NOT NULL)::text AS cubs,
+            (SELECT COALESCE(SUM(spent_wei), 0) FROM holder_payouts p WHERE EXISTS (SELECT 1 FROM holder_payout_wallets w WHERE w.ends_at = p.ends_at AND w.tx_hash IS NOT NULL))::text AS "cubsWei",
+            (SELECT COALESCE(SUM(amount_wei), 0) FROM holder_payments WHERE ${PAID_ETH})::text AS wei,
+            (SELECT COUNT(*) FROM (SELECT wallet FROM holder_payout_wallets WHERE tx_hash IS NOT NULL UNION SELECT wallet FROM holder_payments WHERE ${PAID_ETH}) AS paid)::int AS wallets`,
   );
-  return { ...all.rows[0]!, rounds: rounds.rows };
+  const rounds = await pool.query<Omit<PaidRound, "at"> & { at: Date }>(
+    `SELECT * FROM (
+       SELECT p.ends_at AS at, 'CUBS' AS coin, SUM(w.amount)::text AS amount, p.spent_wei::text AS wei, COUNT(*)::int AS wallets, p.buy_txs AS buys, array_agg(DISTINCT w.tx_hash) AS txs
+       FROM holder_payouts p JOIN holder_payout_wallets w USING (ends_at) WHERE w.tx_hash IS NOT NULL GROUP BY p.ends_at
+       UNION ALL
+       SELECT ${ETH_AT}, 'ETH', SUM(amount_wei)::text, SUM(amount_wei)::text, COUNT(*)::int, '{}'::text[], array_agg(DISTINCT tx_hash)
+       FROM holder_payments WHERE ${PAID_ETH} GROUP BY day
+     ) AS payouts WHERE $1::timestamptz IS NULL OR at < $1 ORDER BY at DESC LIMIT $2`,
+    [before, limit + 1],
+  );
+  return { ...all.rows[0]!, rounds: rounds.rows.slice(0, limit).map((round) => ({ ...round, at: round.at.toISOString() })), more: rounds.rows.length > limit };
 }
 
 export interface WalletShare {
@@ -80,8 +116,10 @@ export interface WalletShare {
   staked: string;
   /** Its part of all the $CUBS that counted in the last payout, 0..100; null before the first payout. */
   percent: number | null;
+  /** All it has been sent, in $CUBS and in ETH. */
+  cubs: string;
   wei: string;
-  payments: Array<{ day: string; wei: string; tx: string }>;
+  payments: Array<{ at: string; coin: Coin; amount: string; tx: string }>;
 }
 
 export class WalletLookup {
@@ -109,11 +147,23 @@ export class WalletLookup {
     const total = BigInt(held!) + BigInt(staked!);
     const standing = leftOut.has(wallet) ? "left_out" : isContractCode(code!) ? "contract" : total < min ? "few" : "counts";
 
-    const last = await this.pool.query<{ counted: string }>(`SELECT counted::text FROM holder_rounds WHERE paid_at IS NOT NULL ORDER BY day DESC LIMIT 1`);
+    const last = await this.pool.query<{ counted: string }>(
+      `SELECT counted::text FROM (
+         SELECT ends_at AS at, counted FROM holder_payouts WHERE paid_at IS NOT NULL UNION ALL SELECT ${ETH_AT}, counted FROM holder_rounds WHERE paid_at IS NOT NULL
+       ) AS payouts ORDER BY at DESC LIMIT 1`,
+    );
     const counted = last.rows[0] ? BigInt(last.rows[0].counted) : 0n;
-    const all = await this.pool.query<{ wei: string }>(`SELECT COALESCE(SUM(amount_wei), 0)::text AS wei FROM holder_payments WHERE wallet = $1 AND ${PAID}`, [wallet]);
-    const payments = await this.pool.query<{ day: string; wei: string; tx: string }>(
-      `SELECT day::text, amount_wei::text AS wei, tx_hash AS tx FROM holder_payments WHERE wallet = $1 AND ${PAID} ORDER BY day DESC LIMIT 30`,
+    const all = await this.pool.query<{ cubs: string; wei: string }>(
+      `SELECT (SELECT COALESCE(SUM(amount), 0) FROM holder_payout_wallets WHERE wallet = $1 AND tx_hash IS NOT NULL)::text AS cubs,
+              (SELECT COALESCE(SUM(amount_wei), 0) FROM holder_payments WHERE wallet = $1 AND ${PAID_ETH})::text AS wei`,
+      [wallet],
+    );
+    const payments = await this.pool.query<{ at: Date; coin: Coin; amount: string; tx: string }>(
+      `SELECT * FROM (
+         SELECT ends_at AS at, 'CUBS' AS coin, amount::text, tx_hash AS tx FROM holder_payout_wallets WHERE wallet = $1 AND tx_hash IS NOT NULL
+         UNION ALL
+         SELECT ${ETH_AT}, 'ETH', amount_wei::text, tx_hash FROM holder_payments WHERE wallet = $1 AND ${PAID_ETH}
+       ) AS mine ORDER BY at DESC LIMIT 30`,
       [wallet],
     );
     return {
@@ -121,8 +171,8 @@ export class WalletLookup {
       held: BigInt(held!).toString(),
       staked: BigInt(staked!).toString(),
       percent: standing === "counts" && counted > 0n ? Math.min(100, Number((total * 1_000_000n) / counted) / 10_000) : null,
-      wei: all.rows[0]!.wei,
-      payments: payments.rows,
+      ...all.rows[0]!,
+      payments: payments.rows.map((payment) => ({ ...payment, at: payment.at.toISOString() })),
     };
   }
 }

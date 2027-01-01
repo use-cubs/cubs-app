@@ -2,15 +2,16 @@
 /**
  * /holders/: the part of the $CUBS trading fees that is sent to the people who hold $CUBS.
  *
- * The rules here are the ones in src/lib/token/holder-share.ts and contracts/src/CubsHolderShare.sol: change them
- * together. The figures come from /api/token/share: the pot is read from the chain, the payouts from our copy of the
- * contract's events.
+ * The rules here are the ones in src/lib/token/holder-share.ts, contracts/src/CubsHolderShare.sol and
+ * contracts/src/CubsHolderPayout.sol: change them together. The figures come from /api/token/share: the pot is read from
+ * the chain, the payouts from our copy of the contracts' events.
  */
 import Layout from "../layouts/Layout.astro";
 import EditorialHead from "../components/EditorialHead.astro";
 import { brand } from "../../brand.config";
 
 const t = brand.token;
+const hours = t.payoutHours;
 const min = t.shareMinTokens.toLocaleString("en-US");
 const address = (a: string) => `${t.explorer}/address/${a}`;
 
@@ -28,41 +29,44 @@ const parts = [
 
 const steps = [
   {
-    title: "Hold it for 24 hours",
-    text: "Each payout looks at the 24 hours before 12:00 UTC and counts the lowest amount a wallet had in that time. Buying just before a payout earns nothing. If you sell a part, only what stayed the whole time counts.",
+    title: `Hold it for ${hours} hours`,
+    text: `Each payout looks at the ${hours} hours before it and counts the lowest amount a wallet had in that time. Buying just before a payout earns nothing. If you sell a part, only what stayed the whole time counts.`,
   },
   {
     title: `Have at least ${min} ${t.symbol}`,
-    text: `What is in the wallet and what it has staked are added up. Staking and unstaking don't interrupt the 24 hours.`,
+    text: `What is in the wallet and what it has staked are added up. Staking and unstaking don't interrupt the ${hours} hours.`,
   },
   {
-    title: "Get your part in ETH",
-    text: `A wallet with 2% of all the ${t.symbol} that counts gets 2% of the pot. The ETH is sent to that wallet on ${t.chain}. There is nothing to claim.`,
+    title: `Get your part in ${t.symbol}`,
+    text: `A wallet with 2% of all the ${t.symbol} that counts gets 2% of the payout. Ten times as much ${t.symbol} gets ten times as much. It is sent to that wallet on ${t.chain}, and there is nothing to claim.`,
   },
 ];
 
 const rules = [
   `Only the trading fees of ${t.symbol} are shared. What people pay for ${brand.name} credit is not part of it.`,
   "Only ordinary wallets count, such as MetaMask or Rabby. The trading pool, the staking contract and every other contract are left out, and so are wallets that are contracts themselves, such as a Safe.",
-  `Moving ${t.symbol} to another wallet starts the 24 hours again for that wallet.`,
-  `If an exchange or an app holds your ${t.symbol} for you, the ETH goes to their wallet. Hold it in your own.`,
-  "The amount depends on trading. A quiet day pays less, and without trades there is nothing to send.",
-  "The network fees for sending come out of the pot, and never more than 5% of a payout. If they would be more, the pot waits for the next day.",
-  "If a wallet can't take ETH, its part stays in the pot for the next payout.",
+  `Moving ${t.symbol} to another wallet starts the ${hours} hours again for that wallet.`,
+  `If an exchange or an app holds your ${t.symbol} for you, the payout goes to their wallet. Hold it in your own.`,
+  `The ${t.symbol} you are sent counts too, from the second payout after it.`,
+  "The amount depends on trading. Quiet hours pay less, and without trades there is nothing to send.",
+  `Buying the ${t.symbol} is a trade like any other, so it pays the ${t.tradeFeePercent}% trading fee. ${t.sharePercent}% of what reaches ${brand.name} from that goes back into the pot.`,
+  "One payout spends at most 3% of the ETH in the trading pool, so that buying doesn't move the price far. The rest waits for the next payout.",
+  "The network fees come out of the pot, and never more than 5% of a payout. If they would be more, the pot waits for the next payout.",
 ];
 const limits = [
-  `The ${t.sharePercent}% for holders and the ${100 - t.sharePercent}% for ${brand.name} are fixed in the contract, and so is the wallet our part goes to. Nobody can change them.`,
+  `The ${t.sharePercent}% for holders and the ${100 - t.sharePercent}% for ${brand.name} are fixed in the contract that splits the fees, and so is the wallet our part goes to. Nobody can change them.`,
   `${brand.name} can end this by sending the trading fees somewhere else. That shows on the chain at once, and we would say it on News. The pot can still be paid out after that.`,
-  `Our server works out who gets what by the rules above and sends it from a wallet that can only pay out the pot. ${brand.name} can replace that wallet with another. The contract does not check the list, but every payment is on the chain, so anyone can.`,
+  `Our server works out who gets what by the rules above and sends it from a wallet that can only pay out the pot. ${brand.name} can replace that wallet with another. The contracts do not check the list, but every purchase and every payment is on the chain, so anyone can.`,
+  `The contract that pays holders has no owner. All it can do is buy ${t.symbol} with the ETH it is given and send that ${t.symbol} out.`,
   `${t.launchpad}, where ${t.symbol} trades, can also change who receives a token's creator fees.`,
-  `The contract is tested, including against the real ${t.launchpad} contracts, but not audited by an outside firm.`,
+  "The contracts are tested, including on a copy of the real chain, but not audited by an outside firm.",
 ];
 const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].filter(Boolean);
 ---
 
 <Layout
   title={`Trading fees for ${t.symbol} holders — ${brand.name}`}
-  description={`${t.sharePercent}% of the ${t.symbol} trading fees that reach ${brand.name} are sent to holders' wallets in ETH, once a day. See the pot, every payout, and what your wallet gets.`}
+  description={`${t.sharePercent}% of the ${t.symbol} trading fees that reach ${brand.name} buys ${t.symbol} every ${hours} hours and sends it to holders' wallets. See the pot, every payout, and what your wallet gets.`}
   path="/holders/"
   header="light"
   noindex={!t.shareSince}
@@ -71,25 +75,29 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     crumbs={[{ label: t.symbol, href: "/token/" }, { label: "Holders", href: "/holders/" }]}
     kicker="Holders"
     title="A quarter of our trading fees goes to holders."
-    lead={`Every ${t.symbol} trade pays a fee. ${t.sharePercent}% of what reaches ${brand.name} is sent to the wallets that hold ${t.symbol}, in ETH, once a day.`}
+    lead={`Every ${t.symbol} trade pays a fee. Every ${hours} hours, ${t.sharePercent}% of what reaches ${brand.name} buys ${t.symbol} and sends it to the wallets that hold it.`}
   />
 
   <div class="hd" data-hd data-explorer={t.explorer} data-symbol={t.symbol} data-decimals={t.decimals}>
     <section aria-label="Right now">
       <div class="hd-stats">
         <div class="hd-stat">
-          <p class="hd-stat__label">Next payout, 12:00 UTC</p>
+          <p class="hd-stat__label">Next payout</p>
           <p class="hd-stat__value" data-no-i18n data-out="next" role="timer">…</p>
+          <p class="hd-stat__sub" data-sub="at" hidden>In your time: <span data-no-i18n data-out="at"></span></p>
         </div>
         <div class="hd-stat">
           <p class="hd-stat__label">In the pot now</p>
           <p class="hd-stat__value" data-no-i18n data-out="pot">…</p>
+          <p class="hd-stat__sub" data-sub="buys" hidden>Buys about <span data-no-i18n data-out="buys"></span></p>
         </div>
         <div class="hd-stat">
           <p class="hd-stat__label">Sent so far</p>
           <p class="hd-stat__value" data-no-i18n data-out="sent">…</p>
+          <p class="hd-stat__sub" data-sub="before" hidden>Before 2 January: <span data-no-i18n data-out="before"></span></p>
         </div>
       </div>
+      <p class="hd-state" data-then hidden>After that, in your time: <span data-no-i18n data-out="then"></span></p>
       <p class="hd-state" data-state="on" hidden><span class="hd-dot" aria-hidden="true"></span>{t.launchpad} pays the trading fees to the contract.</p>
       <p class="hd-state" data-state="off" hidden>Not started yet. It starts when {brand.name} hands the trading fees to the contract.</p>
       <p class="hd-state" data-state="error" hidden>The figures did not load. Try again in a minute.</p>
@@ -109,6 +117,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
           </div>
         ))}
       </dl>
+      <p class="hd-aside">The holders' part buys {t.symbol} in the pool everyone trades in. Our own part stays in ETH.</p>
     </section>
 
     <section aria-labelledby="hd-how-h">
@@ -134,7 +143,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       </form>
       <p class="hd-msg" role="status" aria-live="polite" data-out="msg"></p>
       <div class="hd-result" data-result hidden>
-        <p class="hd-verdict" data-verdict="counts" hidden>This wallet has enough. It counts once it has had it for the whole 24 hours.</p>
+        <p class="hd-verdict" data-verdict="counts" hidden>This wallet has enough. It counts once it has had it for the whole {hours} hours.</p>
         <p class="hd-verdict" data-verdict="few" hidden>This wallet has less than {min} {t.symbol}, so it doesn't count yet.</p>
         <p class="hd-verdict" data-verdict="contract" hidden>This address is a contract, so it doesn't count.</p>
         <p class="hd-verdict" data-verdict="left_out" hidden>This is one of the addresses that never count.</p>
@@ -153,6 +162,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       <ol class="hd-list" data-rounds>
         <li class="hd-none">The first payout will show here.</li>
       </ol>
+      <button class="btn btn--quiet hd-older" type="button" data-act="older" hidden>Show older payouts</button>
     </section>
 
     <section aria-labelledby="hd-rules-h">
@@ -164,7 +174,8 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       <h2 id="hd-limits-h" class="hd-label">What can change, and what can't</h2>
       <ul class="hd-rules">{limits.map((limit) => <li>{limit}</li>)}</ul>
       <dl class="hd-addresses">
-        <div><dt>The contract</dt><dd><a class="mono" href={address(t.shareContract)} target="_blank" rel="noopener">{t.shareContract}</a></dd></div>
+        <div><dt>Splits the trading fees</dt><dd><a class="mono" href={address(t.shareContract)} target="_blank" rel="noopener">{t.shareContract}</a></dd></div>
+        <div><dt>Buys {t.symbol} and pays holders</dt><dd><a class="mono" href={address(t.payoutContract)} target="_blank" rel="noopener">{t.payoutContract}</a></dd></div>
         <div><dt>Never counted</dt><dd>{leftOut.map((a) => <a class="mono" href={address(a)} target="_blank" rel="noopener">{a}</a>)}</dd></div>
       </dl>
     </section>
@@ -172,31 +183,39 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
 </Layout>
 
 <script>
-  import { fmtTokens, short, walletError, type Provider } from "../lib/token/evm-client.ts";
-  import { fmtEth, timeLeft } from "../lib/token/share-format.ts";
+  import { short, walletError, type Provider } from "../lib/token/evm-client.ts";
+  import { fmtEth, fmtWhole, timeLeft } from "../lib/token/share-format.ts";
 
-  interface Round { day: string; wei: string; wallets: number; txs: string[] }
-  interface Summary { live: { on: boolean; potWei: string; nextAt: string } | null; wei: string; wallets: number; rounds: Round[] }
-  interface Found { standing: string; held: string; staked: string; percent: number | null; wei: string; payments: Array<{ day: string; wei: string; tx: string }> }
+  type Coin = "CUBS" | "ETH";
+  interface Round { at: string; coin: Coin; amount: string; wallets: number; buys: string[]; txs: string[] }
+  interface Live { on: boolean; potWei: string; potCubs: string; nextAt: string; everyHours: number }
+  interface Summary { ok: boolean; live: Live | null; cubs: string; wei: string; rounds: Round[]; more: boolean }
+  interface Found { standing: string; held: string; staked: string; percent: number | null; cubs: string; wei: string; payments: Array<{ at: string; coin: Coin; amount: string; tx: string }> }
 
   const root = document.querySelector<HTMLElement>("[data-hd]");
   if (root) {
     const page = root;
-    const { explorer, decimals } = page.dataset as { explorer: string; decimals: string };
+    const { explorer, symbol, decimals } = page.dataset as { explorer: string; symbol: string; decimals: string };
     const q = <T extends HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
     const out = (key: string, text: string) => (q(`[data-out="${key}"]`).textContent = text);
     const show = (attribute: string, value: string | null) =>
       page.querySelectorAll<HTMLElement>(`[data-${attribute}]`).forEach((node) => (node.hidden = node.getAttribute(`data-${attribute}`) !== value));
     const el = (tag: string, className: string, text = "") => Object.assign(document.createElement(tag), { className, textContent: text });
-    const date = (day: string) => {
-      const node = el("span", "hd-row__day", new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
+    /* A figure or a date, which the translations leave alone. */
+    const fixed = (className: string, text: string) => {
+      const node = el("span", className, text);
       node.dataset.noI18n = "";
       return node;
     };
-    const amount = (wei: string) => {
-      const node = el("span", "hd-row__eth", fmtEth(wei));
-      node.dataset.noI18n = "";
-      return node;
+    const time = (at: string | number, year?: "numeric") =>
+      new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year, hour: "2-digit", minute: "2-digit" });
+    const tokens = (amount: string | bigint) => `${fmtWhole(amount, Number(decimals))} ${symbol}`;
+    const paid = (coin: Coin, amount: string) => (coin === "ETH" ? fmtEth(amount) : tokens(amount));
+    /* What was sent in $CUBS and, before that, in ETH. */
+    const both = (cubs: string, wei: string) => (cubs === "0" ? fmtEth(wei) : wei === "0" ? tokens(cubs) : `${tokens(cubs)} + ${fmtEth(wei)}`);
+    const sub = (key: string, text: string | null) => {
+      q(`[data-sub="${key}"]`).hidden = text === null;
+      if (text !== null) out(key, text);
     };
     const proof = (tx: string, label: string) => {
       const link = el("a", "hd-row__tx", label) as HTMLAnchorElement;
@@ -206,47 +225,86 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       return link;
     };
 
-    let live: Summary["live"] = null;
-    const tick = () => live && out("next", timeLeft(live.nextAt));
+    let live: Live | null = null;
+    const tick = () => {
+      if (!live) return;
+      const every = live.everyHours * 3_600_000;
+      let next = Date.parse(live.nextAt);
+      while (next <= Date.now()) next += every;
+      out("next", timeLeft(new Date(next).toISOString()));
+      sub("at", time(next));
+      out("then", [1, 2, 3].map((n) => time(next + n * every)).join(" · "));
+      q("[data-then]").hidden = false;
+    };
 
-    async function load() {
-      const body = (await fetch("/api/token/share").then((r) => r.json()).catch(() => null)) as (Summary & { ok: boolean }) | null;
-      if (!body?.ok) return show("state", "error");
-      live = body.live;
-      show("state", live ? (live.on ? "on" : "off") : "error");
-      if (live) out("pot", fmtEth(live.potWei));
-      tick();
-      out("sent", fmtEth(body.wei));
-      if (body.rounds.length === 0) return;
+    /* Every payout loaded so far, by its time, so that looking again every minute keeps the older ones on the page. */
+    const rounds = new Map<string, Round>();
+    const older = q<HTMLButtonElement>('[data-act="older"]');
+    let asked = false;
+    function draw(found: Summary) {
+      for (const round of found.rounds) rounds.set(round.at, round);
+      if (rounds.size === 0) return;
       q("[data-rounds]").replaceChildren(
-        ...body.rounds.map((round) => {
+        ...[...rounds.values()].sort((a, b) => b.at.localeCompare(a.at)).map((round) => {
           const row = el("li", "hd-row");
+          const sum = el("span", "hd-row__sum");
+          const wallets = el("span", "hd-row__wallets");
+          wallets.append(fixed("", String(round.wallets)), " wallets");
+          sum.append(fixed("hd-row__amount", paid(round.coin, round.amount)), wallets);
           const links = el("span", "hd-row__links");
-          links.append(...round.txs.map((tx) => proof(tx, "Transaction ↗")));
-          row.append(date(round.day), amount(round.wei), links);
+          links.append(...round.buys.map((tx) => proof(tx, "Bought ↗")), ...round.txs.map((tx) => proof(tx, "Sent ↗")));
+          row.append(fixed("hd-row__day", time(round.at, "numeric")), sum, links);
           return row;
         }),
       );
     }
 
+    const get = (query = "") => fetch(`/api/token/share${query}`).then((r) => r.json()).catch(() => null);
+
+    async function load() {
+      const body = (await get()) as Summary | null;
+      if (!body?.ok) return show("state", "error");
+      live = body.live;
+      show("state", live ? (live.on ? "on" : "off") : "error");
+      out("pot", live ? fmtEth(live.potWei) : "—");
+      sub("buys", live && live.potCubs !== "0" ? tokens(live.potCubs) : null);
+      if (live) tick();
+      else out("next", "—");
+      out("sent", body.cubs === "0" ? fmtEth(body.wei) : tokens(body.cubs));
+      sub("before", body.cubs === "0" || body.wei === "0" ? null : fmtEth(body.wei));
+      draw(body);
+      if (!asked) older.hidden = !body.more;
+    }
+
+    older.addEventListener("click", async () => {
+      const oldest = [...rounds.keys()].sort()[0]!;
+      older.disabled = true;
+      const body = (await get(`?before=${encodeURIComponent(oldest)}`)) as Summary | null;
+      older.disabled = false;
+      if (!body?.ok) return show("state", "error");
+      asked = true;
+      older.hidden = !body.more;
+      draw(body);
+    });
+
     const input = q<HTMLInputElement>('[data-in="wallet"]');
     async function check(wallet: string) {
       out("msg", "Looking it up…");
       q("[data-result]").hidden = true;
-      const body = (await fetch(`/api/token/share?wallet=${encodeURIComponent(wallet)}`).then((r) => r.json()).catch(() => null)) as (Found & { ok: boolean; error?: { message: string } }) | null;
+      const body = (await get(`?wallet=${encodeURIComponent(wallet)}`)) as (Found & { ok: boolean; error?: { message: string } }) | null;
       if (!body?.ok) return out("msg", body?.error?.message ?? "That didn't work. Try again in a minute.");
       out("msg", "");
       show("verdict", body.standing);
-      out("held", fmtTokens(BigInt(body.held), Number(decimals)));
-      out("staked", fmtTokens(BigInt(body.staked), Number(decimals)));
-      const part = live && body.percent !== null ? (Number(live.potWei) * body.percent) / 100 : null;
+      out("held", fmtWhole(body.held, Number(decimals)));
+      out("staked", fmtWhole(body.staked, Number(decimals)));
+      const part = live && body.percent !== null ? (BigInt(live.potCubs) * BigInt(Math.round(body.percent * 10_000))) / 1_000_000n : null;
       q('[data-fact="part"]').hidden = part === null;
-      if (part !== null) out("part", fmtEth(String(part)));
-      out("received", fmtEth(body.wei));
+      if (part !== null) out("part", tokens(part));
+      out("received", both(body.cubs, body.wei));
       q("[data-payments]").replaceChildren(
         ...body.payments.map((payment) => {
           const row = el("li", "hd-row hd-row--mine");
-          row.append(date(payment.day), amount(payment.wei), proof(payment.tx, "Transaction ↗"));
+          row.append(fixed("hd-row__day", time(payment.at, "numeric")), fixed("hd-row__amount", paid(payment.coin, payment.amount)), proof(payment.tx, "Transaction ↗"));
           return row;
         }),
       );
@@ -333,8 +391,16 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     font-variant-numeric: tabular-nums;
   }
 
+  .hd-stat__sub {
+    margin-top: 0.3rem;
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-soft);
+  }
+
   .hd-state {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 0.5rem;
     margin-top: 0.8rem;
@@ -409,6 +475,12 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
   .hd-parts dd {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+  }
+
+  .hd-aside {
+    margin-top: 0.9rem;
+    font-size: var(--text-small);
+    color: var(--color-ink-soft);
   }
 
   .hd-steps {
@@ -528,7 +600,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
   /* The rows are made by the script above, so they are styled through the list. */
   .hd-list :global(.hd-row) {
     display: grid;
-    grid-template-columns: 8rem minmax(0, 1fr) auto;
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 0.4rem 1rem;
     padding: 0.8rem 0;
@@ -541,13 +613,29 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     color: var(--color-ink-soft);
   }
 
-  .hd-list :global(.hd-row__eth) {
+  .hd-list :global(.hd-row__sum) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.8rem;
+  }
+
+  .hd-list :global(.hd-row__amount) {
+    color: var(--color-ink);
     font-weight: 600;
   }
 
+  .hd-list :global(.hd-row__wallets) {
+    color: var(--color-ink-faint);
+  }
+
   .hd-list :global(.hd-row__links) {
-    display: grid;
-    gap: 0.3rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+  }
+
+  .hd-older {
+    margin-top: 1rem;
   }
 
   .hd-list :global(.hd-row__tx) {
@@ -617,6 +705,10 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
 
     .hd-list :global(.hd-row > :nth-child(even)) {
       text-align: end;
+    }
+
+    .hd-list :global(.hd-row__sum) {
+      justify-content: flex-end;
     }
 
     .hd-list :global(.hd-row > :nth-child(3)) {
