@@ -116,6 +116,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "SSH docs", href: "/docs/ssh/" }, { label: "Get the app", href: "/getcubs/" }],
       },
       {
+        name: "Work from Telegram",
+        text: "Write to the Cubs bot and an agent on your computer does it, with photos and files in both directions. The answer comes back as a message, with an undo. You can also answer an agent that waits in a terminal. It is off until you switch it on in the app.",
+        proof: [{ label: "Work from Telegram docs", href: "/docs/agents/#telegram" }],
+      },
+      {
         name: "Previews and domains",
         text: "Open a port as a private preview, or put your own domain on it for everyone.",
         proof: [{ label: "Previews docs", href: "/docs/previews/" }, { label: "Project docs", href: "/docs/project/" }],

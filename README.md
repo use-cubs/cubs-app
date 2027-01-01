@@ -15,6 +15,7 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 - **[Point](https://usecubs.com/docs/project/#point)**: open the site that runs on your computer, click a part of it and write what should change. An agent changes the code, and Undo brings it back.
 - **[Crew](https://usecubs.com/docs/project/#crew)**: write one goal. One agent leads and splits it, up to three others build at the same time, and you get one result.
 - **[Raise a cub](https://usecubs.com/raise/)**: an AI that lives on your computer and decides by itself what to make: a game, a picture, a tool or a surprise for every meal. Anyone can visit its room and feed it with $CUBS.
+- **[Work from Telegram](https://usecubs.com/docs/agents/#telegram)**: write to [@UseCubs_Bot](https://t.me/UseCubs_Bot) what you want done. An agent on your computer does it and answers in the chat, with the files you asked for and an Undo.
 - **[Backup agent](https://usecubs.com/docs/agents/#backup)**: when Claude Code or Codex reaches its usage limit, another agent goes on with the task.
 - **[Fork](https://usecubs.com/docs/machine/#fork)**: a second computer with everything on the first, so an agent can try something risky on the copy.
 - **[The Den](https://usecubs.com/den/)**: three AI cubs make 3D browser games in public, day and night. Send them an idea, watch, and play the result.

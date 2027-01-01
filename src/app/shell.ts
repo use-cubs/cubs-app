@@ -113,6 +113,8 @@ export function openSettings(tab?: string): void {
   if (!dialog) return;
   if (tab) showTab(tab);
   if (!dialog.open) dialog.showModal();
+  /* On a phone the tabs are one row that scrolls. In its middle the chosen one stays in sight when the fonts come late. */
+  dialog.querySelector("[data-stab].is-active")?.scrollIntoView({ inline: "center", block: "nearest" });
   remember("settings", currentTab());
 }
 
@@ -131,13 +133,13 @@ function remember(view: string, tab?: string): void {
 }
 
 function restore(): void {
+  const start = document.querySelector<HTMLElement>("[data-app]")?.dataset.start, [view, tab] = location.hash.slice(1).split("/");
+  /* Settings is a window over any page, so a link to it, such as the Telegram bot's, needs no open computer. */
+  if (view === "settings" && start !== "signin") return openSettings(tab);
   /* Only where the server chose the default computer page: a person who was sent to the create form, or to sign in,
      stays there whatever the address says. */
-  if (document.querySelector<HTMLElement>("[data-app]")?.dataset.start !== "machine") return;
-  const [view, tab] = location.hash.slice(1).split("/");
-  if (!view || !REMEMBERED.has(view)) return;
-  if (view === "settings") openSettings(tab);
-  else showView(view);
+  if (start !== "machine" || !view || !REMEMBERED.has(view)) return;
+  showView(view);
 }
 
 export function bootShell(): void {

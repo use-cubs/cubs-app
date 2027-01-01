@@ -6,6 +6,7 @@
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { brand } from "../../../brand.config";
 import { CODEX_SINCE, RUN_MINUTES, SOON_MINUTES } from "../../lib/workbench/backup-programs.ts";
+import { MAX_FILE_BYTES, MAX_IN, MAX_WAITING, WORK_MINUTES } from "../../lib/workbench/telegram-programs.ts";
 
 const toc = [
   { label: "Bring your own", href: "#byo" },
@@ -14,6 +15,7 @@ const toc = [
   { label: "If an install does not finish", href: "#failed" },
   { label: "Accounts and terminals", href: "#accounts" },
   { label: "Backup agent", href: "#backup" },
+  { label: "Work from Telegram", href: "#telegram" },
   { label: "Who bills for what", href: "#billing" },
   { label: "Your usual tools", href: "#tools" },
 ];
@@ -22,7 +24,7 @@ const toc = [
 <DocsLayout
   heading="Agents and tools"
   path="/docs/agents/"
-  description="Run your own coding agents on a Cubs computer, and let another one go on when a usage limit is reached. They bill you, we bill for the machine."
+  description="Run your own coding agents on a Cubs computer, give them work from Telegram, and let another one go on when a usage limit is reached. They bill you, we bill for the machine."
   lead="Run the coding agents you already pay for. The machine is a place for them to work, not a reseller of their usage."
   toc={toc}
   next={{ title: "SSH", note: "Connect your own terminal, VS Code or Cursor.", href: "/docs/ssh/" }}
@@ -149,6 +151,34 @@ export CODEX_HOME=~/.codex-second &amp;&amp; codex login &amp;&amp; codex</code>
     call for a backup: type <code>/new</code> there to begin one that can. Switching it on adds two hooks to{" "}
     <code>~/.claude/settings.json</code> and writes <code>/etc/codex/hooks.json</code>; switching it off takes them out again. It costs
     nothing extra.
+  </p>
+
+  <h2 id="telegram" class="docs__h2">Work from Telegram</h2>
+  <p class="docs__p">
+    Write to the {brand.name} bot what you want done, and an agent on your computer does it. Its answer comes back as a message. This is off
+    until you switch it on in the app, under <em>Settings → Telegram</em>, where you also connect your chat.
+  </p>
+  <ul class="docs__points">
+    <li><strong>Who does it:</strong> Claude Code or Codex with your own account when you are signed in to one of them there, otherwise the
+    free AI. <code>/work</code> shows the agent, the computer and the folder, and lets you change each.</li>
+    <li><strong>What comes back:</strong> the answer, how long it took and how many files changed. <em>See what changed</em> shows the lines,
+    and <em>Undo</em> puts the files back as they were. The agent is told not to commit, push or publish anything unless you ask for it.</li>
+    <li><strong>Photos and files:</strong> up to {MAX_IN} can come with a message, of {MAX_FILE_BYTES / 1024 / 1024} MB each. Ask for a file, and it arrives with the
+    answer. Voice messages are not understood yet.</li>
+    <li><strong>One after the other:</strong> the agent works on one message at a time, and {MAX_WAITING} more can wait. Each folder has its own
+    conversation, until you send <code>/new</code>. <code>/stop</code> ends what is going on, and after {WORK_MINUTES} minutes it stops by itself.</li>
+    <li><strong>Agents in your terminals:</strong> <code>/screen</code> shows a terminal. Reply to that message to type into it, and when the
+    agent there asks something, press the button with your answer. If you switched on agent messages, you get the same when an agent stops working.</li>
+    <li><strong>A paused computer:</strong> the bot offers to start it, hands over your message once it is up, and offers to pause it again afterwards.</li>
+  </ul>
+  <p class="docs__p">
+    The agent works without asking for permission and can do anything on that computer. So can anyone who opens your Telegram: lock it with a
+    passcode. Switching this off in the app, or sending <code>/unlink</code>, also stops what is going on.
+  </p>
+  <p class="docs__p">
+    Chats with a bot are not end-to-end encrypted, so leave passwords out of them. Keys and saved secrets that {brand.name} recognizes are
+    covered in what it sends you. Your messages and the answers are kept in your chat and on your computer, in <code>~/.cubs/telegram</code>,
+    and not in our database. It costs nothing extra.
   </p>
 
   <h2 id="uninstall" class="docs__h2">Removing an agent</h2>

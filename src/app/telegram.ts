@@ -4,12 +4,20 @@
  * Connect asks the server for a one-time code and shows it as a t.me link (a link the person presses, because a window
  * opened after a network wait is blocked as a popup). While that link is out, the state is read again every few seconds
  * so the panel says "Linked" as soon as Start is pressed in Telegram.
+ *
+ * Work from Telegram (src/lib/telegram/work.ts) can only be allowed here. Before a chat is linked, the code carries the choice.
  */
 type Answer<T> = { ok: true; data: T } | { ok: false; error?: { message?: string } };
 
 interface Alerts {
   agents: boolean;
   bounties: boolean;
+}
+interface Link {
+  linked: boolean;
+  bot: string;
+  alerts: Alerts | null;
+  work: boolean;
 }
 
 async function call<T>(method: string, body: object = {}): Promise<Answer<T>> {
@@ -30,20 +38,21 @@ export function wireTelegram(): void {
   const disconnect = panel.querySelector<HTMLButtonElement>("[data-tg-disconnect]")!;
   const note = panel.querySelector<HTMLElement>("[data-tg-note]")!;
   const alerts = panel.querySelector<HTMLElement>("[data-tg-alerts]")!;
+  const work = panel.querySelector<HTMLInputElement>("[data-tg-work]")!;
   const boxes = [...alerts.querySelectorAll<HTMLInputElement>("[data-tg-alert]")];
   let watch: number | undefined;
+  let link: Link = { linked: false, bot: "", alerts: null, work: false };
 
-  const tick = (now: Alerts) => {
-    for (const box of boxes) box.checked = now[box.dataset.tgAlert as keyof Alerts];
-  };
-
-  const show = (linked: boolean, bot: string, now: Alerts | null) => {
-    alerts.hidden = !now;
-    if (now) tick(now);
-    state.textContent = linked ? `Linked to @${bot}. Send it /computers or /help.` : `Not linked. The bot is @${bot}.`;
+  const show = (next: Link) => {
+    link = next;
+    const { linked, bot } = link;
+    alerts.hidden = !link.alerts;
+    if (link.alerts) for (const box of boxes) box.checked = link.alerts[box.dataset.tgAlert as keyof Alerts];
+    state.textContent = linked ? `Linked to @${bot}. ${link.work ? "Write to it what you want done." : "Send it /computers or /help."}` : `Not linked. The bot is @${bot}.`;
     connect.hidden = linked || !open.hidden;
     disconnect.hidden = !linked;
     if (linked) {
+      work.checked = link.work;
       open.hidden = true;
       note.hidden = true;
       window.clearInterval(watch);
@@ -51,15 +60,19 @@ export function wireTelegram(): void {
   };
 
   const read = async () => {
-    const answer = await call<{ linked: boolean; bot: string; alerts: Alerts | null }>("GET");
-    if (answer.ok) show(answer.data.linked, answer.data.bot, answer.data.alerts);
+    const answer = await call<Link>("GET");
+    if (answer.ok) show(answer.data);
     else state.textContent = answer.error?.message ?? "Could not read the link.";
   };
 
-  connect.addEventListener("click", async () => {
-    connect.disabled = true;
-    const answer = await call<{ url: string; expiresAt: string }>("POST");
-    connect.disabled = false;
+  const makeCode = async () => {
+    open.hidden = true;
+    note.hidden = true;
+    connect.hidden = false;
+    /* The box too, so that the code which works never says anything else than the box. */
+    connect.disabled = work.disabled = true;
+    const answer = await call<{ url: string; expiresAt: string }>("POST", { work: work.checked });
+    connect.disabled = work.disabled = false;
     if (!answer.ok) {
       state.textContent = answer.error?.message ?? "That did not work. Try again.";
       return;
@@ -80,14 +93,16 @@ export function wireTelegram(): void {
       }
       void read();
     }, 4000);
-  });
+  };
+  connect.addEventListener("click", () => void makeCode());
 
-  for (const box of boxes) {
+  for (const box of [work, ...boxes]) {
     box.addEventListener("change", async () => {
+      if (!link.linked) return open.hidden ? undefined : makeCode();
       box.disabled = true;
-      const answer = await call<{ alerts: Alerts }>("PATCH", { alert: box.dataset.tgAlert, on: box.checked });
+      const answer = await call<Pick<Link, "alerts" | "work">>("PATCH", { alert: box.dataset.tgAlert ?? "work", on: box.checked });
       box.disabled = false;
-      if (answer.ok) return tick(answer.data.alerts);
+      if (answer.ok) return show({ ...link, ...answer.data });
       box.checked = !box.checked;
       state.textContent = answer.error?.message ?? "That did not work. Try again.";
     });
@@ -97,8 +112,9 @@ export function wireTelegram(): void {
     disconnect.disabled = true;
     const answer = await call<{ done: boolean }>("DELETE");
     disconnect.disabled = false;
-    if (!answer.ok) state.textContent = answer.error?.message ?? "That did not work. Try again.";
-    else void read();
+    if (!answer.ok) return void (state.textContent = answer.error?.message ?? "That did not work. Try again.");
+    work.checked = false;
+    void read();
   });
 
   void read();
