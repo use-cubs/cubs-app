@@ -21,3 +21,6 @@ export function timeLeft(iso: string, now = Date.now()): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${two(Math.floor(seconds / 3600))}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
 }
+
+/** Whether the payout of `due` is on its way: it starts two minutes after its time, and one that fails is tried again ten minutes later. */
+export const onItsWay = (due: number, now: number, listed: boolean) => !listed && now >= due && now < due + 15 * 60_000;

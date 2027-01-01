@@ -97,6 +97,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
           <p class="hd-stat__sub" data-sub="before" hidden>Before 2 January: <span data-no-i18n data-out="before"></span></p>
         </div>
       </div>
+      <p class="hd-state" data-due hidden><span class="hd-dot" aria-hidden="true"></span>A payout is on its way. It shows below in a few minutes.</p>
       <p class="hd-state" data-then hidden>After that, in your time: <span data-no-i18n data-out="then"></span></p>
       <p class="hd-state" data-state="on" hidden><span class="hd-dot" aria-hidden="true"></span>{t.launchpad} pays the trading fees to the contract.</p>
       <p class="hd-state" data-state="off" hidden>Not started yet. It starts when {brand.name} hands the trading fees to the contract.</p>
@@ -184,7 +185,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
 
 <script>
   import { short, walletError, type Provider } from "../lib/token/evm-client.ts";
-  import { fmtEth, fmtWhole, timeLeft } from "../lib/token/share-format.ts";
+  import { fmtEth, fmtWhole, onItsWay, timeLeft } from "../lib/token/share-format.ts";
 
   type Coin = "CUBS" | "ETH";
   interface Round { at: string; coin: Coin; amount: string; wallets: number; buys: string[]; txs: string[] }
@@ -235,6 +236,8 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       sub("at", time(next));
       out("then", [1, 2, 3].map((n) => time(next + n * every)).join(" · "));
       q("[data-then]").hidden = false;
+      const due = next - every;
+      q("[data-due]").hidden = !onItsWay(due, Date.now(), rounds.has(new Date(due).toISOString()));
     };
 
     /* Every payout loaded so far, by its time, so that looking again every minute keeps the older ones on the page. */
