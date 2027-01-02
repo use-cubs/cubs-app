@@ -32,9 +32,11 @@ const { src, title, post, url } = Astro.props;
       const html = await got.text();
       wait.remove();
       player = play(view, html, frame.dataset.title ?? "");
+      /* A game that says "press Space" should not need a press on it first. */
+      if (document.activeElement === document.body) player.focus();
     };
     void open();
-    restart.addEventListener("click", () => player?.restart());
+    restart.addEventListener("click", () => { player?.restart(); player?.focus(); });
     copy.addEventListener("click", async () => {
       copy.textContent = await copyText(location.origin + location.pathname).then(() => "Copied", () => "Copy it from the address bar");
       setTimeout(() => (copy.textContent = "Copy link"), 2000);

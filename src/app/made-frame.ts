@@ -21,6 +21,9 @@ const INSIDE = `(() => {
   const wrong = (text) => { if (told++ < 3) tell("error", String(text).slice(0, 300)); };
   addEventListener("error", (e) => { if (e.message) wrong(e.message + (ABOVE !== null && e.lineno ? " (line " + (ABOVE + e.lineno) + ")" : "")); });
   addEventListener("unhandledrejection", (e) => wrong(e.reason?.message ?? e.reason));
+  /* Most games cancel a press, and the browser then leaves the keys with the page around this one, where Space scrolls. */
+  const keys = window.focus.bind(window);
+  addEventListener("pointerdown", () => keys(), true);
   addEventListener("click", (e) => {
     const link = e.target instanceof Element ? e.target.closest("a[href], area[href]") : null;
     if (!link) return;
@@ -88,6 +91,8 @@ export interface Player {
   restart(): void;
   /** What it shows right now, as a JPEG data address. Null when that cannot be drawn. */
   picture(): Promise<string | null>;
+  /** Give it the keys as soon as it can take them. Focus that is given while the frame still loads is lost. */
+  focus(): void;
   /** Stand still while nobody can see it. Only a game of The Den knows how. */
   rest(on: boolean): void;
   /** Take it away, so nothing keeps running or making sound. */
@@ -97,6 +102,7 @@ export interface Player {
 export function play(box: HTMLElement, html: string, title: string, onError: (text: string) => void = () => {}, onReady: () => void = () => {}): Player {
   let frame: HTMLIFrameElement | null = null;
   let waiting: ((data: string | null) => void) | null = null;
+  let loaded = false, wanted = false;
 
   const heard = (event: MessageEvent): void => {
     if (!frame || event.source !== frame.contentWindow) return;
@@ -105,9 +111,15 @@ export function play(box: HTMLElement, html: string, title: string, onError: (te
     if (cubs === "ready") onReady();
     if (cubs === "picture") { waiting?.(typeof data === "string" && data.startsWith("data:image/jpeg;base64,") ? data : null); waiting = null; }
   };
+  const focus = (): void => {
+    wanted = !loaded;
+    if (loaded) frame?.focus({ preventScroll: true });
+  };
   const open = (): void => {
     frame?.remove();
+    loaded = false;
     frame = document.createElement("iframe");
+    frame.addEventListener("load", () => { loaded = true; if (wanted) focus(); }, { once: true });
     frame.setAttribute("sandbox", "allow-scripts allow-pointer-lock");
     frame.allow = "autoplay; fullscreen; gamepad";
     frame.title = title;
@@ -119,6 +131,7 @@ export function play(box: HTMLElement, html: string, title: string, onError: (te
   open();
   return {
     restart: open,
+    focus,
     picture: () =>
       new Promise((resolve) => {
         waiting?.(null);

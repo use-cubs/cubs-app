@@ -42,7 +42,7 @@ export function wireChanges(): void {
       if (!repos.some((repo) => repo.path === chosen)) chosen = (repos.find((repo) => repo.changed > 0) ?? repos.find((repo) => repo.unpushed > 0) ?? repos[0])?.path ?? "";
       drawPicker();
       if (chosen) await openRepo(mine);
-      else body.replaceChildren(el("div", "wb-empty", el("p", "", "There is no git repo in the home folder yet. Open one from the sidebar with Open repo, or run git init in a project.")));
+      else body.replaceChildren(el("div", "wb-empty", el("p", "", "There is no git repo in the home folder yet. Add one with Add Repo in the sidebar, or run git init in a project.")));
     }
 
     function drawPicker(): void {

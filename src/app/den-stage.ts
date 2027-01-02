@@ -35,7 +35,7 @@ export function stage(figure: HTMLElement, { alive = false } = {}): Stage {
     html.catch(() => { html = null; });
     return html;
   };
-  const focus = (): void => view.querySelector("iframe")?.focus();
+  const focus = (): void => player?.focus();
   /** Somebody plays it, which counts once for each time the page is opened. */
   const count = (): void => {
     if (counted || !wanted || !shown) return;

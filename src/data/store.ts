@@ -40,7 +40,9 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "==> 1/4  uv, to install Python apps in your home folder"
 command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
 
-echo "==> 2/4  Freqtrade (a few minutes the first time)"
+echo "==> 2/4  Freqtrade (a few minutes the first time, more while another app is being installed)"
+# uv installs one app at a time and gives up after 5 minutes of waiting. Wait up to an hour.
+export UV_LOCK_TIMEOUT=3600
 uv tool install --python 3.12 freqtrade
 
 echo "==> 3/4  A folder, a starter strategy and a paper-trading config in ~/freqtrade"
@@ -99,7 +101,9 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "==> 1/3  uv, to install Python apps in your home folder"
 command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
 
-echo "==> 2/3  OctoBot (a few minutes the first time)"
+echo "==> 2/3  OctoBot (a few minutes the first time, more while another app is being installed)"
+# uv installs one app at a time and gives up after 5 minutes of waiting. Wait up to an hour.
+export UV_LOCK_TIMEOUT=3600
 uv tool install --python 3.12 octobot
 
 echo "==> 3/3  Starting OctoBot in ~/octobot. Its dashboard is on port 5001: open it from Previews."
@@ -187,7 +191,7 @@ echo "  3. Chat with it on port 3000 from Previews, or over HTTP: POST /api/mess
   {
     slug: "n8n",
     name: "n8n",
-    summary: "Workflow automation with a visual editor and AI agent nodes. Installs it and starts its editor on port 5678.",
+    summary: "Workflow automation with a visual editor and AI agent nodes, on port 5678. Large: it installs in about 5 minutes on 2 vCPU, and in about 40 on 1.",
     category: "tools",
     logo: "n8n.png",
     homepage: "https://n8n.io",
@@ -200,6 +204,7 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
 echo "==> 1/2  n8n (a few minutes the first time)"
+[ "$(nproc)" -gt 1 ] || echo "    This computer has 1 vCPU, and n8n is a large app: here it takes about 40 minutes. With 2 vCPU it takes about 5."
 command -v n8n >/dev/null 2>&1 || npm install -g --prefix "$HOME/.local" --no-audit --no-fund n8n
 
 echo "==> 2/2  Starting n8n. Its editor is on port 5678: open it from Previews."
@@ -227,7 +232,9 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "==> 1/4  uv, to install Python apps in your home folder"
 command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
 
-echo "==> 2/4  JupyterLab, pandas, matplotlib and ccxt (a few minutes the first time)"
+echo "==> 2/4  JupyterLab, pandas, matplotlib and ccxt (a few minutes the first time, more while another app is being installed)"
+# uv installs one app at a time and gives up after 5 minutes of waiting. Wait up to an hour.
+export UV_LOCK_TIMEOUT=3600
 uv tool install --python 3.12 jupyterlab --with ipykernel --with pandas --with matplotlib --with ccxt
 
 echo "==> 3/4  A sign-in token and a starter notebook"

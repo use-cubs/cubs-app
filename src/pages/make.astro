@@ -143,6 +143,7 @@ const know = [
     if (pick !== chosen()) return;
     cover.hidden = true;
     player = play(view, html, pick.dataset.title ?? "");
+    player.focus();
   });
 
   void fetch("/api/free").then((r) => (r.ok ? r.json() : null)).then((free) => { if (free?.ok && free.state === "open") at("free").hidden = false; }).catch(() => undefined);

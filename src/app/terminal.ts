@@ -323,8 +323,8 @@ export function wireWorkspace(): void {
     const term = pane.term;
     pane.ended = false;
     const dims = pane.fit.proposeDimensions();
-    const cols = dims?.cols ?? term.cols;
-    const rows = dims?.rows ?? term.rows;
+    const cols = dims?.cols || term.cols;
+    const rows = dims?.rows || term.rows;
     if (pane.statusEl) pane.statusEl.textContent = `Connecting to ${pane.name}…`;
     if (pane.veil) {
       const words = pane.veil.querySelector(".term-veil__text");
@@ -333,12 +333,13 @@ export function wireWorkspace(): void {
     }
     void relaySocket(computerId, pane.name, cols, rows).then((address) => {
       /* The pane may have been closed while the address was being asked for. */
-      if (panes.get(pane.name) === pane && !pane.socket) attach(pane, term, address);
+      if (panes.get(pane.name) === pane && !pane.socket) attach(pane, term, address, cols, rows);
     });
   }
 
-  function attach(pane: TermPane, term: NonNullable<TermPane["term"]>, address: string) {
+  function attach(pane: TermPane, term: NonNullable<TermPane["term"]>, address: string, cols: number, rows: number) {
     let opened = false;
+    let begun = false;
     const socket = new WebSocket(address);
     socket.binaryType = "arraybuffer";
     pane.socket = socket;
@@ -360,8 +361,15 @@ export function wireWorkspace(): void {
       if (typeof event.data === "string") return;
       const bytes = new Uint8Array(event.data as ArrayBuffer);
       pane.veil?.classList.remove("is-on");
+      /* First comes the terminal as it stands, drawn for the size that was asked for. The pane may have another one by now (the
+         line that says Connecting takes two rows of it), and there the top rows, a new terminal's prompt among them, would
+         scroll out of sight. So it is drawn in its own size and fitted after that. */
+      const first = !begun;
+      begun = true;
+      if (first) term.resize(cols, rows);
       if (pane.echo) pane.echo.output(bytes);
       else term.write(bytes);
+      if (first) term.write("", () => fitPane(pane));
     });
     socket.addEventListener("close", (event) => {
       if (pane.socket !== socket) return;
@@ -591,6 +599,8 @@ export function wireWorkspace(): void {
   /* Nothing is drawn until what was remembered has been checked against the computer, so a terminal it no longer has is never
      opened (opening a name makes a new one) and no pane is built twice. */
   let started = false;
+  /** Settles when the computer's own list is in. A press that comes before it waits: the list would drop a terminal it does not know. */
+  let listed: Promise<void> = Promise.resolve();
 
   function render() {
     if (!started) return;
@@ -722,6 +732,7 @@ export function wireWorkspace(): void {
 
   async function openTerminal(options: OpenOptions = {}) {
     if (!running) return needsStart();
+    await listed;
     const kind: Kind = options.kind ?? "shell";
     const named = nameFor(options.title ?? "", kind, options.agentName, state.terminals, options.numberIfTaken);
     if (!named) {
@@ -1108,7 +1119,7 @@ export function wireWorkspace(): void {
   setInterval(() => void poll(), 12_000);
   document.addEventListener("visibilitychange", () => void poll());
 
-  void (async () => {
+  listed = (async () => {
     /* What is remembered here is checked against what the computer has: a terminal ended or started on another device is
        dropped or added, so the sidebar is the same wherever the computer is opened. */
     if (running && provisioned && !demo) {

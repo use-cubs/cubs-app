@@ -115,7 +115,8 @@ export const AGENT_LOGOS: Record<string, AgentLogo> = {
 /**
  * The agents simple-icons has no official mark for (or whose entry is a different company's, like "AMP" and
  * "Hermes"). Each shows the icon file the vendor's own site serves, saved unchanged under public/agents/. The page the
- * file was taken from is in `source`. Nothing is redrawn and nothing is a lookalike.
+ * file was taken from is in `source`. Nothing is redrawn and nothing is a lookalike. One rule was taken out of auggie.svg: it
+ * turned the mark white in a dark page, and the tile here is always light.
  */
 export interface AgentFileLogo {
   /** The saved file, in public/agents/. */

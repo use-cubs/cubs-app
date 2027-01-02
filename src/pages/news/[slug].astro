@@ -91,6 +91,8 @@ const articleJsonLd = {
   .np-prose {
     margin-top: clamp(2rem, 4vw, 3rem);
     font-size: 1.0625rem;
+    /* The address of a contract is one long word, and on a phone it has to break. */
+    overflow-wrap: break-word;
   }
 
   .np-prose :global(h2) {
