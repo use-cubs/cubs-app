@@ -1,9 +1,9 @@
 /**
- * Frames the app captures in brand/shots on a dark backdrop, for READMEs and posts.
+ * Frames the site's own pictures of the app (public/shots) on a dark backdrop, for READMEs and posts.
  *
  *   node brand/previews.mjs
  *
- * The captures are of our own app in its demo computer (the "demo" tags are part of the picture, on purpose).
+ * They are read from where the site has them, so a preview here cannot show an older app than the site does.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -13,6 +13,7 @@ import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 const OUT = import.meta.dirname;
+const SHOTS = path.join(OUT, "..", "public", "shots");
 const BROWSERS = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
@@ -28,12 +29,12 @@ const PAD = 96;
 const work = mkdtempSync(path.join(os.tmpdir(), "cubs-previews-"));
 
 async function frame(name, shot) {
-  const source = path.join(OUT, "shots", shot);
+  const source = path.join(SHOTS, shot);
   const { width, height } = await sharp(source).metadata();
   const innerW = W - PAD * 2;
   const innerH = Math.round((innerW * height) / width);
   const H = innerH + PAD * 2;
-  const data = `data:image/png;base64,${readFileSync(source).toString("base64")}`;
+  const data = `data:image/webp;base64,${readFileSync(source).toString("base64")}`;
   const html = `<!doctype html><meta charset="utf-8"><style>
 * { margin: 0; box-sizing: border-box; }
 html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #232323 0%, #171717 55%, #101010 100%); }
@@ -49,8 +50,8 @@ html, body { width: ${W}px; height: ${H}px; overflow: hidden; background: radial
 }
 
 try {
-  await frame("workspace", "workspace.png");
-  await frame("new-terminal", "new-terminal.png");
+  await frame("workspace", "workspace.webp");
+  await frame("crew", "docs-crew.webp");
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
