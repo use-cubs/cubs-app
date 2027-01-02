@@ -8,6 +8,20 @@ summary: "The holders' quarter of our trading fees now buys $CUBS and sends it t
 
 Since 23 December a quarter of our trading fees has gone to the people who hold $CUBS: 0.2886 ETH to 218 wallets, sent once a day. **From 2 January that quarter buys $CUBS instead, and the $CUBS is sent to holders every 10 hours.**
 
+<video controls playsinline preload="metadata" poster="/news/holders-get-cubs.jpg" src="/news/holders-get-cubs.mp4" aria-label="A world cut out of colored paper, with the Cubs logo in it. Hold $CUBS, get $CUBS. Scissors cut a quarter out of a disc of trading fees in ETH. It drops into the logo, ten marks turn yellow while the sun sets, the moon passes and the sun comes up, and the logo pays out coins. They fill three windows: the wallet that held 10.17M $CUBS got 34,994, the one with 2.99M got 10,286 and the one with 1.00M got 3,443. Hold 100,000 $CUBS for 10 hours, that is all"></video>
+
+The amounts in the film are real: three wallets and what each of them got in the first payout. The music is [Gypsy Doo Wop](https://freemusicarchive.org/music/John_Bartmann/picnic-on-the-seine-euro-vacation-sounds/gypsy-doo-wop/) by John Bartmann.
+
+## The first payout
+
+On 2 January at 02:00 UTC, 0.0456 ETH of trading fees bought 1,991,410 $CUBS, and 121 wallets got it. That was 3,441 $CUBS for every million that counted:
+
+| A wallet that held | got |
+|---|---|
+| 10.17M $CUBS | 34,994 $CUBS |
+| 2.99M $CUBS | 10,286 $CUBS |
+| 1.00M $CUBS | 3,443 $CUBS |
+
 ## What changes
 
 | The payout | Until 1 January | From 2 January |
@@ -28,7 +42,7 @@ Only ordinary wallets count. Our own wallets, the trading pool and every other c
 
 ## When
 
-The first payout is on 2 January at 02:00 UTC. From there it is every 10 hours, so the time moves: 12:00, 22:00, 08:00, 18:00, 04:00 and so on. [usecubs.com/holders](/holders/) counts down to the next one and shows the times where you are.
+The first payout was on 2 January at 02:00 UTC. Since then there is one every 10 hours, so the time moves: 12:00, 22:00, 08:00, 18:00, 04:00 and so on. [usecubs.com/holders](/holders/) counts down to the next one and shows the times where you are.
 
 It runs by itself. Nobody has to start it, and you don't have to claim anything.
 

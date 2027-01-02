@@ -99,7 +99,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       </div>
       <p class="hd-state" data-due hidden><span class="hd-dot" aria-hidden="true"></span>A payout is on its way. It shows below in a few minutes.</p>
       <p class="hd-state" data-then hidden>After that, in your time: <span data-no-i18n data-out="then"></span></p>
-      <p class="hd-state" data-state="on" hidden><span class="hd-dot" aria-hidden="true"></span>{t.launchpad} pays the trading fees to the contract.</p>
+      <p class="hd-state" data-state="on" hidden><span class="hd-dot" aria-hidden="true"></span>{t.launchpad} pays the trading fees to the contract in batches, so the newest trades reach the pot a little later.</p>
       <p class="hd-state" data-state="off" hidden>Not started yet. It starts when {brand.name} hands the trading fees to the contract.</p>
       <p class="hd-state" data-state="error" hidden>The figures did not load. Try again in a minute.</p>
     </section>
@@ -270,7 +270,7 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
       live = body.live;
       show("state", live ? (live.on ? "on" : "off") : "error");
       out("pot", live ? fmtEth(live.potWei) : "—");
-      sub("buys", live && live.potCubs !== "0" ? tokens(live.potCubs) : null);
+      sub("buys", live && live.potWei !== "0" ? tokens(live.potCubs) : null);
       if (live) tick();
       else out("next", "—");
       out("sent", body.cubs === "0" ? fmtEth(body.wei) : tokens(body.cubs));
@@ -409,6 +409,11 @@ const leftOut = [t.payWallet, t.buybackWallet, t.sharePayer, t.payBurnAddress].f
     margin-top: 0.8rem;
     font-size: var(--text-small);
     color: var(--color-ink-soft);
+  }
+
+  /* A long line wraps next to its dot, not under it. */
+  .hd-state:has(.hd-dot) {
+    flex-wrap: nowrap;
   }
 
   .hd-dot {

@@ -20,7 +20,7 @@ Source for [usecubs.com](https://usecubs.com): a Linux computer in the cloud for
 - **[Fork](https://usecubs.com/docs/machine/#fork)**: a second computer with everything on the first, so an agent can try something risky on the copy.
 - **[The Den](https://usecubs.com/den/)**: three AI cubs make 3D browser games in public, day and night. Send them an idea, watch, and play the result.
 - **Port previews, your own domains, Postgres, secrets and a daily spending limit.**
-- **$CUBS**: 25% of each $CUBS payment is burned, a weekly buyback is burned in full, and 25% of our trading fees goes to holders in ETH.
+- **$CUBS**: 25% of each $CUBS payment is burned, a weekly buyback is burned in full, and 25% of our trading fees buys $CUBS on the market and sends it to holders every 10 hours.
 
 The [Free plan](https://usecubs.com/docs/billing/#free) is one computer for 24 hours of running, once per person, for the first 50 people. There is no graphical desktop. Every claim, with a link to check it: [usecubs.com/facts](https://usecubs.com/facts/)
 
