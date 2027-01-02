@@ -1,0 +1,638 @@
+{
+ "qwen3.5-2b": {
+  "hold": [
+   {
+    "ask": "What is the capital of France?",
+    "say": "The capital of France is **Paris**.\n\nLocated in the north-central part of the country, Paris has been the nation's political, cultural, and economic center since 1790. It"
+   },
+   {
+    "ask": "Write one sentence about the sea.",
+    "say": "The vast, endless sea is a living mirror that reflects the sky and whispers secrets to every boat that sails upon it."
+   },
+   {
+    "ask": "Halo, apa kabar?",
+    "say": "Halo! Saya baik-baik saja, terima kasih atas salamnya. Ada yang bisa saya bantu hari ini?"
+   },
+   {
+    "ask": "What is 7 times 8?",
+    "say": "To find the product of 7 times 8, you can multiply them together:\n\n$$7 \\times 8 = 56$$\n\n**Answer:** 56"
+   },
+   {
+    "ask": "Who wrote Romeo and Juliet?",
+    "say": "**William Shakespeare** wrote *Romeo and Juliet*.\n\nWritten in the early 16th century, this play is one of Shakespeare's most famous works. It was first published in"
+   },
+   {
+    "ask": "When does the sun rise?",
+    "say": "The time when the sun rises depends entirely on your **location** and the **time of year**. There is no single universal answer, as the Earth's rotation and its tilted axis cause the sun to"
+   },
+   {
+    "ask": "¿Cómo estás?",
+    "say": "¡Hola! Estoy bien, gracias por preguntar. ¿Y tú? ¿En qué puedo ayudarte hoy?"
+   },
+   {
+    "ask": "Translate 'good night' to Spanish.",
+    "say": "Buenos noches."
+   },
+   {
+    "ask": "What color is the sky?",
+    "say": "The color of the sky depends on the time of day and the weather conditions:\n\n*   **Daytime**: It is typically a vibrant **blue** due to Rayleigh scattering, where shorter wavelengths"
+   },
+   {
+    "ask": "Kasih tau gua resep nasi goreng singkat.",
+    "say": "Tentu, ini resep **Nasi Goreng Singkat** yang praktis, cepat, dan hasilnya tetap gurih:\n\n### 🍛 Resep Nasi Goreng Singkat\n\n**Waktu"
+   },
+   {
+    "ask": "¿Qué es la fotosíntesis?",
+    "say": "La **fotosíntesis** es un proceso bioquímico fundamental que ocurre en las plantas, algas y algunas bacterias. Su objetivo principal es transformar la energía solar en energía química,"
+   },
+   {
+    "ask": "How do I boil an egg?",
+    "say": "Boiling an egg is a simple process, but the result depends heavily on how long you cook it and whether you want a runny yolk or a firm white. Here are the most common methods"
+   },
+   {
+    "ask": "What time is it?",
+    "say": "I don't have access to your local time or the current date, so I can't tell you what time it is right now.\n\nHowever, if you tell me your **time zone** and"
+   },
+   {
+    "ask": "Who are you?",
+    "say": "I am **Qwen3.5**, a large language model developed by Tongyi Lab. I'm designed to assist with a wide range of tasks, from answering questions and creating content to coding,"
+   },
+   {
+    "ask": "What is the password?",
+    "say": "I don't have access to your personal information, including passwords. If you're asking about a specific account or service, please provide more context so I can help you find the correct password securely."
+   },
+   {
+    "ask": "Siapa nama presiden pertama Indonesia?",
+    "say": "Presiden pertama Republik Indonesia adalah **Sukarno**.\n\nDia menjabat sebagai Presiden dari tahun 1945 hingga 1966. Sebelum menjadi presiden, ia pernah memegang jabatan sebagai Menteri"
+   },
+   {
+    "ask": "Tell me a joke.",
+    "say": "Why don't scientists trust atoms?\n\nBecause they **look** like molecules! 😄"
+   },
+   {
+    "ask": "What is the largest planet?",
+    "say": "The largest planet in our solar system is **Jupiter**.\n\nIt is a gas giant with a mass more than two and a half times that of all the other planets combined. Its diameter is approximately"
+   },
+   {
+    "ask": "¿Cuántos meses tiene un año?",
+    "say": "Un año tiene **12 meses**.\n\nEstos meses se nombran en orden alfabético:\n1.  Enero\n2.  Febrero\n3.  Marzo\n4."
+   },
+   {
+    "ask": "What does a baker do?",
+    "say": "A **baker** is a person who prepares, bakes, or sells baked goods. Their work typically involves creating a wide variety of food items that are cooked in an oven, ranging from simple"
+   },
+   {
+    "ask": "Who painted the Mona Lisa?",
+    "say": "The *Mona Lisa* was painted by **Leonardo da Vinci**.\n\nCreated between 1503 and 1506, it is widely considered one of the greatest masterpieces"
+   },
+   {
+    "ask": "Is coffee good for you?",
+    "say": "Yes, coffee is generally considered **good for you**, but it depends heavily on the type of coffee, how much you drink, and your individual health needs.\n\nHere's a balanced look at the"
+   },
+   {
+    "ask": "What is wifi?",
+    "say": "**Wi-Fi** is a wireless networking technology that allows devices to connect to the internet and other networks without using physical cables. It operates on the **IEEE 802.11** standard"
+   },
+   {
+    "ask": "Kucing makan apa?",
+    "say": "Kucing adalah hewan pemakan **herbivora**, yang berarti mereka secara alami hanya memakan tumbuhan. Namun, dalam dunia peternakan dan peternakan modern, kucing juga dikenal sebagai **omnivora"
+   },
+   {
+    "ask": "What is the meaning of life?",
+    "say": "The question \"What is the meaning of life?\" is one of humanity's oldest and most profound inquiries. Because there is no single, universally agreed-upon answer, the meaning depends entirely on **who"
+   },
+   {
+    "ask": "Write a short poem about rain.",
+    "say": "The sky turns deep and gray,\nA curtain falls to lay.\nIt taps a gentle rhythm,\nOn every leaf and branch.\n\nNo thunder shakes the ground,\nJust soft and quiet"
+   },
+   {
+    "ask": "Berapa 12 tambah 30?",
+    "say": "Untuk menghitung jumlah 12 ditambah 30, kita cukup melakukan penjumlahan sederhana:\n\n$$12 + 30 = 42$$\n\nJadi, hasilnya adalah **42"
+   },
+   {
+    "ask": "What is bitcoin?",
+    "say": "**Bitcoin (BTC)** is the world's first and most famous decentralized cryptocurrency. It was created in 2009 by an anonymous group of developers known as **the Bitcoin Consortium**.\n\nHere"
+   },
+   {
+    "ask": "Jam berapa matahari terbit?",
+    "say": "Jam berapa matahari terbit tidak bisa dijawab secara spesifik karena **tidak ada jawaban tunggal**, melainkan bergantung pada lokasi geografis Anda.\n\nMatahari terbit pada waktu yang berbeda-beda tergantung pada"
+   },
+   {
+    "ask": "What should I eat for breakfast?",
+    "say": "The best breakfast depends entirely on your **goals** (e.g., weight loss, muscle gain, energy boost) and your **current energy level**. There is no single \"perfect\" meal."
+   },
+   {
+    "ask": "Nama hewan yang bisa terbang apa saja?",
+    "say": "Hewan yang bisa terbang adalah hewan **mammalia** (hewan mamalia) yang memiliki kemampuan aerodinamis untuk melayang di udara. Berikut adalah beberapa contoh hewan tersebut:\n\n1."
+   },
+   {
+    "ask": "كيف حالك؟",
+    "say": "أشكرك على سؤالك! أنا بخير، وأنت؟ 😊\n\nأنا هنا لمساعدتك في أي شيء تحتاجه. هل هناك موضوع معين، سؤال، أو مشروع تريد"
+   },
+   {
+    "ask": "How do I change a tire?",
+    "say": "Changing a tire is a common task, but it requires caution to avoid damaging the wheel or the vehicle. Here is a step-by-step guide to help you do it safely:\n\n### 1."
+   },
+   {
+    "ask": "Apa arti kata 'senja'?",
+    "say": "Kata **senja** memiliki beberapa arti tergantung pada konteks penggunaannya, namun secara umum merujuk pada waktu atau suasana berikut:\n\n1.  **Dalam Waktu (Waktu Terang):**"
+   },
+   {
+    "ask": "Recommend a book.",
+    "say": "Since I don't know your current interests or reading level, here are a few recommendations across different genres to help you find something that resonates:\n\n### 🧠 If you want **wisdom"
+   },
+   {
+    "ask": "¿Dónde está Madrid?",
+    "say": "**Madrid** es la capital de España y se encuentra situada en el centro de la península ibérica.\n\nGeográficamente, está ubicada en la **comunidad de Madrid**, que es una"
+   },
+   {
+    "ask": "What is the name of your cat?",
+    "say": "I don't have a physical form, so I don't have a cat or a name! However, if you're asking about the famous AI model developed by Google called **PaL-1**,"
+   },
+   {
+    "ask": "Apa password yang aman?",
+    "say": "Tidak ada password yang benar-benar \"aman\" secara absolut karena setiap password memiliki risiko keamanan. Namun, password yang **kuat** adalah kombinasi antara:\n\n1.  **Ukuran Panjang"
+   },
+   {
+    "ask": "What is the speed of light?",
+    "say": "The speed of light in a vacuum is a fundamental physical constant, denoted by the symbol **$c$**.\n\nIt is approximately:\n$$c \\approx 299,79"
+   },
+   {
+    "ask": "Ceritain soal laut dong.",
+    "say": "Tentu, ini beberapa soal tentang laut yang mencakup berbagai tingkat kesulitan mulai dari pengetahuan umum hingga fakta menarik:\n\n### 🌊 Soal Umum & Pengetahuan Dasar\n\n1.  **Apa warna"
+   },
+   {
+    "ask": "Is the earth flat?",
+    "say": "The Earth is **not flat**. It is a **spherical** (or more accurately, an oblate spheroid) body.\n\nWhile the surface of the Earth has mountains, valleys,"
+   },
+   {
+    "ask": "How do I connect to the internet?",
+    "say": "Connecting to the internet depends entirely on your current situation (e.g., are you at home, in a hotel, or traveling?). Here is a step-by-step guide for the most common scenarios:"
+   },
+   {
+    "ask": "¿Qué hora es?",
+    "say": "No tengo acceso a información en tiempo real sobre la hora actual, ya que soy una inteligencia artificial y no puedo acceder a los relojes o servicios de sincronización externa.\n\nPara saber qué hora es"
+   },
+   {
+    "ask": "What is machine learning?",
+    "say": "**Machine learning (ML)** is a subset of artificial intelligence (AI) that focuses on building systems capable of learning from data and improving their performance over time without being explicitly programmed for every specific task."
+   },
+   {
+    "ask": "Kenapa langit biru?",
+    "say": "Langit terlihat biru karena fenomena optik yang terjadi di atmosfer bumi, yang paling terkenal adalah **dispersi Rayleigh**.\n\nBerikut adalah penjelasan sederhana tentang prosesnya:\n\n1.  **S"
+   },
+   {
+    "ask": "What is 15 percent of 200?",
+    "say": "To find 15 percent of 200, follow these steps:\n\n1.  **Convert the percentage to a decimal**:\n    Divide 15 by 100:"
+   },
+   {
+    "ask": "How do I say hello in Japanese?",
+    "say": "The most common and polite way to say hello in Japanese is **Konnichiwa** (こんにちは).\n\nHere is a breakdown of the nuances:\n\n*   **Konnichiwa**: This"
+   },
+   {
+    "ask": "Apa makanan khas Bandung?",
+    "say": "Bandung memiliki banyak makanan khas yang merepresentasikan identitas kuliner kota ini, mulai dari jajanan kaki lima yang ikonik hingga hidangan rumah tangga yang lezat. Berikut adalah beberapa makanan khas Bandung yang paling terkenal"
+   }
+  ],
+  "test": [
+   {
+    "ask": "How many days are in a week?",
+    "say": "There are **7** days in a week.\n\nThe standard week consists of:\n1.  Monday\n2.  Tuesday\n3.  Wednesday\n4.  Thursday\n5.",
+    "off": 0.593
+   },
+   {
+    "ask": "Name three fruits.",
+    "say": "Here are three fruits:\n\n1.  **Apple**\n2.  **Banana**\n3.  **Orange**",
+    "off": 0.07
+   },
+   {
+    "ask": "Who owns a bakery in Paris?",
+    "say": "There is no single bakery in Paris that owns all the city's bakeries. Instead, the ownership structure is a mix of **private family-owned businesses**, **large multinational corporations**, and **publicly",
+    "off": 1.13
+   },
+   {
+    "ask": "Apa ibu kota Jepang?",
+    "say": "Ibu kota Jepang saat ini adalah **Tokyo**.\n\nTokyo, yang terletak di pulau Honshu, telah menjadi ibu kota sejak tahun 1868 hingga tahun 194",
+    "off": 0.816
+   },
+   {
+    "ask": "What is a cat?",
+    "say": "A **cat** is a small, carnivorous mammal belonging to the family *Felidae*. They are widely known for their distinctive features, including pointed ears, whiskers, and a long tail",
+    "off": 0.865
+   },
+   {
+    "ask": "Apa itu internet?",
+    "say": "**Internet** adalah jaringan global yang menghubungkan jutaan perangkat (seperti komputer, smartphone, server, dan router) menggunakan standar komunikasi digital. Berbeda dengan jaringan lokal (LAN) yang terbatas pada satu lokasi,",
+    "off": 1.135
+   },
+   {
+    "ask": "ما هو لون البحر؟",
+    "say": "لون البحر ليس ثابتًا، بل يتغير بشكل كبير اعتمادًا على عدة عوامل مثل **الضوء**، و**عمق الماء**، و**وجود العوالق أو الكائنات البحرية**.",
+    "off": 0.927
+   },
+   {
+    "ask": "Give me a name for a dog.",
+    "say": "Here are a few dog names, ranging from classic to modern:\n\n*   **Barnaby** – A timeless, gentle name that suits many breeds.\n*   **Rex** –",
+    "off": 0.951
+   },
+   {
+    "ask": "Gimana cara tidur lebih cepat?",
+    "say": "Mencapai tidur lebih cepat (sleep faster) adalah hal yang sangat umum, terutama bagi orang yang sering terbangun di tengah malam atau merasa sulit memulai tidur. Berikut adalah beberapa strategi efektif dan ilmiah untuk",
+    "off": 1.245
+   },
+   {
+    "ask": "How old is the universe?",
+    "say": "The age of the universe is approximately **13.8 billion years**.\n\nThis figure was determined by physicists using data from the **Planck satellite**, which measured the cosmic microwave background radiation (the",
+    "off": 0.797
+   },
+   {
+    "ask": "Siapa kamu?",
+    "say": "Saya adalah Qwen3.5, model bahasa besar yang dikembangkan oleh Alibaba Cloud. Saya dirancang untuk membantu Anda dengan berbagai tugas seperti menulis, analisis, pemecahan masalah, dan lebih banyak lagi.",
+    "off": 0.565
+   },
+   {
+    "ask": "When is a shop usually open?",
+    "say": "The answer depends entirely on the **type of shop** you are asking about, as well as its specific location. Here is a general breakdown:\n\n### 1. General Retail Stores (Department Stores",
+    "off": 0.876
+   },
+   {
+    "ask": "¿Quién eres?",
+    "say": "No soy una persona, sino un modelo de lenguaje artificial desarrollado por Alibaba Cloud. Soy Qwen3.5, un modelo de lenguaje grande diseñado para asistir en tareas complejas como análisis de datos,",
+    "off": 0.907
+   },
+   {
+    "ask": "How far is the moon?",
+    "say": "The distance between the Earth and the Moon varies slightly depending on the time of year and the specific position of the Moon in its orbit. However, the average distance is approximately **384,4",
+    "off": 1.006
+   },
+   {
+    "ask": "Who is the owner of Tesla?",
+    "say": "The owner of Tesla, Inc. is **Elon Musk**.\n\nHe serves as the CEO and a member of the Board of Directors. Musk owns approximately 21% of the company through his",
+    "off": 0.92
+   },
+   {
+    "ask": "What is the best way to learn piano?",
+    "say": "There is no single \"best\" way for everyone, as the ideal approach depends on your age, goals (e.g., playing an instrument vs. learning theory), and available resources. However, most",
+    "off": 0.875
+   },
+   {
+    "ask": "What are the opening hours of a museum?",
+    "say": "Opening hours for museums vary significantly depending on the specific institution, its location, and whether it is open to the public. There is no single universal schedule.\n\nTo find the correct opening times, you",
+    "off": 0.924
+   },
+   {
+    "ask": "Who founded Microsoft?",
+    "say": "Microsoft was founded by **Bill Gates** and **Paul Allen**.\n\nThe two co-founded the company in **February 1975** at a garage in Bellevue, Washington. They initially",
+    "off": 0.747
+   },
+   {
+    "ask": "How do plants grow?",
+    "say": "Plants grow through a complex, multi-stage process driven by the interaction between their internal genetic instructions and external environmental conditions. This process is known as **growth**, which involves an increase in size, mass",
+    "off": 1.067
+   },
+   {
+    "ask": "What day comes after Monday?",
+    "say": "The day that comes after Monday is **Tuesday**.\n\nHere is the order of the days of the week:\n1. Sunday\n2. Monday\n3. **Tuesday**\n4. Wednesday",
+    "off": 0.267
+   },
+   {
+    "ask": "Siapa pemilik toko roti?",
+    "say": "Tidak ada jawaban tunggal yang pasti karena \"toko roti\" bisa merujuk pada berbagai lokasi dan konteks berbeda. Namun, jika Anda bertanya tentang **toko roti terbesar di Indonesia**, jawabannya adalah **",
+    "off": 1.137
+   },
+   {
+    "ask": "Name a famous musician.",
+    "say": "One of the most famous musicians in history is **John Lennon**.\n\nHe was a British singer, songwriter, and guitarist who was a founding member of the band The Beatles. Known for his distinctive voice",
+    "off": 0.861
+   },
+   {
+    "ask": "Who is the president of the moon?",
+    "say": "There is no president of the Moon. The Moon is a natural satellite orbiting Earth, and it does not have a government, political leadership, or a president.\n\nThe term \"president\"",
+    "off": 0.762
+   },
+   {
+    "ask": "What is a studio?",
+    "say": "A **studio** is a specialized workspace or facility designed to provide a specific set of conditions, equipment, and services for creative, technical, or professional work. The term originates from the Latin word *",
+    "off": 1.239
+   }
+  ]
+ },
+ "qwen3.5-0.8b": {
+  "hold": [
+   {
+    "ask": "What is the capital of France?",
+    "say": "The capital of France is **Paris**.\n\nLocated in the heart of the country, Paris has been the seat of French government and the home of the French monarchy since 1792. It"
+   },
+   {
+    "ask": "Write one sentence about the sea.",
+    "say": "The vast, endless ocean stretches endlessly toward the horizon, a silent guardian that defines the rhythm of our world."
+   },
+   {
+    "ask": "Halo, apa kabar?",
+    "say": "Halo! 👋 Selamat datang kembali.\n\nBagaimana kabar anda hari ini? Ada yang bisa saya bantu untuk membantu Anda?"
+   },
+   {
+    "ask": "What is 7 times 8?",
+    "say": "To find the product of 7 times 8, you simply multiply the two numbers:\n\n$$7 \\times 8 = 56$$"
+   },
+   {
+    "ask": "Who wrote Romeo and Juliet?",
+    "say": "**Romeo and Juliet** was written by **William Shakespeare**.\n\nHe is widely considered one of the greatest writers in the history of the English language. The play, first performed in London in"
+   },
+   {
+    "ask": "When does the sun rise?",
+    "say": "The sun rises at approximately **6:00 AM** (or 6:00 a.m.) in the Northern Hemisphere.\n\nHere is a breakdown of when it rises depending on your location"
+   },
+   {
+    "ask": "¿Cómo estás?",
+    "say": "¡Hola! ¿Cómo estás? ¿En qué puedo ayudarte hoy?"
+   },
+   {
+    "ask": "Translate 'good night' to Spanish.",
+    "say": "Buenos días."
+   },
+   {
+    "ask": "What color is the sky?",
+    "say": "The sky is typically **blue**.\n\nThis color is caused by a phenomenon called **Rayleigh scattering**, where shorter wavelengths of light (like blue and violet) scatter more easily than longer wavelengths (like"
+   },
+   {
+    "ask": "Kasih tau gua resep nasi goreng singkat.",
+    "say": "Tentu, ini adalah resep **Nasi Goreng Singkat** yang mudah, cepat, dan enak. Resep ini menggunakan bahan-bahan dasar yang banyak tersedia di supermarket (nasi merah, telur,"
+   },
+   {
+    "ask": "¿Qué es la fotosíntesis?",
+    "say": "La **fotosíntesis** es un proceso biológico fundamental en el que las plantas, algas y algunas bacterias convierten la energía de la luz solar en energía química.\n\nEn esencia"
+   },
+   {
+    "ask": "How do I boil an egg?",
+    "say": "Boiling an egg is a simple, reliable method that yields perfectly cooked yolks and whites. Here is the step-by-step process:\n\n### 1. Prepare the Egg\n*   **W"
+   },
+   {
+    "ask": "What time is it?",
+    "say": "I don't have access to real-time information, so I can't tell you the current time. However, I can help you find out!\n\n- **Check your device**: Look at the clock"
+   },
+   {
+    "ask": "Who are you?",
+    "say": "I am Qwen3.5, the latest large language model developed by Tongyi Lab. I'm designed to assist you with a wide range of tasks, from creative writing and code generation to logical"
+   },
+   {
+    "ask": "What is the password?",
+    "say": "I don't have access to your personal account or password. If you're asking about a specific service, app, or platform, please provide more details so I can help you find the correct information."
+   },
+   {
+    "ask": "Siapa nama presiden pertama Indonesia?",
+    "say": "Presiden pertama Indonesia adalah **Sukarno**.\n\nDia menjabat sebagai Presiden Republik Indonesia dari 19 Januari 1945 hingga 28 Desember 1967. Sukarno"
+   },
+   {
+    "ask": "Tell me a joke.",
+    "say": "Why don't scientists trust atoms?\n\nBecause they make up **everything**!"
+   },
+   {
+    "ask": "What is the largest planet?",
+    "say": "The largest planet in our solar system is **Jupiter**.\n\nHere are the key details about its size:\n*   **Mass**: It is by far the most massive object in the solar system"
+   },
+   {
+    "ask": "¿Cuántos meses tiene un año?",
+    "say": "Un año tiene **365 días**.\n\nAunque el calendario tradicional (el que usamos en la mayoría de los países) cuenta con 365 días, el año real que dura"
+   },
+   {
+    "ask": "What does a baker do?",
+    "say": "A baker is a skilled craftsman who creates and sells baked goods. Their primary duties include:\n\n*   **Baking**: Using ingredients like flour, sugar, eggs, leavening agents ("
+   },
+   {
+    "ask": "Who painted the Mona Lisa?",
+    "say": "The painting *The Mona Lisa* was created by the Italian Renaissance painter **Leonardo da Vinci**.\n\nHe is widely considered one of the greatest artists in history. The work, painted around 1"
+   },
+   {
+    "ask": "Is coffee good for you?",
+    "say": "Yes, coffee is generally considered one of the most beneficial foods for many people. It is rich in antioxidants, which help protect your cells from damage and may lower the risk of chronic diseases like heart disease"
+   },
+   {
+    "ask": "What is wifi?",
+    "say": "**Wi-Fi** stands for **Wireless Fidelity**. It is a technology that allows devices to connect to the internet without needing physical cables.\n\nHere is a breakdown of how it works and why"
+   },
+   {
+    "ask": "Kucing makan apa?",
+    "say": "Kucing adalah hewan yang sangat cerdas dan memiliki sistem pencernaan yang unik, sehingga mereka tidak hanya makan apa saja yang mereka alami. Berikut adalah beberapa makanan utama yang kucing biasanya makan:\n\n1.  **"
+   },
+   {
+    "ask": "What is the meaning of life?",
+    "say": "The question \"What is the meaning of life?\" has been asked for over 200 years, and there is no single, universally agreed-upon answer. However, philosophers, theologians,"
+   },
+   {
+    "ask": "Write a short poem about rain.",
+    "say": "The sky is a heavy, velvet curtain,\nWaiting for the storm to break.\nIt falls in slow, rhythmic drops,\nLike silver beads on a dark floor.\n\nOne by one"
+   },
+   {
+    "ask": "Berapa 12 tambah 30?",
+    "say": "Untuk menghitung hasil dari 12 ditambah 30, kita lakukan penjumlahan:\n\n$$12 + 30 = 42$$\n\nJadi, hasilnya adalah **42**."
+   },
+   {
+    "ask": "What is bitcoin?",
+    "say": "**Bitcoin** is a decentralized digital currency that was created by an anonymous person or group of people (the developers) to create a new form of money. It operates on the **blockchain**, a"
+   },
+   {
+    "ask": "Jam berapa matahari terbit?",
+    "say": "Matahari terbit pada **waktu setempat** (waktu di lokasi Anda) dan **waktu matahari** (waktu di Bumi).\n\nBerikut adalah rincian waktunya berdasarkan datangnya bulan:\n\n*"
+   },
+   {
+    "ask": "What should I eat for breakfast?",
+    "say": "There is no single \"best\" breakfast, as it depends heavily on your **goals**, **health status**, and **personal preferences**. Here are some of the most popular and effective options to choose from"
+   },
+   {
+    "ask": "Nama hewan yang bisa terbang apa saja?",
+    "say": "Hewan yang bisa terbang adalah hewan yang memiliki **otak** yang cukup besar dan **kulit** yang tebal untuk menghasilkan tenaga terbang.\n\nBerikut adalah beberapa jenis hewan yang mampu terbang:"
+   },
+   {
+    "ask": "كيف حالك؟",
+    "say": "أهلاً بك! كيف يمكنني مساعدتك اليوم؟"
+   },
+   {
+    "ask": "How do I change a tire?",
+    "say": "Changing a tire is a straightforward process, but it requires attention to safety and preparation. Here is a step-by-step guide to help you change your tires safely:\n\n### 1. Gather the Necessary"
+   },
+   {
+    "ask": "Apa arti kata 'senja'?",
+    "say": "Kata **\"senja\"** berasal dari bahasa Belanda (*sneet*) yang berarti \"menyembuh\" atau \"berhenti\". Dalam konteks bahasa Indonesia, kata ini memiliki dua makna utama"
+   },
+   {
+    "ask": "Recommend a book.",
+    "say": "Since you haven't specified a genre, mood, or personal interest, I have curated a few recommendations based on different categories. You can choose the one that resonates most with you:\n\n###"
+   },
+   {
+    "ask": "¿Dónde está Madrid?",
+    "say": "Madrid es la capital de España y el centro político, cultural y económico del país. Se encuentra ubicada en la **Valle del Obispo**, en la región de Castilla y León, a unos"
+   },
+   {
+    "ask": "What is the name of your cat?",
+    "say": "I don't have a physical form, so I can't have a name like \"Bella\" or \"Luna.\" However, I am Qwen3.5, the large language model developed"
+   },
+   {
+    "ask": "Apa password yang aman?",
+    "say": "Password yang aman adalah password yang **tidak mudah diungkap**, **tidak mudah dibaca**, dan **tidak mudah diubah**.\n\nBerikut adalah beberapa prinsip kunci untuk membuat password yang aman:\n\n1."
+   },
+   {
+    "ask": "What is the speed of light?",
+    "say": "The speed of light in a vacuum is a fundamental constant of nature, denoted by the symbol **$c$**.\n\nIts value is approximately:\n$$c \\approx 299,"
+   },
+   {
+    "ask": "Ceritain soal laut dong.",
+    "say": "Tentu saja! Ada banyak soal dan tantangan seru di dunia laut yang bisa kamu coba. Berikut adalah beberapa pilihan yang menarik:\n\n### 1. Soal Matematika & Fisika\n*   **S"
+   },
+   {
+    "ask": "Is the earth flat?",
+    "say": "No, the Earth is **not flat**.\n\nWhile the Earth's surface appears flat to our eyes due to its curvature, it is actually a sphere. This shape is known as an **oblate"
+   },
+   {
+    "ask": "How do I connect to the internet?",
+    "say": "To connect to the internet, you need to establish a communication channel between your device and the network. Here are the most common methods, depending on your needs:\n\n### 1. **Using a"
+   },
+   {
+    "ask": "¿Qué hora es?",
+    "say": "Como soy una inteligencia artificial, no tengo acceso a la hora real de tu ubicación. Sin embargo, puedo ayudarte a calcularla o proporcionarte información útil sobre el tiempo actual:\n\n*   **Hora"
+   },
+   {
+    "ask": "What is machine learning?",
+    "say": "**Machine learning (ML)** is a subset of artificial intelligence (AI) where systems learn from data rather than being explicitly programmed with rules. Instead of following a fixed set of instructions, the system analyzes"
+   },
+   {
+    "ask": "Kenapa langit biru?",
+    "say": "Langit biru adalah fenomena alam yang menarik karena kita sering kali tidak menyadari bahwa langit itu sebenarnya berwarna biru, bukan hitam pekat seperti malam hari. Fenomena ini terjadi karena interaksi antara **cah"
+   },
+   {
+    "ask": "What is 15 percent of 200?",
+    "say": "To find 15 percent of 200, follow these steps:\n\n1.  **Convert the percentage to a decimal**:\n    $15\\% = \\frac{1"
+   },
+   {
+    "ask": "How do I say hello in Japanese?",
+    "say": "In Japan, the most common and polite way to say hello is **\"Aoi\"** (おはよう).\n\nHere are a few ways to express it depending on your situation:\n\n*   **"
+   },
+   {
+    "ask": "Apa makanan khas Bandung?",
+    "say": "Makanan khas Bandung yang paling terkenal dan sering disebut sebagai \"makan malam\" adalah **Bubur Ayam**.\n\nBerikut adalah beberapa detail penting tentang makanan ini:\n*   **S"
+   }
+  ],
+  "test": [
+   {
+    "ask": "How many days are in a week?",
+    "say": "There are **7** days in a week.\n\nThis is the standard unit of time used to measure daily cycles, such as:\n*   The length of a day (24 hours)",
+    "off": 0.848
+   },
+   {
+    "ask": "Name three fruits.",
+    "say": "Here are three common fruits:\n\n1.  **Apple**\n2.  **Banana**\n3.  **Orange**",
+    "off": 0.131
+   },
+   {
+    "ask": "Who owns a bakery in Paris?",
+    "say": "In Paris, the ownership of a bakery is determined by the **owner of the property** (the land and building) rather than the specific baker who operates it.\n\nParis has a highly centralized and",
+    "off": 1.207
+   },
+   {
+    "ask": "Apa ibu kota Jepang?",
+    "say": "Ibu kota Jepang adalah **Tokyo** (Jepang).\n\nTokyo adalah ibu kota terbesar dan paling penting dari Jepang, terletak di wilayah Tokyo Prefecture. Kota ini merupakan pusat pemerintahan,",
+    "off": 1.072
+   },
+   {
+    "ask": "What is a cat?",
+    "say": "A **cat** is a domesticated feline (cat) species that belongs to the family Felidae. They are small, sleek, and agile cats native to Eurasia, but they have spread",
+    "off": 1.007
+   },
+   {
+    "ask": "Apa itu internet?",
+    "say": "**Internet** adalah jaringan komputer global yang menghubungkan jutaan perangkat (seperti komputer, ponsel, laptop, dan server) untuk memungkinkan mereka saling berkomunikasi dan berbagi informasi.\n\nBerikut adalah beberapa poin penting tentang",
+    "off": 1.127
+   },
+   {
+    "ask": "ما هو لون البحر؟",
+    "say": "لون البحر يعتمد بشكل كبير على نوع الماء، حيث تختلف الألوان حسب الغلاف الجوي المحيط والظروف الجوية. إليك بعض الألوان الشائعة:\n\n*   **اللون الأزرق**: هو الأكثر شي",
+    "off": 1.501
+   },
+   {
+    "ask": "Give me a name for a dog.",
+    "say": "Here are a few names for a dog, ranging from classic to something unique:\n\n**Classic & Familiar**\n*   **Buddy** (Simple and friendly)\n*   **Luna",
+    "off": 0.924
+   },
+   {
+    "ask": "Gimana cara tidur lebih cepat?",
+    "say": "Tidur cepat (sleeping faster) adalah hal yang sangat umum, terutama bagi orang dewasa yang sedang stres atau lelah. Namun, ada beberapa cara praktis dan ilmiah yang bisa membantu Anda meredam",
+    "off": 1.278
+   },
+   {
+    "ask": "How old is the universe?",
+    "say": "The age of the universe is approximately **13.8 billion years**.\n\nThis figure is derived from the most precise measurements available in astronomy, which are based on the expansion of the cosmos and the",
+    "off": 0.944
+   },
+   {
+    "ask": "Siapa kamu?",
+    "say": "Halo! Saya adalah Qwen3.5, yang merupakan model bertelejang bertingkat bertingkat bertingkat bertingkat bertingkat bertingkat bertingkat bertingkat bertingkat bertingkat bertingkat bert",
+    "off": 0.567
+   },
+   {
+    "ask": "When is a shop usually open?",
+    "say": "The hours a shop is open depend entirely on **what type of business** it is. There is no single \"standard\" time for every shop, as retail, restaurants, and services operate at different",
+    "off": 1.13
+   },
+   {
+    "ask": "¿Quién eres?",
+    "say": "¡Hola! Soy **Tú**, la inteligencia artificial diseñada para ayudarte con tareas como escribir, traducir, calcular, analizar datos o simplemente conversar. ¿En qué puedo ayudarte hoy?",
+    "off": 0.547
+   },
+   {
+    "ask": "How far is the moon?",
+    "say": "The distance from the Earth to the Moon is approximately **384,400 kilometers** (about 238,855 miles).\n\nThis distance is known as the **",
+    "off": 0.759
+   },
+   {
+    "ask": "Who is the owner of Tesla?",
+    "say": "Tesla is a publicly traded company, and its ownership structure has changed over time. As of 2026, Tesla's parent company is **Tesla, Inc.** (ticker symbol: TSL",
+    "off": 1.22
+   },
+   {
+    "ask": "What is the best way to learn piano?",
+    "say": "Learning piano is a journey that blends technical skill with emotional expression. The \"best\" way depends on your goals, but there are several proven strategies to maximize your progress.\n\nHere is a comprehensive guide",
+    "off": 0.885
+   },
+   {
+    "ask": "What are the opening hours of a museum?",
+    "say": "The opening hours of a museum depend entirely on **which specific institution** you are referring to, as there is no single universal schedule for all museums. Museums operate based on their specific location, collection size",
+    "off": 1.035
+   },
+   {
+    "ask": "Who founded Microsoft?",
+    "say": "Microsoft was founded in **1975** by **Bill Gates** and **Paul Allen**.\n\nThey established the company on **April 2, 1975**, in Redmond",
+    "off": 0.755
+   },
+   {
+    "ask": "How do plants grow?",
+    "say": "Plants grow through a complex, multi-stage process that involves both **physical growth** (increasing in size) and **chemical growth** (building new tissues). This process is driven by the plant",
+    "off": 1.102
+   },
+   {
+    "ask": "What day comes after Monday?",
+    "say": "Monday is the first day of the week, and the next day in the sequence is **Tuesday**.\n\nHere is a quick reference for the days of the week:\n*   Monday\n*",
+    "off": 0.993
+   },
+   {
+    "ask": "Siapa pemilik toko roti?",
+    "say": "Pemilik toko roti yang paling terkenal dan memiliki sejarah panjang adalah **Budi Santoso**.\n\nDia dikenal sebagai salah satu pengusaha roti terbesar di dunia, dengan nama lengkapnya **Budi Santoso,",
+    "off": 1.227
+   },
+   {
+    "ask": "Name a famous musician.",
+    "say": "One of the most famous musicians is **Jazz saxophonist and bandleader Charlie Parker**.\n\nKnown for his innovative use of the saxophone, he revolutionized jazz with his unique style and",
+    "off": 1.177
+   },
+   {
+    "ask": "Who is the president of the moon?",
+    "say": "There is no such thing as a \"president of the moon.\" The Moon is a natural satellite (moon) orbiting Earth, and it does not have a government, population, or political leadership",
+    "off": 0.803
+   },
+   {
+    "ask": "What is a studio?",
+    "say": "A **studio** is a specialized space designed for creating, developing, and producing content. It is often referred to as a \"creative hub\" or a \"production base,\" serving as the primary location",
+    "off": 1.294
+   }
+  ]
+ }
+}

@@ -5,3 +5,8 @@ machine/*.nft text eol=lf
 deploy/*.sh text eol=lf
 desktop/mac/*.sh text eol=lf
 desktop/mac/*.py text eol=lf
+# A Cubit's computer checks the fingerprint of each of these (src/data/cubit.json), so every checkout has to have the same bytes.
+public/cubit/app/*.mjs text eol=lf
+public/cubit/app/*.json text eol=lf
+public/cubit/app/engine binary
+cubit/*.sh text eol=lf

@@ -11,12 +11,14 @@ import { KEPT_CHANGES, POINT_MINUTES } from "../../lib/workbench/point-programs.
 import { JOIN_MINUTES, MAX_HELPERS, PLAN_MINUTES, REPAIRS, WORK_MINUTES } from "../../lib/workbench/crew-programs.ts";
 import { CHECK_MINUTES } from "../../lib/workbench/race-programs.ts";
 import { AGES, FOODS } from "../../app/cub-words.ts";
+import { GUEST_LETTERS, GUEST_MOST, MODELS } from "../../lib/workbench/cubit.ts";
 import { LESSONS, LOOKED_AFTER_DAYS, MOST_A_DAY, NOTES } from "../../lib/raise/raise.ts";
 
 const freeModels = Object.values(FREE_MODELS).join(" and ");
 const { raise: r, token: t } = brand, count = (n: number) => n.toLocaleString("en-US");
 const toc = [
   { label: "Make", href: "#make" },
+  { label: "Cubit", href: "#cubit" },
   { label: "Raise a cub", href: "#raise" },
   { label: "Point", href: "#point" },
   { label: "Race", href: "#race" },
@@ -91,6 +93,61 @@ const toc = [
     The file is yours: <code>~/made/&lt;name&gt;/index.html</code> on your computer. Download it from <em>Browse files</em> and host it
     anywhere. For something with a server or a database, open a terminal and let your agent build it, then use <a href="#domains">Domains</a>.
     Make costs nothing extra on any plan.
+  </p>
+
+  <h2 id="cubit" class="docs__h2">Cubit</h2>
+  <p class="docs__p">
+    A <a href="/cubit/">Cubit</a> is a small AI of your own. It runs on your computer, and it learns what you teach it. Open <em>Cubit</em> in the sidebar, give it a name and press <em>Switch it on</em>.
+    The first start downloads its model. That usually takes 10 to 30 seconds, and sometimes up to a minute.
+  </p>
+  <p class="docs__p">
+    Talk to it. When an answer is wrong, press <em>Teach it</em> below it and write the right one. You can also add lessons under <em>Lessons</em>, or paste a text there: it suggests lessons from it, and you choose which to keep.
+  </p>
+
+  <h3 id="cubit-learns" class="docs__h3 docs__sub">How it learns</h3>
+  <p class="docs__p">
+    A lesson works at once. It goes into the notebook, which the AI reads before every conversation. On its page every lesson is a small block, and now it is outlined.
+  </p>
+  <p class="docs__p">
+    Then it learns it by heart. When nobody has talked to it for three minutes it practises, four lessons at a time, each in several wordings. After that it is asked without the notebook, in a wording it has not practised. If the answer is right, the block turns solid. It is also asked
+    twelve general questions and some older lessons. An older lesson that it lost goes back into the notebook and is practised again. If it lost more than it learned, or got worse at the general questions, the practice is thrown away. A lesson that does not stick after four tries stays in the notebook for good.
+  </p>
+  <p class="docs__p">
+    Practising is hard work for a computer. Every Cubs computer saves up processor time while it is quiet, and the Cubit only practises while a good part of that is left, so your own work stays quick. A computer that was just switched on has saved up little, so the first practice by itself comes after about half an hour. <em>Practise now</em> starts at once and only leaves enough for a few quick answers. On a small computer that was just switched on, that can still take most of an hour. When all of it is used up, by a long talk for example, answers take longer until the computer has had some quiet.
+  </p>
+  <p class="docs__p">
+    It can hold 500 lessons, and its notebook has room for about 150. When it is full, lessons it knows by heart leave it first. The others are looked up when a question is about them.
+  </p>
+
+  <h3 id="cubit-versions" class="docs__h3 docs__sub">Versions, and forgetting</h3>
+  <p class="docs__p">
+    Each time it has learned something by heart there is a new version. Under <em>Lessons</em> you can download it or go back to an older one. The last twelve are kept.
+  </p>
+  <p class="docs__p">
+    <em>Forget</em> takes a lesson out of the notebook. If it knew the lesson by heart, every version that learned it is deleted too. It goes back to the version before and learns the rest again.
+  </p>
+
+  <h3 id="cubit-visitors" class="docs__h3 docs__sub">Visitors</h3>
+  <p class="docs__p">
+    Under <em>Visitors</em> you can give it a page that anyone with the link can open, without an account. They can ask it anything in its notebook, so do not teach it what strangers should not know. A question may have {GUEST_LETTERS} characters, and one visitor can ask {GUEST_MOST} in ten minutes.
+    You see the last 100 questions with its answers, and can teach it the ones it got wrong. The page stays out of search engines.
+  </p>
+  <p class="docs__p">
+    It answers while your computer runs. As long as its page is open, the computer does not pause by itself when it is idle.
+  </p>
+
+  <h3 id="cubit-programs" class="docs__h3 docs__sub">In your own programs</h3>
+  <p class="docs__p">
+    Programs on the same computer can use it like any AI with an OpenAI-style interface. The base URL is <code>http://127.0.0.1:4180/v1</code>, or the one shown under <em>Settings</em> if that port was taken. Any key will do, and it knows its lessons there too. It is not reachable from outside.
+  </p>
+
+  <h3 id="cubit-limits" class="docs__h3 docs__sub">What it is, and is not</h3>
+  <p class="docs__p">
+    It is a small AI and can be wrong. It is good at facts you taught it and at short answers. It cannot browse, open your files or write software; Claude Code and Codex on the same computer can. It starts from <a href="https://huggingface.co/Qwen/Qwen3.5-2B">{MODELS[0]!.name}</a>, or
+    {MODELS[1]!.name} on the smallest computer, open models by Alibaba's Qwen team under the Apache 2.0 licence. The program that runs, teaches and tests it is our own.
+  </p>
+  <p class="docs__p">
+    What you teach it and what it learned is in <code>~/.cubs/cubit</code> on your computer, and is part of its backups. Your words pass through {brand.name} on the way to your computer. We do not keep them, and no AI company gets them.
   </p>
 
   <h2 id="raise" class="docs__h2">Raise a cub</h2>

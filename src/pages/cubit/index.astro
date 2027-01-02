@@ -1,0 +1,177 @@
+---
+/**
+ * /cubit/: what a Cubit is. The one beside the title goes through its first day: it is asked, told, and learns by heart. The lines
+ * are an example written here, not somebody's conversation.
+ */
+import "../../styles/cubit.css";
+import Layout from "../../layouts/Layout.astro";
+import { brand, formatHourly, priceFor, sizes } from "../../../brand.config";
+import { cubitShapes, type Bit } from "../../app/cubit-body.ts";
+import { MODELS } from "../../lib/workbench/cubit.ts";
+import { SPEED } from "../../data/cubit-speed.ts";
+
+const p = brand.pricing, hour = formatHourly(priceFor(p.vcpuMin).runningHour), all = (bit: Bit, n: number): Bit[] => Array<Bit>(n).fill(bit);
+const steps = [
+  { title: "It notes it down", bits: [...all("note", 12)], text: "Write the right answer once. It goes into its notebook, and the next answer already has it. You can give it a whole page of text too, and choose what it should learn from it." },
+  { title: "It practises", bits: [...all("heart", 15), ...all("learning", 4), ...all("note", 6)], text: "While you are away it goes over its notes until it knows them without the notebook. It takes breaks, so your own work on the computer stays quick." },
+  { title: "It is tested", bits: [...all("heart", 37)], text: "Then it is asked in words it has not practised, without its notebook, and general questions and older lessons too. What it lost is practised again, and a practice that did more harm than good is thrown away." },
+];
+const yours = [
+  { title: "No AI company in between", text: `It answers on your own ${brand.name} computer. Your words pass through ${brand.name} on the way there, and we do not keep them.` },
+  { title: "Every version is a file", text: "Each time it has learned something you get a new version. Download it, or go back to an older one." },
+  { title: "It can really forget", text: "Tell it to forget a lesson it knows by heart, and every version that learned it is deleted. It goes back to before, and learns the rest again." },
+  { title: "Let others ask it", text: "Give it a page of its own for your customers, your community or your team. You see what they asked, and teach it what it did not know." },
+  { title: "Use it in what you build", text: "Programs on your computer can talk to it the way they talk to other AIs, at an address of its own." },
+  { title: "It speaks your language", text: "Teach it in English, Indonesian, Spanish or any other language it knows. It does best when it is asked in the language it was taught in." },
+];
+const know = [
+  { q: "How clever is it?", a: `It is small. It starts from ${MODELS[0]!.name} (${MODELS[1]!.name} on the smallest computer), and it is good at what you teach it: opening hours, prices, names, how your team does things. It is not as clever as Claude or Codex, and it can be wrong. For writing code, use those: they work on the same computer.` },
+  { q: "What does it cost?", a: `It is part of every ${brand.name} computer, at no extra charge and with no price per message. The smallest computer costs ${hour} an hour while it runs.`, link: { label: "Prices", href: "/pricing/" } },
+  { q: "How much can it learn?", a: "Up to 500 lessons. About 150 fit in its notebook at once. When it is full, the ones it knows by heart leave first, and it looks up the others when a question is about them." },
+  { q: "When does it practise?", a: "When nobody has talked to it for three minutes and the computer has strength to spare. You can also tell it to practise now. On a computer that has rested, four lessons take it one to four minutes." },
+  { q: "What happens when I pause the computer?", a: "It sleeps, and comes back with everything it knows. While its page is open to visitors, the computer does not pause by itself." },
+  { q: "Where does it come from?", a: "We wrote the program that runs it, teaches it and tests it. What it starts from is Qwen3.5, an open model by Alibaba’s Qwen team under the Apache 2.0 licence." },
+];
+const rows = sizes().filter((size) => SPEED[size.vcpus]);
+---
+
+<Layout
+  title={`Cubit — your own AI that learns what you teach it | ${brand.name}`}
+  description="A private AI that lives on your own cloud computer. Tell it once what is right, and it learns it by heart."
+  path="/cubit/"
+  header="light"
+>
+  <div class="cu">
+    <header class="cu-head">
+      <div>
+        <h1>Cubit</h1>
+        <p class="cu-lede">Your own AI, on your own computer. Tell it once what is right, and it learns it by heart.</p>
+        <p class="cu-go"><a class="btn btn--lg" href="/app/">Get yours</a><span>Part of every {brand.name} computer, from {hour} an hour.</span></p>
+      </div>
+      <figure class="cu-day" data-cu-day>
+        <svg class="cubit" viewBox="-100 -100 200 200" role="img" aria-label="Small blocks in the shape of the Cubs logo, one for every lesson" set:html={cubitShapes([...all("heart", 14), ...all("note", 9)])} />
+        <figcaption><span data-cu-line>One small block for every lesson. Outlined ones are in its notebook, solid ones it knows by heart.</span></figcaption>
+      </figure>
+    </header>
+
+    <section aria-labelledby="cu-learns">
+      <h2 id="cu-learns">It knows it at once, and then by heart</h2>
+      <ol class="cu-steps" role="list">
+        {steps.map((step) => <li><svg class="cubit" viewBox="-100 -100 200 200" aria-hidden="true" set:html={cubitShapes(step.bits)} /><h3>{step.title}</h3><p>{step.text}</p></li>)}
+      </ol>
+    </section>
+
+    <section aria-labelledby="cu-yours">
+      <h2 id="cu-yours">It belongs to you</h2>
+      <ul class="cu-yours" role="list">{yours.map((item) => <li><h3>{item.title}</h3><p>{item.text}</p></li>)}</ul>
+    </section>
+
+    <section aria-labelledby="cu-speed">
+      <h2 id="cu-speed">How fast it is</h2>
+      <p class="cu-sub">Measured on our own computers. People read about four words a second. Before it learned, each computer had rested for an hour. One that was just switched on takes longer.</p>
+      <div class="cu-table" tabindex="0" role="region" aria-label="Speed by size of computer">
+        <table>
+          <thead><tr><th scope="col">Computer</th><th scope="col">Starts from</th><th scope="col">Speaks</th><th scope="col">Learns four lessons</th></tr></thead>
+          <tbody>{rows.map((size) => <tr><th scope="row">{size.vcpus} vCPU, {size.ramGb} GB</th><td>{SPEED[size.vcpus]!.model}</td><td>{SPEED[size.vcpus]!.words} words a second</td><td>{SPEED[size.vcpus]!.learns}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="cu-know" aria-labelledby="cu-know">
+      <h2 id="cu-know">Good to know</h2>
+      <dl>{know.map((item) => <div><dt>{item.q}</dt><dd>{item.a}{item.link && <> <a href={item.link.href}>{item.link.label}</a></>}</dd></div>)}</dl>
+      <p class="cu-more">Everything about how it works is in the <a href="/docs/project/#cubit">docs</a>.</p>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { cubitShapes, seenOf, sideFor, type Bit } from "../../app/cubit-body";
+  const day = document.querySelector<HTMLElement>("[data-cu-day]")!, line = day.querySelector<HTMLElement>("[data-cu-line]")!, figure = day.querySelector<SVGSVGElement>("svg")!, first = line.textContent!;
+  /* [what stands below it, how it is then, how long]. */
+  const SAID = ["When do you open?", "What is my cat called?", "Who runs the bakery?", "How much is delivery?", "What is the wifi password?", "Who do I ask about invoices?", "Where is the key to the shed?"];
+  let bits: Bit[] = [];
+  const show = (next: Bit[]): void => {
+    if (figure.querySelectorAll(".qb").length !== seenOf(sideFor(next.length))) figure.innerHTML = cubitShapes(next);
+    figure.querySelectorAll<SVGGElement>(".qb").forEach((node, i) => {
+      const is = next[i] ?? "free";
+      if (node.dataset.is === is) return;
+      if (is === "note") node.dataset.new = "";
+      if (is === "heart") { node.dataset.lit = ""; setTimeout(() => delete node.dataset.lit, 1500); }
+      if (is === "free") { delete node.dataset.new; delete node.dataset.lit; }
+      node.dataset.is = is;
+    });
+    bits = next;
+  };
+  const say = (text: string): void => { line.style.opacity = "0"; setTimeout(() => { line.textContent = text; line.style.opacity = "1"; }, 220); };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const seen = async (): Promise<void> => { while (document.hidden || day.getBoundingClientRect().bottom < 0) await wait(500); };
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) void (async () => {
+    await wait(3200);
+    for (;;) {
+      await seen();
+      show([]);
+      say("You ask it something. It does not know yet, so you tell it.");
+      await wait(2600);
+      for (let i = 0; i < SAID.length; i += 1) { await seen(); show([...bits, "note"]); say(`“${SAID[i]}”`); await wait(i < 2 ? 1700 : 1050); }
+      say("You go and do something else. It practises.");
+      show(bits.map(() => "learning"));
+      await wait(4200);
+      say("It is tested. It knows them by heart.");
+      show(bits.map(() => "heart"));
+      await wait(4200);
+      say(first);
+      await wait(5200);
+    }
+  })();
+</script>
+
+<style>
+  .cu { width: min(100% - 2.5rem, var(--measure-wide)); margin-inline: auto; padding-bottom: clamp(3.5rem, 8vw, 6rem); }
+  .cu h2 { margin: 0; max-width: 22ch; font-size: var(--text-h1); font-weight: 500; letter-spacing: var(--track-heading); line-height: 1.15; text-wrap: balance; }
+  .cu h3 { margin: 0; font-size: 1.125rem; font-weight: 500; letter-spacing: -0.01em; }
+  .cu section { margin-top: clamp(4rem, 9vw, 7rem); scroll-margin-top: 5rem; }
+  .cu section p { line-height: 1.55; color: var(--color-ink-soft); }
+  .cu-sub { margin: 0.7rem 0 0; max-width: 60ch; }
+
+  .cu-head { display: grid; gap: 2.5rem; padding-block: clamp(2rem, 5vw, 3.5rem) 0; }
+  .cu-head h1 { margin: 0; font-size: clamp(4rem, 11vw, 8.5rem); font-weight: 500; line-height: 0.9; letter-spacing: -0.06em; }
+  .cu-lede { margin: 1.5rem 0 0; max-width: 26ch; font-size: clamp(1.25rem, 2vw, 1.5625rem); line-height: 1.35; letter-spacing: -0.01em; color: var(--color-ink-soft); text-wrap: pretty; }
+  .cu-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin: 2.25rem 0 0; font-size: var(--text-small); color: var(--color-ink-soft); }
+  .cu-day { display: grid; justify-items: center; gap: 1.25rem; margin: 0; }
+  .cu-day .cubit { width: min(100%, 29rem); }
+  .cu-day figcaption { min-height: 3.2em; max-width: 34ch; text-align: center; line-height: 1.5; color: var(--color-ink-soft); }
+  .cu-day figcaption span { transition: opacity 0.22s ease; }
+
+  .cu-steps { display: grid; gap: 2.5rem 2.5rem; margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .cu-steps .cubit { width: 9.5rem; margin: 0 0 1.25rem -0.4rem; }
+  .cu-steps p { margin: 0.5rem 0 0; max-width: 40ch; }
+  .cu-yours { display: grid; gap: 1.75rem 3rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+  .cu-yours li { padding-top: 1.1rem; border-top: 1px solid var(--color-rule); }
+  .cu-yours p { margin: 0.45rem 0 0; max-width: 46ch; }
+
+  .cu-table { margin-top: 1.5rem; overflow-x: auto; }
+  .cu-table table { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left; }
+  .cu-table :is(th, td) { padding: 0.95rem 1.25rem 0.95rem 0; border-top: 1px solid var(--color-rule); font-weight: 400; color: var(--color-ink-soft); }
+  .cu-table thead th { border-top: 0; font-size: var(--text-small); color: var(--color-ink-faint); }
+  .cu-table tbody th { font-weight: 500; color: var(--color-ink); white-space: nowrap; }
+
+  .cu-know dl { margin: 1.25rem 0 0; }
+  .cu-know dl > div { display: grid; gap: 0.4rem; padding: 1.15rem 0; border-top: 1px solid var(--color-rule); }
+  .cu-know dt { font-weight: 500; }
+  .cu-know dd { margin: 0; max-width: 64ch; line-height: 1.6; color: var(--color-ink-soft); }
+  .cu-know a { color: var(--color-ink); }
+  .cu section .cu-more { margin: 0; padding-top: 1.15rem; border-top: 1px solid var(--color-rule); font-size: var(--text-small); }
+  .cu a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+  @media (min-width: 44rem) {
+    .cu-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cu-yours { grid-template-columns: 1fr 1fr; }
+    .cu-know dl > div { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2rem; }
+  }
+  @media (min-width: 60rem) {
+    .cu-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 4.5rem); min-height: min(46rem, calc(100vh - 5rem)); }
+    .cu-day .cubit { width: min(100%, 29rem, calc(100vh - 17rem)); }
+    .cu-yours { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>

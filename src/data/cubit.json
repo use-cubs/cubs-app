@@ -1,0 +1,34 @@
+{
+  "files": [
+    {
+      "name": "cubit.mjs",
+      "bytes": 38556,
+      "sha256": "5c28d0c6e899ee75b01c5da2bcd80d89887315ce27a01f991f35dbbfbab03ce0"
+    },
+    {
+      "name": "head.mjs",
+      "bytes": 5772,
+      "sha256": "4849f3b8c552c2b24dafa29a282add035fc79ce464620b1c345d5c24bf30c040"
+    },
+    {
+      "name": "saved.mjs",
+      "bytes": 3060,
+      "sha256": "2f1f149723af09887868a5d499d786200ab0dcd7f47d35d86a67996fdf28b4fa"
+    },
+    {
+      "name": "words.mjs",
+      "bytes": 14429,
+      "sha256": "07deefaa53e83e4b6cfcaff284f333b7a4d3fad2654bbb3cbf5fe4902566e805"
+    },
+    {
+      "name": "everyday.json",
+      "bytes": 34732,
+      "sha256": "3e4bb99f59295f4f3cff43e2cf808898f5ad7dd8c79af259b4ec87415aec2c4e"
+    },
+    {
+      "name": "engine",
+      "bytes": 2522824,
+      "sha256": "ac9efab5529b00e809803cec982e01ca57598d9dece6e01656326876c932faba"
+    }
+  ]
+}

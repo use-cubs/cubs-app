@@ -1,0 +1,26 @@
+/* The body of a Cubit (src/app/cubit-body.ts): small blocks. Solid ones it knows by heart, outlined ones it reads in its notebook. */
+.cubit { --q-top: #fbfbf9; --q-left: #c9c9c4; --q-right: #9d9d98; --q-line: rgb(255 255 255 / 72%); --q-free: #fff; --q-glow: #4ec98d; display: block; width: 100%; height: auto; overflow: visible; }
+:root[data-theme="light"] .cubit { --q-top: #55554f; --q-left: #2e2e2b; --q-right: #121211; --q-line: rgb(23 23 23 / 62%); --q-free: #171717; --q-glow: #1b9a5c; }
+.cubit .qs { stroke-linejoin: round; transform-box: view-box; transform-origin: 50% 50%; }
+.cubit path { stroke-linejoin: round; transition: fill 0.5s ease, stroke 0.5s ease, stroke-width 0.5s ease; }
+.cubit .qt { --q: var(--q-top); }
+.cubit .ql { --q: var(--q-left); }
+.cubit .qr { --q: var(--q-right); }
+.cubit .qb { transform-box: fill-box; transform-origin: 50% 50%; transition: opacity 0.5s ease; }
+.cubit .qb path { fill: var(--q); stroke: var(--q); }
+.cubit .qb[data-is="free"] { opacity: 0.075; }
+.cubit .qb[data-is="free"] path { fill: var(--q-free); stroke: var(--q-free); }
+.cubit .qb[data-is="note"] path { fill: rgb(127 127 127 / 10%); stroke: var(--q-line); stroke-width: var(--line, 1); }
+.cubit .qb[data-is="learning"] path { fill: color-mix(in srgb, var(--q-glow) 30%, transparent); stroke: var(--q-glow); stroke-width: var(--line, 1); animation: q-learn 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--o, 0) * -0.23s); }
+@keyframes q-learn { to { fill: color-mix(in srgb, var(--q-glow) 85%, transparent); } }
+/* A block that was just added falls into its place; one that it just learned by heart lights up once. */
+.cubit .qb[data-new] { animation: q-land 0.75s cubic-bezier(0.2, 1.2, 0.35, 1) both; }
+@keyframes q-land { from { transform: translateY(-26px) scale(0.7); opacity: 0; } }
+.cubit .qb[data-lit] path { animation: q-lit 1.4s ease-out both; }
+@keyframes q-lit { 0%, 35% { fill: var(--q-glow); stroke: var(--q-glow); } }
+/* While it speaks a light goes through it, from the corner in front outwards. */
+.cubit[data-doing="talking"] .qb:not([data-is="free"]) { animation: q-talk 1.7s ease-in-out infinite; animation-delay: calc(var(--d, 0) * 0.16s); }
+@keyframes q-talk { 0%, 55%, 100% { opacity: 1; } 22% { opacity: 0.5; } }
+.cubit[data-doing="asleep"] .qs { opacity: 0.55; }
+.cubit .qs { transition: opacity 0.8s ease; }
+@media (prefers-reduced-motion: reduce) { .cubit *, .cubit .qb { animation: none !important; transition: none !important; } }

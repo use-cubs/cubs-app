@@ -151,6 +151,11 @@ export const factGroups: FactGroup[] = [
         proof: [{ label: "Make", href: "/make/" }, { label: "Make docs", href: "/docs/project/#make" }],
       },
       {
+        name: "Cubit",
+        text: "A small private AI of your own, on your own computer. Write the right answer once and it knows it from then on; while you are away it learns it by heart and is tested. Every version is a file you can download, and it can have a page where visitors talk to it. It starts from Qwen3.5, an open model.",
+        proof: [{ label: "Cubit", href: "/cubit/" }, { label: "Cubit docs", href: "/docs/project/#cubit" }],
+      },
+      {
         name: "Raise a cub",
         text: `An AI cub that lives on your computer and decides by itself what to make: a browser game, a picture, a small tool or a surprise, one for every meal. It finds a meal a day by itself, and anyone can feed it with ${t.symbol} from its public page. The free AI needs no account; Claude Code and Codex work too.`,
         proof: [{ label: "Raise a cub", href: "/raise/" }, { label: "Raise a cub docs", href: "/docs/project/#raise" }],

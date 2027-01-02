@@ -1,0 +1,227 @@
+---
+/**
+ * The Cubit page of the open computer: an AI of one's own, to talk to and to teach. What happens on it is in src/app/wb-cubit.ts.
+ * Classes `wb-` are the workbench's (Workbench.astro), `cb-` this page's own, and `cubit` is what it looks like (src/styles/cubit.css).
+ */
+import "../styles/cubit.css";
+import { formatHourly, priceFor } from "../../brand.config.ts";
+import { cubitShapes } from "../app/cubit-body.ts";
+import { ASK_MAX, HELLO_MAX, MODELS, NAME_MAX, NATURE_MAX, SAY_MAX, TEXT_MAX } from "../lib/workbench/cubit.ts";
+
+interface Props { machine: { id: string; vcpus: number }; running: boolean }
+const { machine, running } = Astro.props;
+const model = MODELS.find((one) => priceFor(machine.vcpus).ramGb * 0.9 >= one.memoryGb) ?? MODELS[MODELS.length - 1]!;
+const TABS = [["talk", "Talk"], ["lessons", "Lessons"], ["visitors", "Visitors"], ["settings", "Settings"]] as const;
+---
+
+<section class="wb" data-view="cubit" data-wb="cubit" data-id={machine.id} data-running={running ? "1" : "0"} hidden aria-labelledby="wb-cubit-h">
+  <div class="wb__in cb">
+    <header class="wb__head">
+      <div>
+        <h2 class="wb__title" id="wb-cubit-h" data-cb-title>Cubit</h2>
+        <p class="wb__sub" data-cb-sub>Your own AI. It lives on this computer, and it learns what you teach it.</p>
+      </div>
+      <div class="cb-tabs" role="tablist" aria-label="Your Cubit" data-cb-tabs hidden>
+        {TABS.map(([id, name], index) => <button type="button" role="tab" id={`cb-tab-${id}`} aria-controls={`cb-pane-${id}`} aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1} data-cb-tab={id}>{name}<span data-cb-badge={id} hidden></span></button>)}
+      </div>
+    </header>
+    <p class="wb-note" data-wb-note role="status" hidden></p>
+
+    <form class="cb-new" data-cb-new novalidate hidden>
+      <figure class="cb-body"><svg class="cubit" viewBox="-100 -100 200 200" role="img" aria-label="Small blocks in the shape of the Cubs logo, all but one still empty" set:html={cubitShapes(["note"])} /></figure>
+      <div class="cb-ask">
+        <label class="wb-field cb-called"><span>What is it called?</span><input type="text" name="name" maxlength={NAME_MAX} autocomplete="off" spellcheck="false" placeholder="Biscuit" /></label>
+        <label class="wb-field"><span>What is it like? You can leave this empty.</span><input type="text" name="nature" maxlength={NATURE_MAX} autocomplete="off" placeholder="Cheerful, and it gets to the point" /></label>
+        <p class="wb-status" data-cb-new-status role="status" aria-live="polite"></p>
+        <div class="cb-go">
+          <button class="wb-btn wb-btn--main" type="submit" data-cb-start>Switch it on</button>
+        </div>
+        <ul class="cb-facts">
+          <li><b>It runs on this computer.</b> What you say to it does not go to an AI company.</li>
+          <li><b>Tell it once.</b> When it gets something wrong, write the right answer. It knows that from then on, and learns it by heart while you are away.</li>
+          <li><b>It is a small AI.</b> It starts from {model.name}, an open model, and is good at what you teach it. It is not as clever as Claude.</li>
+          <li><b>No extra charge.</b> It is part of your computer, which costs {formatHourly(priceFor(machine.vcpus).runningHour)} an hour while it runs.</li>
+        </ul>
+      </div>
+    </form>
+
+    <div class="cb-pane cb-pane--talk" id="cb-pane-talk" role="tabpanel" aria-labelledby="cb-tab-talk" data-cb-pane="talk" hidden>
+      <aside class="cb-side">
+        <figure class="cb-body"><svg class="cubit" viewBox="-100 -100 200 200" role="img" data-cb-body></svg></figure>
+        <p class="cb-count" data-cb-count></p>
+        <p class="cb-now"><span class="cb-lamp" data-cb-lamp aria-hidden="true"></span><span data-cb-now role="status"></span></p>
+        <div class="cb-bar" data-cb-bar hidden><i></i></div>
+        <div class="cb-do"><button class="wb-btn wb-btn--small" type="button" data-cb-practise hidden>Practise now</button><button class="wb-btn wb-btn--small" type="button" data-cb-again hidden>Try again</button></div>
+        <p class="wb-status" data-cb-side-status role="status"></p>
+      </aside>
+      <div class="cb-talk">
+        <div class="cb-log" data-cb-log role="log" aria-label="Your conversation"></div>
+        <form class="cb-say" data-cb-say novalidate>
+          <textarea rows="1" maxlength="4000" aria-label="Say something to it" data-cb-text></textarea>
+          <button class="wb-btn wb-btn--main" type="submit" data-cb-send>Send</button>
+        </form>
+        <p class="wb-status" data-cb-talk-status role="status" aria-live="polite"></p>
+        <p class="cb-foot"><span class="wb-fine">When an answer is wrong, press “Teach it” below it.</span><button class="cb-link" type="button" data-cb-clear hidden>New conversation</button></p>
+      </div>
+    </div>
+
+    <div class="cb-pane" id="cb-pane-lessons" role="tabpanel" aria-labelledby="cb-tab-lessons" data-cb-pane="lessons" hidden>
+      <div class="cb-two">
+        <form class="wb-card" data-cb-teach novalidate aria-labelledby="cb-teach-h">
+          <h3 class="wb-card__title" id="cb-teach-h">Teach it something</h3>
+          <label class="wb-field"><span>When somebody asks</span><input type="text" name="ask" maxlength={ASK_MAX} autocomplete="off" placeholder="When do you open?" /></label>
+          <label class="wb-field"><span>It answers</span><textarea name="say" rows="2" maxlength={SAY_MAX} placeholder="We open at 8:30 every morning except Sunday."></textarea></label>
+          <p class="wb-status" data-cb-teach-status role="status" aria-live="polite"></p>
+          <div class="wb-card__row"><button class="wb-btn wb-btn--main" type="submit" data-cb-teach-go>Teach it</button></div>
+        </form>
+        <form class="wb-card" data-cb-read novalidate aria-labelledby="cb-read-h">
+          <h3 class="wb-card__title" id="cb-read-h">Teach it from a text</h3>
+          <label class="wb-field"><span>Paste a page about your shop, your team or yourself</span><textarea name="text" rows="4" maxlength={TEXT_MAX}></textarea></label>
+          <p class="wb-fine">It reads the text and suggests lessons. You choose which of them it gets. Reading a long text takes a minute or two.</p>
+          <p class="wb-status" data-cb-read-status role="status" aria-live="polite"></p>
+          <ul class="cb-ideas" data-cb-ideas hidden></ul>
+          <div class="wb-card__row"><button class="wb-btn" type="submit" data-cb-read-go>Read it</button><button class="wb-btn wb-btn--main" type="button" data-cb-take hidden>Teach it these</button></div>
+        </form>
+      </div>
+
+      <section aria-labelledby="cb-list-h">
+        <div class="cb-head"><h3 class="wb-card__title" id="cb-list-h">What it was taught</h3><p class="wb-fine" data-cb-room></p></div>
+        <ul class="cb-list" data-cb-list></ul>
+        <p class="wb-empty" data-cb-none hidden>Nothing yet. Teach it something above, or talk to it and correct what it gets wrong.</p>
+      </section>
+
+      <section aria-labelledby="cb-ver-h" data-cb-versions-box hidden>
+        <div class="cb-head"><h3 class="wb-card__title" id="cb-ver-h">Versions</h3><p class="wb-fine">It becomes a new version each time it has learned something by heart. Every one is a file, and you can go back to it.</p></div>
+        <ul class="cb-list" data-cb-versions></ul>
+      </section>
+    </div>
+
+    <div class="cb-pane" id="cb-pane-visitors" role="tabpanel" aria-labelledby="cb-tab-visitors" data-cb-pane="visitors" hidden>
+      <form class="wb-card" data-cb-page novalidate>
+        <label class="wb-switch"><input type="checkbox" name="open" /><span><b>Anyone with the link can talk to it</b>It gets a page of its own. Visitors need no account. They can ask it anything, so do not teach it what strangers should not know.</span></label>
+        <div class="cb-address" data-cb-address hidden></div>
+        <label class="wb-field"><span>What visitors read first</span><input type="text" name="hello" maxlength={HELLO_MAX} autocomplete="off" placeholder="Ask me about our opening hours, prices and delivery." /></label>
+        <p class="wb-fine">It answers while this computer runs. So as long as its page is open, the computer does not pause by itself. You can still pause it.</p>
+        <p class="wb-status" data-cb-page-status role="status" aria-live="polite"></p>
+        <div class="wb-card__row"><button class="wb-btn wb-btn--main" type="submit" data-cb-page-go>Save</button></div>
+      </form>
+      <section aria-labelledby="cb-asked-h">
+        <div class="cb-head"><h3 class="wb-card__title" id="cb-asked-h">What visitors asked</h3><p class="wb-fine" data-cb-answers></p></div>
+        <ul class="cb-list" data-cb-asked></ul>
+        <p class="wb-empty" data-cb-asked-none hidden>Nobody has asked it anything yet.</p>
+        <button class="cb-link" type="button" data-cb-asked-clear hidden>Clear this list</button>
+      </section>
+    </div>
+
+    <div class="cb-pane" id="cb-pane-settings" role="tabpanel" aria-labelledby="cb-tab-settings" data-cb-pane="settings" hidden>
+      <form class="wb-card" data-cb-self novalidate aria-labelledby="cb-self-h">
+        <h3 class="wb-card__title" id="cb-self-h">Who it is</h3>
+        <label class="wb-field"><span>Name</span><input type="text" name="name" maxlength={NAME_MAX} autocomplete="off" spellcheck="false" /></label>
+        <label class="wb-field"><span>What it is like, and what it is for</span><textarea name="nature" rows="3" maxlength={NATURE_MAX} placeholder="Friendly and brief. It answers questions about Moss Bakery."></textarea></label>
+        <label class="wb-switch"><input type="checkbox" name="practise" /><span><b>It practises by itself</b>It learns its lessons by heart when nobody has talked to it for three minutes, and only while this computer has strength to spare. Your own work comes first.</span></label>
+        <p class="wb-status" data-cb-self-status role="status" aria-live="polite"></p>
+        <div class="wb-card__row"><button class="wb-btn wb-btn--main" type="submit" data-cb-self-go>Save</button></div>
+      </form>
+      <section class="wb-card" aria-labelledby="cb-use-h">
+        <h3 class="wb-card__title" id="cb-use-h">Use it in your own programs</h3>
+        <p class="wb-card__text">Programs on this computer can talk to it the way they talk to other AIs. Give them this address as the base URL. Any key will do.</p>
+        <div data-cb-base></div>
+        <p class="wb-fine" data-cb-made></p>
+      </section>
+      <section class="wb-card" aria-labelledby="cb-off-h">
+        <h3 class="wb-card__title" id="cb-off-h">Delete it</h3>
+        <p class="wb-card__text">This deletes the Cubit, its lessons, its versions and its page. It cannot be undone. Download a version first if you want to keep what it learned.</p>
+        <p class="wb-status" data-cb-off-status role="status"></p>
+        <div class="wb-card__row"><button class="wb-btn wb-btn--danger" type="button" data-cb-off>Delete</button></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .wb__in.cb { max-width: 68rem; gap: 1.25rem; }
+  .cb-tabs { display: flex; gap: 0.2rem; padding: 0.2rem; border: 1px solid var(--a-line); border-radius: 999px; background: var(--a-card); }
+  .cb-tabs button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0.3rem 0.95rem; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); cursor: pointer; }
+  .cb-tabs button:hover { color: var(--color-ink); }
+  .cb-tabs button[aria-selected="true"] { background: var(--color-raised); color: var(--color-ink); }
+  .cb-tabs span { min-width: 1.25rem; padding: 0 0.35rem; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 10%, transparent); font-size: var(--text-micro); line-height: 1.25rem; text-align: center; }
+  .cb-body { margin: 0; width: min(100%, 21rem); justify-self: center; }
+  .cb-new { display: grid; gap: 1.5rem clamp(1.5rem, 5vw, 4rem); align-items: center; min-width: 0; padding-top: 0.5rem; }
+  .cb-ask { display: grid; gap: 1.15rem; min-width: 0; }
+  .wb-field.cb-called input { padding: 0.65rem 0.85rem; font-size: 1.1rem; }
+  .cb-go { display: flex; }
+  .cb-go .wb-btn { min-height: 2.75rem; padding-inline: 1.5rem; font-size: 0.9375rem; }
+  .cb-facts { display: grid; gap: 0.6rem; margin: 0; padding: 1.1rem 0 0; border-top: 1px solid var(--a-line); list-style: none; font-size: var(--text-small); line-height: 1.6; color: var(--color-ink-soft); }
+  .cb-facts b { font-weight: 500; color: var(--color-ink); }
+
+  .cb-pane { display: grid; gap: 1.5rem; min-width: 0; align-content: start; }
+  .cb-pane > *, .cb-two > * { min-width: 0; }
+  .cb-pane--talk { gap: 1.5rem clamp(1.5rem, 4vw, 3rem); }
+  .cb-side { display: grid; gap: 0.55rem; justify-items: center; align-content: start; text-align: center; }
+  .cb-side .cb-body { width: min(62%, 15rem); margin-bottom: 0.35rem; }
+  .cb-count { margin: 0; font-size: 1.05rem; }
+  .cb-now { display: flex; align-items: baseline; justify-content: center; gap: 0.5rem; margin: 0; max-width: 20rem; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-soft); }
+  .cb-lamp { flex: none; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--color-ink-faint); transform: translateY(-0.1rem); }
+  .cb-lamp[data-is="on"] { background: var(--wb-mark); }
+  .cb-lamp[data-is="busy"] { background: var(--wb-mark); animation: cb-busy 1s ease-in-out infinite alternate; }
+  .cb-lamp[data-is="bad"] { background: var(--wb-del); }
+  @keyframes cb-busy { to { opacity: 0.25; } }
+  .cb-bar { width: min(100%, 15rem); height: 3px; border-radius: 2px; background: var(--a-line); overflow: hidden; }
+  .cb-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--wb-mark); transition: width 0.6s ease; }
+  .cb-do { display: flex; gap: 0.5rem; min-height: 0; margin-top: 0.25rem; }
+
+  .cb-talk { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+  .cb-log { display: flex; flex-direction: column; gap: 1rem; min-height: min(48vh, 30rem); max-height: min(60vh, 44rem); padding: 1.1rem; overflow-y: auto; border: 1px solid var(--a-line); border-radius: 14px; background: var(--a-card); overscroll-behavior: contain; }
+  .cb-log > :first-child { margin-top: auto; }
+  .cb-msg { max-width: 92%; min-width: 0; font-size: 0.9375rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cb-msg--me { align-self: flex-end; max-width: 80%; padding: 0.55rem 0.9rem; border-radius: 14px 14px 4px 14px; background: var(--color-raised); }
+  .cb-msg--it { align-self: flex-start; display: grid; gap: 0.35rem; justify-items: start; }
+  .cb-msg--it p { margin: 0; color: var(--color-ink); }
+  .cb-msg--it:has(.cb-fix) { width: 100%; }
+  .cb-msg--it[data-wait] p::after { content: ""; display: inline-block; width: 0.5rem; height: 0.95rem; margin-left: 0.15rem; border-radius: 2px; background: var(--wb-mark); vertical-align: -0.1rem; animation: cb-busy 0.6s ease-in-out infinite alternate; }
+  .cb-hello { margin: auto; max-width: 26rem; text-align: center; font-size: var(--text-small); line-height: 1.65; color: var(--color-ink-soft); }
+  .cb-hello b { display: block; margin-bottom: 0.25rem; font-size: 1.05rem; font-weight: 500; color: var(--color-ink); }
+  .cb-link { padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-small); color: var(--color-ink-soft); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-color: var(--color-rule-strong); cursor: pointer; }
+  .cb-link:hover { color: var(--color-ink); text-decoration-color: currentColor; }
+  .cb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.35rem 1rem; margin: 0; }
+  .cb-say { display: flex; align-items: flex-end; gap: 0.6rem; padding: 0.45rem 0.45rem 0.45rem 0.95rem; border: 1px solid var(--color-rule-strong); border-radius: 22px; background: var(--a-page); }
+  .cb-say:focus-within { border-color: var(--color-ink-faint); }
+  .cb-say textarea { flex: 1; min-width: 0; max-height: 9rem; padding: 0.4rem 0; border: 0; background: none; resize: none; font: inherit; font-size: 0.9375rem; line-height: 1.5; color: var(--color-ink); }
+  .wb .cb-say textarea:focus-visible { outline: none; }
+  .cb-fix { display: grid; gap: 0.6rem; width: min(100%, 34rem); padding: 0.9rem; border: 1px solid color-mix(in srgb, var(--wb-mark) 45%, var(--a-line)); border-radius: 12px; background: var(--a-page); white-space: normal; }
+  .cb-learnt { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; font-size: var(--text-small); color: var(--wb-add); }
+  .cb-learnt::before { content: ""; width: 0.55rem; height: 0.55rem; border: 1.5px solid currentColor; border-radius: 2px; }
+
+  .cb-address { display: grid; gap: 0.6rem; }
+  .cb-two { display: grid; gap: 1rem; }
+  .cb-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1.5rem; margin-bottom: 0.75rem; }
+  .cb-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-card); }
+  .cb-list:empty { display: none; }
+  .cb-list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem 0.9rem; align-items: start; padding: 0.85rem 1rem; }
+  .cb-list > li + li { border-top: 1px solid var(--a-line); }
+  .cb-list .cb-fix { grid-column: 1 / -1; width: 100%; margin-top: 0.4rem; }
+  .cubit.cb-bit { width: 1.4rem; margin-top: 0.05rem; }
+  .cb-line { display: grid; gap: 0.15rem; min-width: 0; font-size: var(--text-small); line-height: 1.55; overflow-wrap: anywhere; }
+  .cb-line b { font-size: 0.9375rem; font-weight: 500; }
+  .cb-line span { color: var(--color-ink-soft); }
+  .cb-line small { font-size: var(--text-micro); line-height: 1.55; color: var(--color-ink-faint); }
+  .cb-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem 0.9rem; padding-top: 0.1rem; }
+  .cb-ideas { display: grid; gap: 0.5rem; max-height: 20rem; margin: 0; padding: 0.25rem 0.25rem 0.25rem 0; overflow-y: auto; list-style: none; }
+  .cb-ideas .wb-switch b { font-weight: 500; }
+
+  @media (min-width: 62rem) {
+    .cb-new { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .cb-pane--talk { grid-template-columns: 17rem minmax(0, 1fr); }
+    .cb-side { padding-top: 1rem; }
+    .cb-side .cb-body { width: 100%; max-width: 15.5rem; }
+    .cb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  @media (max-width: 40rem) {
+    .cb-tabs { width: 100%; }
+    .cb-tabs button { flex: 1; justify-content: center; padding-inline: 0.35rem; }
+    .cb-list > li { grid-template-columns: auto minmax(0, 1fr); }
+    .cb-acts { grid-column: 2; justify-content: flex-start; }
+    .cb-log { min-height: 14rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cb-lamp, .cb-msg--it[data-wait] p::after { animation: none !important; } }
+</style>

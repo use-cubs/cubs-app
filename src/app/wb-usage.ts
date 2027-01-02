@@ -2,7 +2,7 @@
 import { barChart, lineChart, type Point } from "./wb-chart.ts";
 import { busy, call, el, page, say } from "./wb-core.ts";
 
-interface Held { why: "program" | "background" | "port" | "ssh" | "schedule" | "domain"; program?: string; terminal?: string }
+interface Held { why: "program" | "background" | "port" | "ssh" | "schedule" | "domain" | "cubit"; program?: string; terminal?: string }
 interface Usage {
   range: "day" | "week";
   running: boolean;
@@ -31,6 +31,7 @@ export function heldWords(held: Held): string {
   if (held.why === "port") return `${held.program || "a program"} is listening on a port`;
   if (held.why === "ssh") return "someone is connected over SSH";
   if (held.why === "schedule") return "it has a schedule";
+  if (held.why === "cubit") return "its Cubit is open to visitors";
   return "it has a domain";
 }
 
