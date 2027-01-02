@@ -12,6 +12,7 @@
  */
 import Layout from "../layouts/Layout.astro";
 import { brand } from "../../brand.config";
+import { fromMacApp } from "../lib/billing/mac-app.ts";
 import { x402Enabled } from "../lib/billing/x402.ts";
 
 /* Read per request: the reason for a failed link arrives in the query string, and a
@@ -26,6 +27,8 @@ const notices: Record<string, string> = {
   unavailable: "Sign-in is not configured on this deployment, so no link can be sent. Nothing is wrong on your side.",
 };
 const notice = reason ? notices[reason] : null;
+/* In the Mac app the link opens in a browser, which hands it to the app. */
+const mac = fromMacApp(Astro.request);
 ---
 
 <Layout
@@ -67,8 +70,8 @@ const notice = reason ? notices[reason] : null;
           <button class="btn signin__submit" type="submit">Send link</button>
         </div>
         <p class="signin__help" id="signin-help">
-          The link works once and expires in 15 minutes. It is sent to the address you enter, so
-          check that mailbox.
+          The link works once, only {mac ? "on this Mac" : "in this browser"}, and expires in 15 minutes. It is sent to
+          the address you enter, so check that mailbox.
         </p>
       </form>
 
@@ -90,7 +93,7 @@ const notice = reason ? notices[reason] : null;
         <h2>How this works</h2>
         <ul>
           <li>We send a link. After that we only email about your payments, your credit and your computers, and the address is not used for marketing.</li>
-          <li>Clicking it signs you in and takes you to the workspace.</li>
+          <li>{mac ? "Open the link on this Mac, and you land in the workspace." : "Open the link in the browser where you asked for it, and you land in the workspace. If your mail app opens it somewhere else, copy it into that browser."}</li>
           <li>The link can only be used once, so a forwarded copy does not let anyone else in.</li>
           <li>The link expires after 15 minutes. If it lapses, request another.</li>
         </ul>
